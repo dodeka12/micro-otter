@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2025 Christian Perwass; SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Micro-Otter Node Editor</title>
+    <link rel="icon" href="html/favicon.ico" type="image/x-icon">
+    <!-- Marked library for markdown parsing in NodeInfoView -->
+    <script src="html/vendor/marked/marked.umd.js"></script>
+    <!-- Prism.js for syntax highlighting in CodeView -->
+    <script src="html/vendor/prismjs/prism.js"></script>
+    <script src="html/vendor/prismjs/components/prism-python.js"></script>
+    <link rel="stylesheet" href="html/styles/standard/splash-screen.css">
+    <link rel="stylesheet" href="html/styles/standard/initial-loading.css">
+</head>
+<body>
+    <div id="initial-loading" class="is-icon-loading">
+        <p id="initial-loading-text">Micro-Otter<span class="loading-dots">...</span></p>
+    </div>
+    <script type="module" src="html/js/app/initial-loading.js"></script>
+    <script type="module" src="html/js/app/main.js"></script>
+</body>
+</html>
