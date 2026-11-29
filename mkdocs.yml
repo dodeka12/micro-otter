@@ -5,6 +5,10 @@
 # Build gate: `uv run mkdocs build --strict` (npm run check:docs).
 site_name: Micro-Otter
 site_description: Node-based MicroPython firmware design for ESP32-class boards
+# The published site root. mike rewrites it to the version being built, so
+# canonical links and the version selector resolve to the deployed copy;
+# `docs-deploy.yml` publishes it to GitHub Pages.
+site_url: https://dodeka12.github.io/micro-otter/
 docs_dir: user-docs
 
 theme:

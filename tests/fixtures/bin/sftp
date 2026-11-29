@@ -28,14 +28,33 @@ if [ -n "${FAKE_SFTP_LOG:-}" ]; then
   } >>"$FAKE_SFTP_LOG"
 fi
 
+# The OpenSSH client prints each batch command it reads before running it, and that echo is the
+# only progress signal a `-b` transfer gives. Matching the fixture to it keeps the progress report
+# and the listing parser tested against the same output the real client produces.
+if [ -f "$batch" ]; then
+  while IFS= read -r line; do
+    printf 'sftp> %s\n' "$line"
+  done <"$batch"
+fi
+
 if [ -n "${FAKE_SFTP_LISTING_FILE:-}" ] && [ -f "$batch" ]; then
   directory=$(sed -n 's/^-ls -l "\(.*\)"$/\1/p' "$batch" | head -n 1)
   if [ -n "$directory" ]; then
+    # Print the line the way the OpenSSH client does: `?` where it cannot read a link count, and
+    # each entry named by the path that was listed rather than by its last component.
     awk -F'|' -v dir="$directory" '
       {
         path = $1
-        sub(/\/[^\/]*$/, "", path)
-        if (path == dir) print $2
+        parent = path
+        sub(/\/[^\/]*$/, "", parent)
+        if (parent == "" && dir == "/") parent = "/"
+        if (parent != dir) next
+        body = $2
+        sub(/ [^ ]+$/, "", body)
+        count = split(body, field, " ")
+        line = field[1] "    ? "
+        for (i = 3; i <= count; i++) line = line (i > 3 ? " " : "") field[i]
+        print line " " path
       }
     ' "$FAKE_SFTP_LISTING_FILE"
   fi

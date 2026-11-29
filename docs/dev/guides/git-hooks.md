@@ -42,12 +42,34 @@ bump it causes. When the hook bumps and stages a manifest, it prints
 *"Device manifest versions were bumped and staged. Re-run your git commit command…"*; the next
 attempt succeeds and includes the staged version.
 
-## pre-commit — generated web metadata
+## pre-commit — staged lint and generated web metadata
 
-[hooks/pre-commit](../../../hooks/pre-commit) regenerates
+[hooks/pre-commit](../../../hooks/pre-commit) runs two steps, in this order.
+
+**Generated web metadata.** It regenerates
 `src/micro_otter/nodes/html/js/core/open-source-packages.generated.js` with
 `tools/generate-open-source-packages.mjs` and stages it when the content changed, so a commit never
 carries a stale OSS attribution list. Node.js must be on `PATH`; the hook fails otherwise.
+
+**Staged lint.** The hook checks what this commit stages, so a finding surfaces while the edit is
+still in hand instead of at the push gate:
+
+- *Python*: when any staged file is under `src/`, `tools/`, `tests/` or `examples/`, `ruff check`
+  runs over those four roots — the exact scope of `npm run lint:python`. A whole-tree ruff run costs
+  about 20 ms, so the hook does not name files individually, and the MicroPython device tree stays
+  excluded through `force-exclude`.
+- *JavaScript and TypeScript*: the staged files are passed to the local ESLint individually, filtered
+  to the globs the npm scripts cover (`src/**/*.js`, `tests/**/*.js`, `src/**/*.ts`). A whole-tree run
+  costs about ten seconds at every commit; a staged subset about a third of a second.
+
+Both steps read the files as they are on disk, so an unstaged edit to a file in the commit is what
+gets checked. A finding aborts the commit with the tool's own report and names the command that
+clears it (`npm run lint` or `npm run lint:python`). Committing JavaScript or TypeScript needs one
+`npm ci` beforehand; ruff comes from `.venv` when it exists, else from `uv run`.
+
+The scope is deliberately no wider than the push gate: Python under `hooks/`, a `.ts` file
+under `tests/` and a `.mjs` file under `tools/` are left to `npm run check:ci-local`, which remains
+the authority for the whole tree.
 
 ## pre-push — the full local gate
 

@@ -134,7 +134,7 @@ To keep checks consistent locally and in CI:
 - Regenerate the About dialog OSS package list (if runtime web-app dependencies changed): `npm run generate:oss`.
 - Regenerate the vendored Material Design Icons assets (if the MDI version changed): `npm run generate:mdi`.
 
-With `core.hooksPath=hooks`, [hooks/pre-commit](hooks/pre-commit) stays fast (metadata regeneration + auto-staging), while [hooks/pre-push](hooks/pre-push) runs strict validation through `npm run check:ci-local`. That command chains the web subset (`npm run check:ci-local:web`: generated-file and payload gates, `npm run lint`, `npm run lint:python`, the firmware-release and docs gates) with `npm run check:device-syntax` for the MicroPython tree. The web subset is what CI runs, so a push cannot land code the gates reject.
+With `core.hooksPath=hooks`, [hooks/pre-commit](hooks/pre-commit) stays fast: it regenerates the OSS metadata file and lints only what the commit stages, the Python roots with ruff and the staged JavaScript/TypeScript files with ESLint (see [git-hooks.md](docs/dev/guides/git-hooks.md#pre-commit-staged-lint-and-generated-web-metadata)), while [hooks/pre-push](hooks/pre-push) runs strict validation through `npm run check:ci-local`. That command chains the web subset (`npm run check:ci-local:web`: generated-file and payload gates, `npm run lint`, `npm run lint:python`, the firmware-release and docs gates) with `npm run check:device-syntax` for the MicroPython tree. The web subset is what CI runs, so a push cannot land code the gates reject.
 
 ## Continuous Integration
 

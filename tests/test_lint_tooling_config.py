@@ -543,3 +543,68 @@ def test_check_ci_local_runs_every_lint_gate() -> None:
             f"{expected!r} lets a push land code that lint rejects: {web_steps}"
         )
 
+
+# --- steps 6.1/6.2: the commit hook lints staged code with the same scopes ----------
+
+
+PRECOMMIT_HOOK = REPO_ROOT / "hooks" / "pre-commit"
+
+
+def _precommit_hook() -> str:
+    """Return the commit hook's source, which these tests treat as the contract."""
+    return PRECOMMIT_HOOK.read_text(encoding="utf-8")
+
+
+def test_commit_hook_runs_ruff_over_the_lint_python_scope() -> None:
+    command = _scripts()["lint:python"]
+    scope = command.split("ruff check", 1)[-1].strip()
+    assert scope, f"lint:python no longer names a ruff scope: {command}"
+    assert scope in _precommit_hook(), (
+        f"the commit hook must run 'ruff check {scope}', the scope lint:python uses. A narrower "
+        "scope lets a commit pass a finding the push gate rejects; a wider one blocks a commit on "
+        "a path the push gate accepts"
+    )
+
+
+def _eslint_globs() -> list[str]:
+    """Return the ESLint file globs declared by ``lint:js`` and ``lint:ts``, in order."""
+    globs: list[str] = []
+    for name in ("lint:js", "lint:ts"):
+        globs.extend(re.findall(r'"([^"]*\*\*/\*\.(?:js|ts))"', _scripts()[name]))
+    return globs
+
+
+def test_commit_hook_staged_filter_covers_every_eslint_glob() -> None:
+    globs = _eslint_globs()
+    assert set(globs) == {"src/**/*.js", "tests/**/*.js", "src/**/*.ts"}, globs
+    hook = _precommit_hook()
+    # A shell `case` pattern is the npm glob without its `**/` segment: `*` spans `/` there
+    # too, so `src/*.js` matches src/micro_otter/nodes/html/js/app/main.js exactly like the
+    # npm glob does.
+    patterns = [glob.replace("**/", "", 1) for glob in globs]
+    missing = [pattern for pattern in patterns if pattern not in hook]
+    assert not missing, (
+        f"the staged filter in the commit hook must cover every ESLint glob, missing {missing}. "
+        "A file the npm gate lints would otherwise be committed unchecked"
+    )
+
+
+def test_commit_hook_skips_lint_when_nothing_relevant_is_staged() -> None:
+    hook = _precommit_hook()
+    assert "if has_staged_python; then" in hook, (
+        "the ruff step must stay behind a staged-Python check: a docs-only commit should not "
+        "pay for a lint run, and ruff must never be invoked with no scope at all"
+    )
+    assert '[ -n "$staged_js_list" ]' in hook, (
+        "the ESLint step must stay behind a non-empty staged-file check, for the same reason"
+    )
+
+
+def test_commit_hook_never_rewrites_staged_code() -> None:
+    hook = _precommit_hook()
+    offenders = [flag for flag in ("--fix", "--write") if flag in hook]
+    assert not offenders, (
+        f"the commit hook must only report, never repair ({offenders}): an autofix would rewrite "
+        "the MicroPython device tree and unrelated lines inside a commit nobody reviewed for it"
+    )
+

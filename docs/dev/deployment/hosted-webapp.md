@@ -155,7 +155,7 @@ uv run mo webapp upload --host app.example.invalid --user deploy \
 | `--source PATH` | `_dist/webapp-hosted` | build directory holding `webapp-build.json` |
 | `--host HOST` | `MICRO_OTTER_UPLOAD_HOST` | SFTP host |
 | `--user USER` | `MICRO_OTTER_UPLOAD_USER` | SFTP user |
-| `--remote-path PATH` | `MICRO_OTTER_UPLOAD_PATH` | absolute remote directory to publish into |
+| `--remote-path PATH` | `MICRO_OTTER_UPLOAD_PATH` | directory to publish into: absolute, or `/` / `.` for the directory the SFTP login opens in |
 | `--port PORT` | `MICRO_OTTER_UPLOAD_PORT` or `22` | SSH port |
 | `--identity-file FILE` | `MICRO_OTTER_UPLOAD_IDENTITY_FILE` | private key for publickey auth |
 | `--known-hosts FILE` | `MICRO_OTTER_UPLOAD_KNOWN_HOSTS` | `known_hosts` file to pin the host key against |
@@ -164,6 +164,7 @@ uv run mo webapp upload --host app.example.invalid --user deploy \
 | `--verify` | off | compare the host and the public version with the manifest |
 | `--dry-run` | off | print the ordered plan and exit `0` without connecting or reading a credential |
 | `--yes` | off | skip the prune confirmation; the plan is still printed |
+| `--debug` | `MICRO_OTTER_UPLOAD_DEBUG` | print the `sftp` command, its batch and its whole output to stderr, and ask the client for its `-v` log |
 | `--json-output` | off | print `{fileCount, byteCount, directories, pruned, verified, dryRun, manifestPath}` |
 | `--config PATH` | discovered | `micro-otter.toml` to read instead of the discovered one |
 
@@ -171,14 +172,32 @@ uv run mo webapp upload --host app.example.invalid --user deploy \
 |---|---|
 | `MICRO_OTTER_UPLOAD_HOST` | SFTP host |
 | `MICRO_OTTER_UPLOAD_USER` | SFTP user |
-| `MICRO_OTTER_UPLOAD_PATH` | absolute remote directory |
+| `MICRO_OTTER_UPLOAD_PATH` | remote directory to publish into (absolute, `/` or `.`) |
 | `MICRO_OTTER_UPLOAD_PORT` | SSH port |
 | `MICRO_OTTER_UPLOAD_IDENTITY_FILE` | private key |
 | `MICRO_OTTER_UPLOAD_KNOWN_HOSTS` | `known_hosts` file |
 | `MICRO_OTTER_UPLOAD_PASSWORD` | SFTP password — the only way to supply one without a prompt |
+| `MICRO_OTTER_UPLOAD_DEBUG` | any of `1`, `true`, `yes`, `on` turns `--debug` on |
 
 A flag wins over its variable; a missing host, user or remote path is `webapp-upload-target-invalid`
 before any connection is attempted.
+
+### Publishing into the login directory
+
+A shared host often gives an account whose SFTP login already opens in the site folder — the
+`ChrootDirectory` jail, or a home directory that *is* the document root. Two spellings name it, and
+both are handed to `sftp` verbatim:
+
+| Value | Resolves to | Use when |
+|---|---|---|
+| `.` | the directory the session already sits in | always safe: it assumes nothing about jail layout |
+| `/` | the session root | the same directory on a jailed login, so `.` is the one to prefer |
+
+There is nothing to create for either: the batch skips `-mkdir` for the session root and creates only
+the subdirectories the build needs, so `index.html` lands beside whatever the host already keeps
+(`robots.txt`, `.htaccess`, an ACME challenge directory). Every other spelling is refused — a path
+holding an empty, `.` or `..` segment, a relative path other than `.`, or an empty value — because the
+string reaches `sftp` unchanged.
 
 ### Publication order
 
@@ -201,6 +220,12 @@ manifest does not list — after a fully successful upload, and never `index.htm
 `html/version.json`. Directories are left in place, and the confirmation lists every candidate unless
 `--yes` (or `--json-output`) is given.
 
+At a session root (`.` or `/`) the listing cannot tell a build artefact from a file the site owns, so
+the scope narrows: a file is a candidate only when it sits inside a top-level directory the manifest
+publishes into (`html/assets/<old hash>.js`, say). `robots.txt`, `.htaccess` and `.well-known/…` at
+the root are never touched, and nothing at the root itself is ever a candidate. With a named
+directory the older rule stands: anything under it that the manifest does not list.
+
 ### Verify semantics
 
 `--verify` re-lists the remote tree and compares each file's size with the manifest, then re-reads
@@ -208,6 +233,12 @@ manifest does not list — after a fully successful upload, and never `index.htm
 manifest records a `publicUrl`, it also fetches `<publicUrl>/html/version.json` over HTTP(S) and
 compares that; without a `publicUrl` the public check is skipped rather than guessed. Hashes are what
 `webapp-build.json` stores; the transport check compares sizes, which is what SFTP lists cheaply.
+
+The listing is read from the client's own output, which echoes every entry as the path that was
+listed and prints `?` for a link count it cannot read over SFTP; a file is matched by its last path
+component under the directory that produced it, so a named directory, `.` and `/` all compare the
+same way. Anything the parser cannot read is ignored rather than guessed at, which keeps a
+misreadable line out of the "missing" count.
 
 ## Passwords and host keys
 
@@ -219,6 +250,9 @@ and no password is read at all. The password path exists for hosts that only acc
 - the client is driven through `SSH_ASKPASS` with `SSH_ASKPASS_REQUIRE=force` (OpenSSH 8.4+) and a
   generated helper that prints the password; on Linux the call is detached with `setsid`, because
   `ssh` only consults askpass when it has no terminal;
+- batch mode has to be off for that to work, and `sftp -b` turns it on itself, so `BatchMode=no` is
+  passed *before* `-b`: a repeated option keeps its first value, and a client left in batch mode
+  offers no interactive method at all and reports `Permission denied` without trying once;
 - every line the command prints, every error message and every `--json-output` payload replaces the
   password with `***`.
 
@@ -226,6 +260,25 @@ Host keys are verified as usual. `--known-hosts` points the client at a specific
 `--accept-new-host-key` relaxes an unknown key to `StrictHostKeyChecking=accept-new`; a changed key is
 never accepted. Credentials live in the environment or your SSH configuration — `micro-otter.toml` is
 tracked in git and holds none of them, and no destination is ever written into the tree.
+
+### Diagnosing a refused transfer
+
+A login that works in a terminal can still be refused here, because the command differs: fixed
+options, a batch file instead of a terminal, and a quiet client. `--debug` shows that command instead
+of leaving it to guesswork. It prints the exact `sftp` argv (including any `setsid` prefix and every
+`-o` option), the batch line by line, the exit code, and the client's stdout and stderr; `-q` becomes
+`-v`, so OpenSSH's own negotiation and authentication log is part of the output.
+`MICRO_OTTER_UPLOAD_DEBUG=1` does the same for a run whose command line cannot change, such as a CI
+job.
+
+The trace goes to stderr, so `--json-output` stays parseable, and the password is replaced by `***`
+before any line is printed. `--dry-run --debug` shows the batch a real run would send without
+starting a client or reading a credential.
+
+The error itself stays short: it carries the readable lines of the client's output (a
+`Permission denied (publickey,password).`, say) and a hint naming the likely cause — a refused host
+key, a refused password, or a key-only run that offered no key at all — while the verbose log is left
+to the trace above it.
 
 ## Host requirements
 
@@ -269,10 +322,10 @@ interrupted upload (`130`) and a configuration error (`2`, before either command
 | `webapp-upload-target-invalid` | host, user or remote path missing, or a remote path that cannot be quoted | pass the flag or its `MICRO_OTTER_UPLOAD_*` variable |
 | `webapp-upload-source-invalid` | `--source` has no `webapp-build.json` or no files | point `--source` at a finished build |
 | `webapp-upload-manifest-invalid` | the manifest fails validation or names a file that is missing or does not match | rebuild, then upload again |
-| `webapp-upload-prune-unsafe` | a prune candidate would remove `index.html` / `html/version.json` or leave the remote root | fix the source tree, then re-run |
+| `webapp-upload-prune-unsafe` | a prune candidate would remove `index.html` / `html/version.json` | fix the source tree, then re-run |
 | `webapp-upload-sftp-missing` | no `sftp` client on `PATH` | install the OpenSSH client |
 | `webapp-upload-credentials-missing` | no key, no password, and no terminal to prompt on | pass `--identity-file` or set `MICRO_OTTER_UPLOAD_PASSWORD` |
-| `webapp-upload-connect-failed` | `sftp` exited `255`, or the connection timed out | check host, port, user, key and `known_hosts` |
+| `webapp-upload-connect-failed` | `sftp` exited `255`, or the connection timed out | the hint names the cause — host key, password or no key offered; `--debug` prints the client's own log |
 | `webapp-upload-put-failed` | any other `sftp` failure during the batch | re-run; nothing was pruned, and `index.html` was not reached |
 | `webapp-upload-verify-mismatch` | a remote size or the hosted `version.json` disagrees with the manifest | upload again; check the quota and any partial write |
 | `webapp-upload-version-mismatch` | the public `html/version.json` reports another version | upload again, and check the `no-store` header on that file |

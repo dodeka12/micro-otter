@@ -1,5 +1,13 @@
 # Changelog
 
+## [Since 1.44.2] — 2026-11-29
+- Documentation site publishes itself on every merge, with a moving `latest` copy and a frozen copy per release · manual **Run workflow** republish · `site_url` configured · deploy job holds `contents: write` while validation stays read-only
+→ [Details](2026/11/29_ci-docs-deploy.md)
+
+## [Since 1.44.2] — 2026-11-28
+- `mo webapp upload` into the directory the SFTP login opens in · `--debug` upload diagnostics that name the cause of a refusal · `--verify` and `--prune` read the OpenSSH listing, so a password login reaches the host and a failed transfer fails the command · the commit hook lints staged Python and JavaScript/TypeScript
+→ [Details](2026/11/28_feat-webapp-upload-login-directory.md)
+
 ## [Since 1.44.0] — 2026-11-27
 - Repository documentation describes the product only · maintainer-only pages, the private workflow
   skill and the process notes removed

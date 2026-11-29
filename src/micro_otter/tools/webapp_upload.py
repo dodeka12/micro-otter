@@ -47,11 +47,15 @@ import json
 import os
 import posixpath
 import re
+import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+import threading
+import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -67,7 +71,7 @@ UPLOAD_USER_ENV = "MICRO_OTTER_UPLOAD_USER"
 """Environment variable naming the SFTP user."""
 
 UPLOAD_PATH_ENV = "MICRO_OTTER_UPLOAD_PATH"
-"""Environment variable naming the absolute remote directory to publish into."""
+"""Environment variable naming the remote directory to publish into (``/``, ``.`` or absolute)."""
 
 UPLOAD_PORT_ENV = "MICRO_OTTER_UPLOAD_PORT"
 """Environment variable naming the SSH port when ``--port`` is absent."""
@@ -81,6 +85,9 @@ UPLOAD_PASSWORD_ENV = "MICRO_OTTER_UPLOAD_PASSWORD"
 UPLOAD_KNOWN_HOSTS_ENV = "MICRO_OTTER_UPLOAD_KNOWN_HOSTS"
 """Environment variable naming a ``known_hosts`` file to pin the host key against."""
 
+UPLOAD_DEBUG_ENV = "MICRO_OTTER_UPLOAD_DEBUG"
+"""Environment variable turning the diagnostic trace on when ``--debug`` is absent."""
+
 DEFAULT_PORT = 22
 """SSH port used when neither ``--port`` nor ``MICRO_OTTER_UPLOAD_PORT`` says otherwise."""
 
@@ -93,8 +100,20 @@ VERSION_FILE = "html/version.json"
 PRUNE_FORBIDDEN: tuple[str, ...] = (INDEX_FILE, VERSION_FILE)
 """Relative paths ``--prune`` refuses to remove: a live site needs both."""
 
+SESSION_ROOTS: tuple[str, ...] = ("/", ".")
+"""Spellings of the directory an SFTP login opens in; both are handed to ``sftp`` verbatim."""
+
 SFTP_TIMEOUT_SECONDS = 600
 """Wall-clock budget for one ``sftp`` invocation."""
+
+KEEPALIVE_SECONDS = 15
+"""Idle seconds before the client asks the server whether the connection is still alive."""
+
+KEEPALIVE_RETRIES = 4
+"""Unanswered keepalives before the client gives up, so a dead peer fails in about a minute."""
+
+PROGRESS_HEARTBEAT_SECONDS = 15.0
+"""Silent seconds before the progress report says the transfer is still running."""
 
 PUBLIC_FETCH_TIMEOUT_SECONDS = 15
 """Timeout of the single HTTP GET ``--verify`` performs against the public URL."""
@@ -109,11 +128,15 @@ _UNSAFE_QUOTED_CHARACTERS = ('"', "\n", "\r", "\0")
 """Characters a quoted ``sftp`` argument cannot survive, so a path holding one is refused."""
 
 _LISTING_PATTERN = re.compile(
-    r"^(?P<mode>[-dlbcps])(?P<permissions>[-rwxstST]{9})[.+@]?\s+\d+\s+\S+\s+\S+\s+"
+    r"^(?P<mode>[-dlbcps])(?P<permissions>[-rwxstST]{9})[.+@]?\s+(?:\d+|\?)\s+\S+\s+\S+\s+"
     r"(?P<size>\d+)\s+(?P<month>[A-Z][a-z]{2})\s+\d{1,2}\s+"
     r"(?P<stamp>\d{1,2}:\d{2}|\d{4})\s+(?P<name>.+?)\s*$"
 )
-"""One ``ls -l`` line; anything that does not match is ignored rather than guessed at."""
+"""One ``ls -l`` line; anything that does not match is ignored rather than guessed at.
+
+The link-count field is ``?`` on the OpenSSH client, which cannot read a link count over SFTP
+protocol 3, and a number on servers that can — both are accepted.
+"""
 
 
 
@@ -128,7 +151,7 @@ class UploadTarget:
     """User to authenticate as."""
 
     remote_path: str
-    """Absolute remote directory the bundle is published into, normalised."""
+    """Remote directory the bundle is published into, normalised (absolute, ``/`` or ``.``)."""
 
     port: int = DEFAULT_PORT
     """SSH port."""
@@ -147,7 +170,8 @@ class UploadTarget:
 
         Raises:
             WebappError: ``webapp-upload-target-invalid`` for an empty host or user, an
-                out-of-range port, or a remote path that is not an absolute normalised directory.
+                out-of-range port, or a remote path that is not an absolute directory, ``/`` or
+                ``.``.
         """
 
         for name, value in (("host", self.host), ("user", self.user)):
@@ -174,16 +198,27 @@ class UploadTarget:
 
 
 def normalise_remote_path(value: str) -> str:
-    """Return *value* as an absolute remote directory without a trailing separator.
+    """Return *value* as a remote directory an ``sftp`` batch can use verbatim.
 
-    The path is used verbatim in the ``sftp`` batch, so it has to be normalised already: it must
-    start with ``/``, name at least one directory, and hold no empty, ``.`` or ``..`` segment.
+    Three shapes survive:
+
+    * ``/`` — the root of the SFTP session, which is the site folder when the account is jailed;
+    * ``.`` — the directory the login opens in, which needs no assumption about whether the server
+      jails the account;
+    * ``/www/example`` — an absolute directory, unchanged from earlier releases.
+
+    Anything else is refused: an empty value, a relative path other than ``.``, or a path holding an
+    empty, ``.`` or ``..`` segment would either name somewhere unintended or let the batch reach
+    outside the directory the operator named.
 
     Raises:
         WebappError: ``webapp-upload-target-invalid`` when the path cannot be used as given.
     """
 
-    hint = "give an absolute directory such as `/www/example/`"
+    hint = (
+        "give an absolute directory such as `/www/example`, "
+        "or `.` to publish into the directory the SFTP login opens in"
+    )
     raw = value.strip()
     if not raw:
         raise _fail(
@@ -191,6 +226,10 @@ def normalise_remote_path(value: str) -> str:
             "the remote path is empty",
             f"{hint}, or set {UPLOAD_PATH_ENV}",
         )
+    if raw.startswith("/") and not raw.strip("/"):
+        return "/"
+    if posixpath.normpath(raw) == ".":
+        return "."
     if not raw.startswith("/"):
         raise _fail(
             "webapp-upload-target-invalid",
@@ -200,12 +239,6 @@ def normalise_remote_path(value: str) -> str:
     # A trailing separator is what people paste from a browser, so it is the one thing normalised
     # away here; everything else has to be right already, because the path is used verbatim.
     trimmed = raw.rstrip("/")
-    if not trimmed:
-        raise _fail(
-            "webapp-upload-target-invalid",
-            f"the remote path {value!r} is the server root",
-            f"{hint}; publishing into `/` would let `--prune` delete the server root",
-        )
     segments = trimmed.split("/")[1:]
     for segment in segments:
         if segment in ("", ".", ".."):
@@ -215,6 +248,17 @@ def normalise_remote_path(value: str) -> str:
                 hint,
             )
     return trimmed
+
+
+def is_session_root(remote_path: str) -> bool:
+    """Return whether *remote_path* names the directory the SFTP login opens in.
+
+    ``/`` is that directory on a jail (``ChrootDirectory``); ``.`` is it on an account whose home
+    already is the site folder. Both are resolved by ``sftp`` against the session, so the tool never
+    assumes an absolute path outside the login.
+    """
+
+    return remote_path in SESSION_ROOTS
 
 
 @dataclass(frozen=True)
@@ -273,6 +317,22 @@ def redact(text: str, secret: str | None) -> str:
     if not secret:
         return text
     return text.replace(secret, "***")
+
+
+def format_size(count: int) -> str:
+    """Return *count* bytes as a short human-readable size, e.g. ``3.4 MB``.
+
+    Decimal units are deliberately not used: the manifest counts bytes, and a progress line that
+    says ``3.4 MiB`` next to a table of bytes invites the wrong comparison. The value is rounded to
+    one decimal place above the byte unit, and a size below a kilobyte stays exact.
+    """
+
+    size = float(count)
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{int(size)} B" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size:.1f} GB"
 
 
 def _quote(path: str, *, code: str) -> str:
@@ -439,21 +499,43 @@ def plan_upload(
     )
 
 
+def _published_top_level(root: str, planned: Iterable[str]) -> frozenset[str]:
+    """Return the top-level directories under *root* that *planned* files live in."""
+
+    names: set[str] = set()
+    for remote in planned:
+        head, _, rest = _relative_to_root(remote, root).partition("/")
+        if rest and head not in ("", ".", ".."):
+            names.add(head)
+    return frozenset(names)
+
+
 def prune_candidates(plan: UploadPlan, remote_files: Mapping[str, int]) -> tuple[str, ...]:
     """Return the remote paths under the plan's root that the plan does not publish.
 
-    *remote_files* maps absolute remote paths to the size the host reports. Only names the host
-    shows can be candidates — nothing is guessed — and the caller decides whether to act on them.
+    *remote_files* maps remote paths to the size the host reports. Only names the host shows can be
+    candidates — nothing is guessed — and the caller decides whether to act on them.
+
+    At a session root (``/`` or ``.``) a listing cannot tell a build artefact from a file that
+    belongs to the site, so only files inside a top-level directory the plan publishes into are
+    candidates: a stale hashed asset goes, while ``robots.txt``, ``.htaccess`` or a challenge
+    directory at the root is never touched.
     """
 
     planned = {item.remote for item in plan.files}
-    return tuple(
-        sorted(
-            path
-            for path in remote_files
-            if path not in planned and path.startswith(plan.target.remote_path + "/")
-        )
-    )
+    root = plan.target.remote_path
+    scoped = _published_top_level(root, planned) if is_session_root(root) else None
+    candidates: list[str] = []
+    for path in remote_files:
+        if path in planned:
+            continue
+        relative = _relative_to_root(path, root)
+        if relative == ".." or relative.startswith("../"):
+            continue
+        if scoped is not None and relative.partition("/")[0] not in scoped:
+            continue
+        candidates.append(path)
+    return tuple(sorted(candidates))
 
 
 
@@ -498,11 +580,12 @@ def render_sftp_batch(plan: UploadPlan, *, prune: Sequence[str] = ()) -> str:
 
     Every directory is created first (the leading ``-`` makes an existing directory a non-error,
     the only tolerated failure in the batch), then every file is ``put -p`` in plan order, then the
-    ``prune`` candidates are removed. The result ends with a newline and holds no blank line.
+    ``prune`` candidates are removed. A session root is never created: ``/`` exists by definition
+    and ``.`` is where the session already is. The result ends with a newline and no blank line.
 
     Args:
         plan: The publication to render.
-        prune: Absolute remote paths to delete after the transfer.
+        prune: Remote paths to delete after the transfer.
 
     Raises:
         WebappError: ``webapp-upload-target-invalid``/``webapp-upload-source-invalid`` for a path an
@@ -511,7 +594,9 @@ def render_sftp_batch(plan: UploadPlan, *, prune: Sequence[str] = ()) -> str:
 
     remote_code = "webapp-upload-target-invalid"
     lines = [
-        f"-mkdir {_quote(directory, code=remote_code)}" for directory in plan.directories
+        f"-mkdir {_quote(directory, code=remote_code)}"
+        for directory in plan.directories
+        if not is_session_root(directory)
     ]
     lines.extend(
         f"put -p {_quote(str(item.local), code='webapp-upload-source-invalid')} "
@@ -533,29 +618,125 @@ def render_listing_batch(directory: str) -> str:
     return f"-ls -l {_quote(directory, code='webapp-upload-target-invalid')}\n"
 
 
-def build_sftp_argv(plan: UploadPlan, *, batch_file: Path, password: bool) -> list[str]:
+def _echoed_put(line: str) -> str | None:
+    """Return the remote path of the ``put`` that *line* reports, or ``None``.
+
+    ``sftp`` in batch mode prints each command it reads before running it, so the echoed line is
+    the only progress signal a batch client gives: it names the file whose transfer has just
+    started. Anything else the client prints — a listing, a ``-mkdir``, an error — returns ``None``.
+    """
+
+    if not line.startswith("sftp> "):
+        return None
+    try:
+        parts = shlex.split(line[len("sftp> ") :])
+    except ValueError:
+        return None
+    if len(parts) < 2 or parts[0] != "put":
+        return None
+    return parts[-1]
+
+
+class UploadProgress:
+    """Report a publication while it runs: one line to start, one per file, one to finish.
+
+    The sink is the only thing that decides whether anything is shown: a ``None`` sink makes every
+    method a no-op, which is what ``--json-output`` and the library caller want. Lines are plain
+    text with no markup, so the caller can send them to stderr and leave stdout to the tables.
+
+    Args:
+        plan: The publication being transferred; its files fix the numbering and the total size.
+        sink: Receives one finished line at a time, or ``None`` to stay silent.
+    """
+
+    def __init__(self, plan: UploadPlan, sink: Callable[[str], None] | None) -> None:
+        self._sink = sink
+        self._total = len(plan.files)
+        self._size = format_size(sum(item.size for item in plan.files))
+        self._destination = f"{plan.target.destination}:{plan.target.remote_path}"
+        self._order = {item.remote: index for index, item in enumerate(plan.files, start=1)}
+        self._root = plan.target.remote_path
+        self._in_flight: str | None = None
+
+    @property
+    def active(self) -> bool:
+        """Return whether a sink is listening; ``False`` makes the transfer silent."""
+
+        return self._sink is not None
+
+    def _emit(self, line: str) -> None:
+        """Hand *line* to the sink, if there is one."""
+
+        if self._sink is not None:
+            self._sink(line)
+
+    def start(self) -> None:
+        """Report what is about to be transferred and where, before the client starts."""
+
+        self._emit(f"Uploading {self._total} files ({self._size}) to {self._destination}")
+
+    def note(self, text: str) -> None:
+        """Report a phase boundary that is not a file, e.g. the start of verification."""
+
+        self._emit(text)
+
+    def on_output(self, line: str) -> None:
+        """Report the file whose transfer just started, read from the client's echoed batch line."""
+
+        remote = _echoed_put(line)
+        if remote is None:
+            return
+        self._in_flight = _relative_to_root(remote, self._root)
+        index = self._order.get(remote)
+        position = f"{index:>3}" if index is not None else "  ?"
+        self._emit(f"[{position}/{self._total}] {self._in_flight}")
+
+    def on_idle(self, seconds: float) -> None:
+        """Report that the client has printed nothing for a while, without claiming progress."""
+
+        what = f" {self._in_flight}" if self._in_flight is not None else ""
+        self._emit(f"    still transferring{what} after {seconds:.0f} s")
+
+    def finish(self, seconds: float) -> None:
+        """Report the completed transfer and how long it took."""
+
+        self._emit(f"Uploaded {self._total} files ({self._size}) in {seconds:.1f} s")
+
+
+def build_sftp_argv(
+    plan: UploadPlan, *, batch_file: Path, password: bool, debug: bool = False
+) -> list[str]:
     """Return the ``sftp`` argv for *plan*, reading its commands from *batch_file*.
 
     Key auth is the default (``BatchMode=yes`` plus ``publickey``); ``password`` switches to
-    password auth, which the caller must drive through an askpass helper. An unknown host key is
-    only accepted when the target says so.
+    password auth, which the caller must drive through an askpass helper — and which needs
+    ``BatchMode=no`` ahead of ``-b``, because ``sftp -b`` turns batch mode on itself and a client in
+    batch mode never offers a password. An unknown host key is only accepted when the target says
+    so. ``debug`` swaps ``-q`` for ``-v`` so OpenSSH prints its own negotiation and authentication
+    log — the trace an operator needs when a login that works elsewhere is refused here.
 
     Args:
         plan: The publication being transferred.
         batch_file: File holding :func:`render_sftp_batch`'s output.
         password: Whether to authenticate with a password instead of a key.
+        debug: Whether to ask the client for its verbose log instead of staying quiet.
     """
 
     target = plan.target
-    argv = [
-        "sftp",
-        "-q",
-        "-b",
-        str(batch_file),
-        "-P",
-        str(target.port),
+    argv = ["sftp", "-v" if debug else "-q"]
+    if password:
+        # ``sftp -b`` adds ``-obatchmode yes`` to the client it starts, and ssh keeps the *first*
+        # value of a repeated option, so this override has to come before ``-b``: left in batch
+        # mode, the client skips every interactive method and fails before it offers the password.
+        argv += ["-o", "BatchMode=no"]
+    argv += ["-b", str(batch_file), "-P", str(target.port), "-o", "ConnectTimeout=20"]
+    # A stalled transfer has to fail on its own: without keepalives a dead peer looks exactly like a
+    # slow host, and the upload would sit silent until the whole timeout budget runs out.
+    argv += [
         "-o",
-        "ConnectTimeout=20",
+        f"ServerAliveInterval={KEEPALIVE_SECONDS}",
+        "-o",
+        f"ServerAliveCountMax={KEEPALIVE_RETRIES}",
     ]
     if password:
         argv += [
@@ -584,6 +765,207 @@ def _use_setsid(use_setsid: bool | None) -> bool:
     if use_setsid is not None:
         return use_setsid
     return shutil.which("setsid") is not None
+
+
+CLIENT_NOISE_PREFIXES: tuple[str, ...] = ("debug1:", "debug2:", "debug3:", "OpenSSH_")
+"""Lines ``sftp -v`` adds to describe the client itself rather than the failure."""
+
+CLIENT_NOISE_LINES: tuple[str, ...] = ("Connection closed",)
+"""Trailing ``sftp`` lines that follow every failure and explain nothing."""
+
+QUIET_CLIENT_NOTE = "it printed nothing of its own (a batch client stays quiet)"
+"""Stands in for a missing diagnostic; ``--debug`` prints the raw client trace."""
+
+HOST_KEY_MARKERS: tuple[str, ...] = (
+    "Host key verification failed",
+    "REMOTE HOST IDENTIFICATION HAS CHANGED",
+    "No matching host key type found",
+)
+"""``sftp`` messages that mean the refusal came from host-key checking, not a credential."""
+
+
+def _client_diagnostics(stderr: str, secret: str | None) -> str:
+    """Return the readable lines of *stderr* that explain a failure, without the verbose log.
+
+    A ``--debug`` run asks for ``sftp -v``, whose thousands of ``debug1:`` lines are already on the
+    trace sink. Repeating them inside the raised error would bury the one line that matters, so the
+    message keeps the last few lines an operator can read.
+    """
+
+    lines = [
+        stripped
+        for stripped in (line.strip() for line in stderr.splitlines())
+        if stripped
+        and not stripped.startswith(CLIENT_NOISE_PREFIXES)
+        and stripped not in CLIENT_NOISE_LINES
+    ]
+    return redact(" | ".join(lines[-3:]), secret)
+
+
+def _connect_hint(stderr: str, *, password: bool) -> str:
+    """Return the hint naming what a refused connection most likely needs.
+
+    Three causes account for nearly every ``255``: a host key that is missing, new or changed; a
+    password the host did not accept; and a key-only run that offered no key at all — the common
+    case in a fresh container whose ``~/.ssh`` is empty and whose agent is not running. Naming the
+    cause is the difference between a one-line fix and a guessing game.
+    """
+
+    trace = "re-run with --debug to see sftp's own log"
+    if any(marker in stderr for marker in HOST_KEY_MARKERS):
+        return (
+            "sftp refused the host key: pass --known-hosts to pin the expected key, or "
+            f"--accept-new-host-key to trust a new host; {trace}"
+        )
+    if password:
+        return (
+            "sftp refused the password: check MICRO_OTTER_UPLOAD_PASSWORD, --user and --port; "
+            f"{trace}"
+        )
+    return (
+        "sftp offered no key the host accepted: pass --identity-file, load a key into your "
+        "agent, or set MICRO_OTTER_UPLOAD_PASSWORD for a password host; check --user and "
+        f"--port; {trace}"
+    )
+
+
+def _trace(report: Callable[[str], None] | None, text: str, secret: str | None = None) -> None:
+    """Hand one diagnostic line to *report* with *secret* redacted out.
+
+    A ``None`` sink drops the line, so the transfer stays silent unless the caller asked for the
+    trace. Redaction lives here rather than in the caller: the value that must never be printed is
+    only known to this module.
+    """
+
+    if report is not None:
+        report(redact(text, secret))
+
+
+def _kill_client(process: subprocess.Popen[str]) -> None:
+    """Kill the client and the ``ssh`` it forked, which would otherwise outlive it.
+
+    ``sftp`` runs the transfer in a child ``ssh``. Killing only the process this module started
+    leaves that ``ssh`` alive: it keeps the output pipes open, so the readers never see the end of
+    the stream and a timed-out upload would keep the terminal (and the transfer) alive for as long
+    as the orphan lives. The client is therefore started as its own session leader — the same
+    detachment ``setsid`` gives the password path — and killed by process group.
+    """
+
+    if hasattr(os, "killpg"):
+        try:
+            os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            # Already gone, or not ours to signal: the fallback below covers both.
+            pass
+    process.kill()
+    process.wait()
+
+
+def _spawn_sftp(
+    argv: Sequence[str],
+    *,
+    env: Mapping[str, str],
+    timeout: int,
+    on_line: Callable[[str], None] | None = None,
+    on_idle: Callable[[float], None] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run the client, handing each line it prints to *on_line* while it is still running.
+
+    A finished process cannot tell an operator whether a slow host is working or gone, so the
+    client is started with pipes and read by two threads: stdout goes to *on_line* line by line,
+    stderr is collected for the error message. The reader threads are what make the output live —
+    ``sftp`` flushes its batch echo, so each echoed ``put`` arrives before its file is transferred.
+
+    *on_idle* is called with the elapsed seconds whenever the client has printed nothing for
+    :data:`PROGRESS_HEARTBEAT_SECONDS`, which is how a stall in one large file stays visible. The
+    call is repeated on every later interval until output resumes, and never stands in for progress.
+
+    Args:
+        argv: The client command line, already ``setsid``-prefixed when password auth needs it.
+        env: Environment for the child, including the askpass wiring.
+        timeout: Seconds the client may run; the child is killed when it is exceeded.
+        on_line: Receives each stdout line without its newline, or ``None`` to stay quiet.
+        on_idle: Receives the elapsed seconds of a silent stretch, or ``None`` to stay quiet.
+
+    Returns:
+        The completed process, with the whole stdout and stderr it printed.
+
+    Raises:
+        subprocess.TimeoutExpired: The client was still running after *timeout* seconds.
+    """
+
+    started = time.monotonic()
+    last_output = [started]
+    # ``setsid`` is already in *argv* for password auth and puts the client in a new session on its
+    # own. Asking Python for a second session would make ``setsid`` a process-group leader, so it
+    # forks, exits ``0`` immediately and the client's exit status is lost — a failed upload would
+    # report success. Exactly one detachment, and ``process`` has to stay the client itself.
+    session: dict[str, Any] = {}
+    if argv[0] != "setsid" and hasattr(os, "killpg"):
+        session["start_new_session"] = True
+    process = subprocess.Popen(
+        list(argv),
+        env=dict(env),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        bufsize=1,
+        **session,
+    )
+    stdout: list[str] = []
+    stderr: list[str] = []
+
+    def collect(stream: Any, sink: list[str], callback: Callable[[str], None] | None) -> None:
+        """Append every line of *stream* to *sink* and forward it to *callback* as it arrives."""
+
+        for line in stream:
+            sink.append(line)
+            last_output[0] = time.monotonic()
+            if callback is not None:
+                try:
+                    callback(line.rstrip("\n"))
+                except OSError:
+                    # A closed stderr must not stop the transfer from being read.
+                    pass
+
+    readers = [
+        threading.Thread(target=collect, args=(process.stdout, stdout, on_line), daemon=True),
+        threading.Thread(target=collect, args=(process.stderr, stderr, None), daemon=True),
+    ]
+    for reader in readers:
+        reader.start()
+    try:
+        while True:
+            remaining = timeout - (time.monotonic() - started)
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(list(argv), timeout)
+            try:
+                process.wait(timeout=min(remaining, PROGRESS_HEARTBEAT_SECONDS))
+                break
+            except subprocess.TimeoutExpired:
+                idle = time.monotonic() - last_output[0]
+                if on_idle is not None and idle >= PROGRESS_HEARTBEAT_SECONDS:
+                    last_output[0] = time.monotonic()
+                    try:
+                        on_idle(time.monotonic() - started)
+                    except OSError:
+                        pass
+    except BaseException:
+        # The child runs in its own session, so Ctrl-C never reaches it and only a group kill stops
+        # both the client and the ``ssh`` it started.
+        _kill_client(process)
+        raise
+    finally:
+        for reader in readers:
+            reader.join(timeout=5.0)
+        for stream in (process.stdout, process.stderr):
+            if stream is not None:
+                stream.close()
+    return subprocess.CompletedProcess(
+        list(argv), process.returncode, "".join(stdout), "".join(stderr)
+    )
+
+
 def run_sftp(
     *,
     plan: UploadPlan,
@@ -592,8 +974,12 @@ def run_sftp(
     env: Mapping[str, str] | None = None,
     secret: str | None = None,
     timeout: int = SFTP_TIMEOUT_SECONDS,
-    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    run: Callable[..., subprocess.CompletedProcess[str]] = _spawn_sftp,
     use_setsid: bool | None = None,
+    debug: bool = False,
+    report: Callable[[str], None] | None = None,
+    on_line: Callable[[str], None] | None = None,
+    on_idle: Callable[[float], None] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run the system ``sftp`` over *batch_text* and return the completed process.
 
@@ -609,8 +995,13 @@ def run_sftp(
         env: Child environment; defaults to the process environment.
         secret: Value to redact from every diagnostic this function reports.
         timeout: Seconds ``sftp`` may run.
-        run: ``subprocess.run``-compatible callable, injected by tests.
+        run: Callable that starts the client and feeds it *on_line*/*on_idle*, injected by tests;
+            defaults to :func:`_spawn_sftp`.
         use_setsid: Force the ``setsid`` decision; defaults to "use it when installed".
+        debug: Whether to ask the client for its verbose log and report the whole exchange.
+        report: Sink for the diagnostic lines, called once per line; ``None`` prints nothing.
+        on_line: Sink for each line the client prints while it runs, so a caller can show progress.
+        on_idle: Sink for the elapsed seconds of a silent stretch of the client.
 
     Returns:
         The completed process, successful by definition (a failure is raised).
@@ -633,43 +1024,56 @@ def run_sftp(
         batch_file = temp_dir / "upload.batch"
         batch_file.write_text(batch_text, encoding="utf-8")
         batch_file.chmod(0o600)
-        argv = build_sftp_argv(plan, batch_file=batch_file, password=password)
+        argv = build_sftp_argv(plan, batch_file=batch_file, password=password, debug=debug)
         if password and _use_setsid(use_setsid):
             argv = ["setsid", *argv]
+        _trace(report, f"sftp$ {shlex.join(argv)}", secret)
+        for line in batch_text.splitlines():
+            _trace(report, f"sftp< {line}", secret)
         try:
             completed = run(
                 argv,
                 env=dict(env) if env is not None else dict(os.environ),
-                capture_output=True,
-                text=True,
-                check=False,
                 timeout=timeout,
+                on_line=on_line,
+                on_idle=on_idle,
             )
         except subprocess.TimeoutExpired as error:
+            _trace(report, f"sftp! timed out after {timeout} seconds", secret)
             raise _fail(
                 "webapp-upload-connect-failed",
                 f"sftp did not finish within {timeout} seconds",
-                "check the connection and re-run the upload",
+                "check the connection and re-run the upload; a stalled host is dropped by the "
+                "client's own keepalives long before this budget runs out",
             ) from error
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
 
+    _trace(report, f"sftp exit {completed.returncode}", secret)
+    for line in (completed.stdout or "").splitlines():
+        # The client echoes its own batch lines with the prompt already attached, so only prefix
+        # what it did not label itself; the trace stays one readable direction marker per line.
+        _trace(report, line if line.startswith("sftp> ") else f"sftp> {line}", secret)
+    for line in (completed.stderr or "").splitlines():
+        _trace(report, f"sftp! {line}", secret)
+
     if completed.returncode == 0:
         return completed
 
-    diagnostics = redact((completed.stderr or "").strip(), secret) or "no diagnostics"
+    diagnostics = _client_diagnostics(completed.stderr or "", secret) or QUIET_CLIENT_NOTE
     if completed.returncode == 255:
         raise _fail(
             "webapp-upload-connect-failed",
             f"sftp could not connect to {plan.target.destination}: {diagnostics}",
-            "check --host, --user, --port and the host key; "
-            "pass --known-hosts to pin it or --accept-new-host-key for a new host",
+            _connect_hint(completed.stderr or "", password=password),
         )
     raise _fail(
         "webapp-upload-put-failed",
         f"sftp exited with code {completed.returncode} while uploading to "
         f"{plan.target.destination}: {diagnostics}",
-        "re-run the upload; files already in place are overwritten",
+        "re-run the upload; files already in place are overwritten; if sftp reported a "
+        "permission or path error, check --remote-path — `.` publishes into the directory the "
+        "SFTP login opens in",
     )
 
 
@@ -678,7 +1082,9 @@ def parse_remote_listing(text: str) -> dict[str, int]:
 
     Lines that are not regular files (directories, symlinks, devices, unparseable diagnostics) and
     the ``.``/``..`` entries are dropped: the caller compares only what it can see and never
-    guesses a size.
+    guesses a size. ``sftp`` echoes each entry as the path it was asked about — ``./index.html``
+    for a relative listing, ``/srv/site/index.html`` for an absolute one — so only the last
+    component is kept and the caller rebuilds the full path from the directory it listed.
     """
 
     listing: dict[str, int] = {}
@@ -686,8 +1092,8 @@ def parse_remote_listing(text: str) -> dict[str, int]:
         match = _LISTING_PATTERN.match(line)
         if match is None or match.group("mode") in ("d", "l"):
             continue
-        name = match.group("name")
-        if name in (".", ".."):
+        name = posixpath.basename(match.group("name"))
+        if name in ("", ".", ".."):
             continue
         listing[name] = int(match.group("size"))
     return listing
@@ -699,13 +1105,16 @@ def list_remote(
     password: bool,
     env: Mapping[str, str] | None = None,
     secret: str | None = None,
-    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    run: Callable[..., subprocess.CompletedProcess[str]] = _spawn_sftp,
     use_setsid: bool | None = None,
+    debug: bool = False,
+    report: Callable[[str], None] | None = None,
 ) -> dict[str, int]:
     """Return ``{absolute remote path: size}`` for every directory *plan* uses.
 
     Each directory is listed in its own ``sftp`` invocation so the printed names stay attributable
-    to it. A directory that does not exist yet is not an error: ``-ls`` tolerates it.
+    to it. A directory that does not exist yet is not an error: ``-ls`` tolerates it. ``debug`` and
+    ``report`` are forwarded to :func:`run_sftp`, so a listing pass is traced like the transfer.
     """
 
     listing: dict[str, int] = {}
@@ -718,16 +1127,12 @@ def list_remote(
             secret=secret,
             run=run,
             use_setsid=use_setsid,
+            debug=debug,
+            report=report,
         )
         for name, size in parse_remote_listing(completed.stdout or "").items():
             listing[_remote_join(directory, name)] = size
     return listing
-
-
-    if use_setsid is not None:
-        return use_setsid
-    return shutil.which("setsid") is not None
-
 
 
 def _environment_value(name: str) -> str | None:
@@ -785,8 +1190,8 @@ def resolve_target(
         raise _fail(
             "webapp-upload-target-invalid",
             "no remote path given",
-            f"pass --remote-path or set {UPLOAD_PATH_ENV}, "
-            "for example --remote-path /www/example",
+            f"pass --remote-path or set {UPLOAD_PATH_ENV}, for example --remote-path /www/example, "
+            "or --remote-path . to publish into the directory the SFTP login opens in",
         )
 
     resolved_port = port
@@ -974,8 +1379,11 @@ def run_webapp_upload(
     assume_yes: bool = False,
     confirm: Callable[[str], bool] | None = None,
     fetch_json: Callable[[str], Any] | None = None,
-    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    run: Callable[..., subprocess.CompletedProcess[str]] = _spawn_sftp,
     use_setsid: bool | None = None,
+    debug: bool = False,
+    report: Callable[[str], None] | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> UploadResult:
     """Publish *source_dir* to *target*, in the order that cannot break the live site.
 
@@ -1000,8 +1408,13 @@ def run_webapp_upload(
         confirm: Confirmation callable; when ``None`` a prune proposal is kept, not applied.
         fetch_json: Callable returning the decoded JSON of a URL, for ``--verify``; injected by
             tests so no test touches the network.
-        run: ``subprocess.run``-compatible callable, injected by tests.
+        run: Callable that starts the client, injected by tests; defaults to :func:`_spawn_sftp`.
         use_setsid: Force the ``setsid`` decision in :func:`require_password_support`.
+        debug: Whether to ask ``sftp`` for its verbose log on every call.
+        report: Sink for the diagnostic trace; ``None`` keeps the transfer silent.
+        progress: Sink for the progress report — a start line, one line per file as its transfer
+            begins, an elapsed line whenever the client falls silent and a closing line; ``None``
+            keeps it silent.
 
     Returns:
         An :class:`UploadResult` describing what was transferred and verified.
@@ -1020,6 +1433,14 @@ def run_webapp_upload(
     file_count = len(plan.files)
     byte_count = sum(item.size for item in plan.files)
     if dry_run:
+        _trace(report, "sftp$ (dry run: no client is started)")
+        try:
+            planned_batch = render_sftp_batch(plan)
+        except WebappError as error:
+            _trace(report, f"sftp< batch not rendered: {error}")
+        else:
+            for line in planned_batch.splitlines():
+                _trace(report, f"sftp< {line}")
         return UploadResult(
             file_count=file_count,
             byte_count=byte_count,
@@ -1048,6 +1469,8 @@ def run_webapp_upload(
             "secret": password,
             "run": run,
             "use_setsid": use_setsid,
+            "debug": debug,
+            "report": report,
         }
         # Only `--prune` needs to know what the host already holds: `--verify` reads the state
         # after the transfer, so a second listing pass would only cost connections.
@@ -1077,8 +1500,18 @@ def run_webapp_upload(
                     )
         if approved:
             checks.append(f"Prune: removed {len(approved)} stale files")
+        tracker = UploadProgress(plan, progress)
         try:
-            run_sftp(plan=plan, batch_text=render_sftp_batch(plan, prune=approved), **run_kwargs)
+            tracker.start()
+            started = time.monotonic()
+            run_sftp(
+                plan=plan,
+                batch_text=render_sftp_batch(plan, prune=approved),
+                on_line=tracker.on_output,
+                on_idle=tracker.on_idle,
+                **run_kwargs,
+            )
+            tracker.finish(time.monotonic() - started)
         except KeyboardInterrupt as error:
             raise _fail(
                 "webapp-upload-interrupted",
@@ -1088,6 +1521,7 @@ def run_webapp_upload(
                 exit_code=130,
             ) from error
         if verify:
+            tracker.note("Verifying the host against the manifest …")
             verify_remote(plan, list_remote(plan, **run_kwargs))
             served = verify_public(manifest, fetch_json)
             checks.append(f"Files: {file_count} of {file_count} match the manifest")
@@ -1117,9 +1551,15 @@ __all__ = [
     "ASKPASS_REQUIRE_SUPPORTED_PLATFORMS",
     "DEFAULT_PORT",
     "INDEX_FILE",
+    "KEEPALIVE_RETRIES",
+    "KEEPALIVE_SECONDS",
     "PRUNE_FORBIDDEN",
+    "PROGRESS_HEARTBEAT_SECONDS",
     "PUBLIC_FETCH_TIMEOUT_SECONDS",
+    "QUIET_CLIENT_NOTE",
+    "SESSION_ROOTS",
     "SFTP_TIMEOUT_SECONDS",
+    "UPLOAD_DEBUG_ENV",
     "UPLOAD_HOST_ENV",
     "UPLOAD_IDENTITY_FILE_ENV",
     "UPLOAD_KNOWN_HOSTS_ENV",
@@ -1130,10 +1570,13 @@ __all__ = [
     "VERSION_FILE",
     "UploadFile",
     "UploadPlan",
+    "UploadProgress",
     "UploadResult",
     "UploadTarget",
     "build_child_env",
     "build_sftp_argv",
+    "format_size",
+    "is_session_root",
     "list_remote",
     "normalise_remote_path",
     "parse_remote_listing",
