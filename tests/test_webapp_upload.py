@@ -11,6 +11,9 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
+import time
+from collections.abc import Sequence
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
@@ -31,6 +34,8 @@ from micro_otter.tools.webapp_upload import (
     UploadTarget,
     build_child_env,
     build_sftp_argv,
+    format_size,
+    is_session_root,
     list_remote,
     normalise_remote_path,
     parse_remote_listing,
@@ -94,10 +99,22 @@ def _target(**overrides: Any) -> UploadTarget:
     return UploadTarget(**values)
 
 
-def _plan(tree: Path) -> UploadPlan:
-    """Return the plan that publishes *tree* to :data:`ROOT`."""
+def _plan(tree: Path, root: str = ROOT) -> UploadPlan:
+    """Return the plan that publishes *tree* to *root*."""
 
-    return plan_upload(tree, _manifest(tree), _target())
+    return plan_upload(tree, _manifest(tree), _target(remote_path=root))
+
+
+def _under(root: str, relative: str) -> str:
+    """Return the remote path of *relative* inside *root*, spelled as a plan spells it."""
+
+    return f"{root.rstrip('/')}/{relative}" if relative else root
+
+
+def _relative(remote: str, root: str) -> str:
+    """Return *remote* relative to *root*, for plans that publish into either spelling of a root."""
+
+    return remote.removeprefix(root.rstrip("/") + "/")
 
 
 def _relatives(plan: UploadPlan, root: str = ROOT) -> list[str]:
@@ -107,7 +124,11 @@ def _relatives(plan: UploadPlan, root: str = ROOT) -> list[str]:
 
 
 class FakeRunner:
-    """Stand in for ``subprocess.run``: record the call, keep the batch, replay a result."""
+    """Stand in for the client runner: record the call, keep the batch, replay a result.
+
+    *lines* are replayed through the ``on_line`` callback the way ``sftp`` reports each batch
+    command it starts on, so a test can watch the progress report without a client.
+    """
 
     def __init__(
         self,
@@ -116,6 +137,8 @@ class FakeRunner:
         stdout: str = "",
         stderr: str = "",
         error: BaseException | None = None,
+        lines: Sequence[str] = (),
+        idle: Sequence[float] = (),
     ) -> None:
         self.calls: list[dict[str, Any]] = []
         self.batch_text = ""
@@ -125,6 +148,8 @@ class FakeRunner:
         self.stdout = stdout
         self.stderr = stderr
         self.error = error
+        self.lines = tuple(lines)
+        self.idle = tuple(idle)
 
     def __call__(self, argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         """Record *argv* and the batch file it names, then return the canned result."""
@@ -134,6 +159,14 @@ class FakeRunner:
         self.batch_text = batch_file.read_text(encoding="utf-8")
         self.batch_mode = stat.S_IMODE(batch_file.stat().st_mode)
         self.calls.append({"argv": list(argv), **kwargs})
+        on_line = kwargs.get("on_line")
+        if on_line is not None:
+            for line in self.lines:
+                on_line(line)
+        on_idle = kwargs.get("on_idle")
+        if on_idle is not None:
+            for seconds in self.idle:
+                on_idle(seconds)
         if self.error is not None:
             raise self.error
         return subprocess.CompletedProcess(list(argv), self.returncode, self.stdout, self.stderr)
@@ -313,6 +346,27 @@ def test_plan_directories_keeps_parents_first() -> None:
     )
 
 
+@pytest.mark.parametrize("root", ["/", "."])
+def test_a_session_root_plan_publishes_in_order_and_lists_its_directories(
+    tmp_path: Path, root: str
+) -> None:
+    plan = _plan(_build(tmp_path), root)
+
+    assert [_relative(item.remote, root) for item in plan.files] == [
+        "assets/main-abc123.js",
+        "html/locales/en.json",
+        "html/version.json",
+        "webapp-build.json",
+        "index.html",
+    ]
+    assert plan.directories == (
+        root,
+        _under(root, "assets"),
+        _under(root, "html"),
+        _under(root, "html/locales"),
+    )
+
+
 def test_prune_candidates_lists_only_unplanned_paths_under_the_root(tmp_path: Path) -> None:
     plan = _plan(_build(tmp_path))
     listing = MappingProxyType(
@@ -330,6 +384,29 @@ def test_prune_candidates_lists_only_unplanned_paths_under_the_root(tmp_path: Pa
     )
 
 
+@pytest.mark.parametrize("root", ["/", "."])
+def test_prune_at_a_session_root_keeps_what_the_build_does_not_own(
+    tmp_path: Path, root: str
+) -> None:
+    plan = _plan(_build(tmp_path), root)
+    listing = MappingProxyType(
+        {
+            **{item.remote: item.size for item in plan.files},
+            _under(root, "html/assets/old-build.js"): 7,
+            _under(root, "assets/old-build.js"): 9,
+            _under(root, "robots.txt"): 4,
+            _under(root, ".htaccess"): 4,
+            _under(root, ".well-known/acme-challenge/token"): 4,
+            _under(root, "device/firmware/old.bin"): 4,
+        }
+    )
+
+    assert prune_candidates(plan, listing) == (
+        _under(root, "assets/old-build.js"),
+        _under(root, "html/assets/old-build.js"),
+    )
+
+
 
 def test_remote_path_is_normalised_without_a_trailing_separator() -> None:
     assert normalise_remote_path("/www/example/") == "/www/example"
@@ -338,8 +415,49 @@ def test_remote_path_is_normalised_without_a_trailing_separator() -> None:
 
 
 @pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("/", "/"),
+        ("//", "/"),
+        ("  /  ", "/"),
+        (".", "."),
+        ("./", "."),
+        ("./.", "."),
+        ("  .  ", "."),
+    ],
+)
+def test_a_session_root_is_accepted_in_both_spellings(value: str, expected: str) -> None:
+    assert normalise_remote_path(value) == expected
+
+
+@pytest.mark.parametrize("value", ["/", ".", "./"])
+def test_both_spellings_name_the_directory_the_login_opens_in(value: str) -> None:
+    assert is_session_root(normalise_remote_path(value)) is True
+
+
+@pytest.mark.parametrize("value", ["", "/www/example", "www/example"])
+def test_a_named_directory_is_not_a_session_root(value: str) -> None:
+    assert is_session_root(value) is False
+
+
+def test_a_session_root_is_normalised_as_is() -> None:
+    assert UploadTarget(host="example.invalid", user="deploy", remote_path="./").remote_path == "."
+
+
+@pytest.mark.parametrize(
     "value",
-    ["", "   ", "www/example", "/", "//", "/www/../example", "/www//example", "/www/./x"],
+    [
+        "",
+        "   ",
+        "www/example",
+        "../x",
+        "..",
+        "./sub",
+        "/www/../example",
+        "/www//example",
+        "/www/./x",
+        "/../x",
+    ],
 )
 def test_an_unusable_remote_path_is_refused(value: str) -> None:
     with pytest.raises(WebappError) as raised:
@@ -406,6 +524,19 @@ def test_render_listing_batch_lists_one_directory() -> None:
     assert render_listing_batch(f"{ROOT}/html") == f'-ls -l "{ROOT}/html"\n'
 
 
+@pytest.mark.parametrize("root", ["/", "."])
+def test_a_session_root_batch_creates_no_root_directory(tmp_path: Path, root: str) -> None:
+    plan = _plan(_build(tmp_path), root)
+
+    batch = render_sftp_batch(plan)
+
+    assert f'-mkdir "{root}"' not in batch
+    assert batch.startswith(f'-mkdir "{_under(root, "assets")}"')
+    assert batch.count("-mkdir ") == len(plan.directories) - 1
+    assert f'"{_under(root, "index.html")}"' in batch
+    assert render_listing_batch(root).rstrip("\n") == f'-ls -l "{root}"'
+
+
 def test_argv_for_key_auth_without_an_identity_file(tmp_path: Path) -> None:
     plan = _plan(_build(tmp_path))
 
@@ -421,11 +552,27 @@ def test_argv_for_key_auth_without_an_identity_file(tmp_path: Path) -> None:
         "-o",
         "ConnectTimeout=20",
         "-o",
+        "ServerAliveInterval=15",
+        "-o",
+        "ServerAliveCountMax=4",
+        "-o",
         "BatchMode=yes",
         "-o",
         "PreferredAuthentications=publickey",
         "deploy@example.invalid",
     ]
+
+
+def test_argv_asks_the_client_to_notice_a_dead_connection(tmp_path: Path) -> None:
+    plan = _plan(_build(tmp_path))
+
+    argv = build_sftp_argv(plan, batch_file=Path("/tmp/batch"), password=True)
+
+    # A dead peer must fail on its own: without keepalives a stalled transfer is indistinguishable
+    # from a slow one and the tool would sit there until the whole budget runs out.
+    assert f"ServerAliveInterval={webapp_upload.KEEPALIVE_SECONDS}" in argv
+    assert f"ServerAliveCountMax={webapp_upload.KEEPALIVE_RETRIES}" in argv
+    assert webapp_upload.KEEPALIVE_SECONDS * webapp_upload.KEEPALIVE_RETRIES <= 120
 
 
 def test_argv_for_key_auth_with_an_identity_file(tmp_path: Path) -> None:
@@ -455,6 +602,16 @@ def test_argv_for_password_auth_disables_publickey(tmp_path: Path) -> None:
     assert "PreferredAuthentications=publickey" not in argv
 
 
+def test_argv_for_password_auth_turns_batch_mode_off_before_the_batch(tmp_path: Path) -> None:
+    # `sftp -b` adds its own `-obatchmode yes` and ssh keeps the first value of a repeated option,
+    # so an override placed after `-b` never reaches the client and no password is ever offered.
+    plan = _plan(_build(tmp_path))
+
+    argv = build_sftp_argv(plan, batch_file=Path("/tmp/batch"), password=True)
+
+    assert argv.index("BatchMode=no") < argv.index("-b")
+
+
 def test_argv_pins_known_hosts_and_never_accepts_a_new_key_by_default(
     tmp_path: Path,
 ) -> None:
@@ -478,15 +635,29 @@ def test_argv_accepts_a_new_host_key_only_when_asked(tmp_path: Path) -> None:
     assert "StrictHostKeyChecking=accept-new" in argv
 
 
+def test_argv_for_debug_asks_the_client_for_its_own_log(tmp_path: Path) -> None:
+    plan = _plan(_build(tmp_path))
+    batch = Path("/tmp/batch")
+
+    quiet = build_sftp_argv(plan, batch_file=batch, password=False)
+    verbose = build_sftp_argv(plan, batch_file=batch, password=False, debug=True)
+
+    assert verbose[:2] == ["sftp", "-v"]
+    assert "-q" not in verbose
+    assert len(verbose) == len(quiet)
+    assert [item for item in verbose if item != "-v"] == [item for item in quiet if item != "-q"]
+
+
 
 LISTING = """\
--rw-r--r--    1 deploy deploy     530 Nov 26 09:00 index.html
--rw-r--r--    1 deploy deploy      26 Nov 26 09:00 a file with spaces.json
-drwxr-xr-x    2 deploy deploy    4096 Nov 26 09:00 assets
-lrwxrwxrwx    1 deploy deploy       9 Nov 26 09:00 link.html -> index.html
-drwxr-xr-x    5 deploy deploy    4096 Nov 26 09:00 .
-drwxr-xr-x    5 deploy deploy    4096 Nov 26 09:00 ..
--rw-r--r--    1 deploy deploy    1234 Nov 26  2025 version.json
+-rw-r--r--    ? deploy deploy     530 Nov 26 09:00 ./index.html
+-rw-r--r--    ? deploy deploy      26 Nov 26 09:00 ./a file with spaces.json
+drwxr-xr-x    ? deploy deploy    4096 Nov 26 09:00 ./assets
+lrwxrwxrwx    ? deploy deploy       9 Nov 26 09:00 ./link.html -> index.html
+drwxr-xr-x    ? deploy deploy    4096 Nov 26 09:00 ./.
+drwxr-xr-x    ? deploy deploy    4096 Nov 26 09:00 ./..
+-rw-r--r--    ? deploy deploy    1234 Nov 26  2025 ./version.json
+-rw-r--r--    1 deploy deploy     530 Nov 26 09:00 /srv/site/index-absolute.html
 Connection closed
 """
 """A realistic ``ls -l`` payload: files, spaces, a directory, a symlink, ``.``/``..``, noise."""
@@ -497,6 +668,7 @@ def test_parse_remote_listing_keeps_regular_files_only() -> None:
         "index.html": 530,
         "a file with spaces.json": 26,
         "version.json": 1234,
+        "index-absolute.html": 530,
     }
 
 
@@ -542,9 +714,6 @@ def test_run_sftp_writes_a_private_batch_and_removes_it(tmp_path: Path) -> None:
     assert runner.batch_file is not None and not runner.batch_file.exists()
     call = runner.calls[0]
     assert call["env"] == {"MICRO_OTTER_UPLOAD_TEST": "1"}
-    assert call["capture_output"] is True
-    assert call["text"] is True
-    assert call["check"] is False
     assert call["timeout"] == webapp_upload.SFTP_TIMEOUT_SECONDS
 
 
@@ -599,6 +768,119 @@ def test_run_sftp_redacts_the_password_from_its_diagnostics(tmp_path: Path) -> N
     assert "*** rejected" in str(raised.value)
 
 
+def test_a_debug_failure_keeps_the_error_message_readable(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        returncode=255,
+        stderr=(
+            "OpenSSH_9.6p1 Ubuntu-3ubuntu13.14, OpenSSL 3.0.13 30 Jan 2024\n"
+            "debug1: Reading configuration data /etc/ssh/ssh_config\n"
+            "debug1: Authenticating to example.invalid:22 as 'deploy'\n"
+            "debug1: identity file /root/.ssh/id_ed25519 type -1\n"
+            "debug1: No more authentication methods to try.\n"
+            "deploy@example.invalid: Permission denied (publickey,password).\n"
+            "Connection closed\n"
+        ),
+    )
+    seen: list[str] = []
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text="",
+            password=False,
+            run=runner,
+            debug=True,
+            report=seen.append,
+        )
+
+    message = str(raised.value)
+    assert message.count("Permission denied") == 1
+    assert "debug1:" not in message
+    assert "OpenSSH_" not in message
+    assert "Connection closed" not in message
+    # The whole log still reaches the operator, on the trace rather than in the error.
+    assert any("debug1: identity file" in line for line in seen)
+
+
+def test_the_hint_names_the_missing_credential_when_no_key_was_offered(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        returncode=255, stderr="deploy@example.invalid: Permission denied (publickey,password)."
+    )
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(plan=_plan(_build(tmp_path)), batch_text="", password=False, run=runner)
+
+    hint = raised.value.hint or ""
+    assert "--identity-file" in hint
+    assert "MICRO_OTTER_UPLOAD_PASSWORD" in hint
+    assert "--known-hosts" not in hint
+
+
+def test_the_hint_names_the_password_when_the_password_path_was_used(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        returncode=255, stderr="deploy@example.invalid: Permission denied (publickey,password)."
+    )
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(plan=_plan(_build(tmp_path)), batch_text="", password=True, run=runner)
+
+    hint = raised.value.hint or ""
+    assert "MICRO_OTTER_UPLOAD_PASSWORD" in hint
+    assert "--identity-file" not in hint
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "Host key verification failed.",
+        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n"
+        "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\n"
+        "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n"
+        "Host key verification failed.",
+    ],
+)
+def test_the_hint_names_the_host_key_when_that_is_the_cause(
+    tmp_path: Path, stderr: str
+) -> None:
+    runner = FakeRunner(returncode=255, stderr=stderr)
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text="",
+            password=True,
+            secret="hunter2",
+            run=runner,
+        )
+
+    hint = raised.value.hint or ""
+    assert "--known-hosts" in hint
+    assert "--accept-new-host-key" in hint
+    assert "MICRO_OTTER_UPLOAD_PASSWORD" not in hint
+
+
+def test_a_put_failure_drops_the_verbose_log_too(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        returncode=1,
+        stderr=(
+            "debug1: Sending command: put -p \"/a\" \"/b\"\n"
+            "Couldn't write to remote file \"/b\": Permission denied\n"
+        ),
+    )
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text="",
+            password=False,
+            run=runner,
+            debug=True,
+        )
+
+    assert "Couldn't write to remote file" in str(raised.value)
+    assert "debug1:" not in str(raised.value)
+
+
 def test_run_sftp_reports_a_timeout_as_a_connection_failure(tmp_path: Path) -> None:
     runner = FakeRunner(error=subprocess.TimeoutExpired("sftp", 600))
 
@@ -609,6 +891,142 @@ def test_run_sftp_reports_a_timeout_as_a_connection_failure(tmp_path: Path) -> N
 
     assert raised.value.code == "webapp-upload-connect-failed"
     assert "600 seconds" in str(raised.value)
+
+
+def test_run_sftp_hands_each_printed_line_to_the_caller_while_it_runs(
+    tmp_path: Path,
+) -> None:
+    runner = FakeRunner(lines=('sftp> put -p "/tmp/index.html" "/www/example/index.html"',))
+    seen: list[str] = []
+
+    run_sftp(
+        plan=_plan(_build(tmp_path)),
+        batch_text="",
+        password=False,
+        run=runner,
+        on_line=seen.append,
+    )
+
+    assert seen == ['sftp> put -p "/tmp/index.html" "/www/example/index.html"']
+    assert runner.calls[0]["on_line"] is not None
+
+
+def test_spawn_sftp_reads_the_client_while_it_still_runs() -> None:
+    seen: list[str] = []
+
+    completed = webapp_upload._spawn_sftp(
+        [sys.executable, "-c", "print('first'); print('second')"],
+        env=dict(os.environ),
+        timeout=60,
+        on_line=seen.append,
+    )
+
+    assert seen == ["first", "second"]
+    assert completed.returncode == 0
+    assert completed.stdout == "first\nsecond\n"
+
+
+def test_spawn_sftp_kills_a_client_that_overruns_its_budget() -> None:
+    started = time.monotonic()
+
+    with pytest.raises(subprocess.TimeoutExpired):
+        webapp_upload._spawn_sftp(
+            [sys.executable, "-c", "import time; time.sleep(60)"],
+            env=dict(os.environ),
+            timeout=0.3,
+        )
+
+    assert time.monotonic() - started < 15
+
+
+def test_spawn_sftp_reports_a_silent_client_as_elapsed_time_not_progress(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(webapp_upload, "PROGRESS_HEARTBEAT_SECONDS", 0.05)
+    lines: list[str] = []
+    idle: list[float] = []
+
+    webapp_upload._spawn_sftp(
+        [sys.executable, "-c", "import time; time.sleep(0.5); print('done')"],
+        env=dict(os.environ),
+        timeout=60,
+        on_line=lines.append,
+        on_idle=idle.append,
+    )
+
+    assert lines == ["done"]
+    assert idle and idle[0] >= 0.05
+
+
+def test_format_size_keeps_bytes_exact_and_larger_units_short() -> None:
+    assert format_size(0) == "0 B"
+    assert format_size(512) == "512 B"
+    assert format_size(2048) == "2.0 KB"
+    assert format_size(3 * 1024 * 1024 + 512 * 1024) == "3.5 MB"
+
+
+def test_run_sftp_traces_the_command_the_batch_and_the_output(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        stdout="Uploading index.html\n", stderr="Connected to example.invalid.\n"
+    )
+    batch = '-mkdir "/www/example/assets"\nput -p "/tmp/index.html" "/www/example/index.html"\n'
+    seen: list[str] = []
+
+    run_sftp(
+        plan=_plan(_build(tmp_path)),
+        batch_text=batch,
+        password=False,
+        run=runner,
+        use_setsid=False,
+        debug=True,
+        report=seen.append,
+    )
+
+    assert seen[0].startswith("sftp$ sftp -v -b ")
+    assert seen[0].endswith("deploy@example.invalid")
+    assert "ConnectTimeout=20" in seen[0]
+    assert seen[1] == 'sftp< -mkdir "/www/example/assets"'
+    assert seen[2] == 'sftp< put -p "/tmp/index.html" "/www/example/index.html"'
+    assert seen[3] == "sftp exit 0"
+    assert "sftp> Uploading index.html" in seen
+    assert "sftp! Connected to example.invalid." in seen
+
+
+def test_run_sftp_never_traces_the_password(tmp_path: Path) -> None:
+    runner = FakeRunner(returncode=255, stderr="deploy@example.invalid: hunter2 rejected\n")
+    seen: list[str] = []
+
+    with pytest.raises(WebappError):
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text='put -p "/a" "/b"\n',
+            password=True,
+            secret="hunter2",
+            run=runner,
+            use_setsid=False,
+            debug=True,
+            report=seen.append,
+        )
+
+    assert any("***" in line for line in seen)
+    assert not any("hunter2" in line for line in seen)
+
+
+def test_run_sftp_traces_a_timeout(tmp_path: Path) -> None:
+    runner = FakeRunner(error=subprocess.TimeoutExpired("sftp", 600))
+    seen: list[str] = []
+
+    with pytest.raises(WebappError):
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text="",
+            password=False,
+            run=runner,
+            timeout=600,
+            report=seen.append,
+        )
+
+    assert "sftp! timed out after 600 seconds" in seen
 
 
 def test_list_remote_attributes_each_name_to_its_directory(tmp_path: Path) -> None:
@@ -1029,9 +1447,142 @@ def test_upload_publishes_in_publication_order(
         f"{ROOT}/webapp-build.json",
         f"{ROOT}/index.html",
     ]
+    assert all(" -q " in line for line in _logged(fake_sftp["log"], "ARGS "))
     assert result.pruned == ()
     assert result.verified is False
     assert result.checks == ()
+
+
+def test_the_upload_reports_each_file_as_its_transfer_starts(
+    tmp_path: Path, fake_sftp: dict[str, Path]
+) -> None:
+    tree = _build(tmp_path)
+    plan = _plan(tree)
+    seen: list[str] = []
+
+    run_webapp_upload(source_dir=tree, target=_target(), progress=seen.append)
+
+    assert seen[0].startswith(f"Uploading {len(plan.files)} files (")
+    assert seen[0].endswith(f"to deploy@example.invalid:{ROOT}")
+    assert seen[1:-1] == [
+        f"[{index:>3}/{len(plan.files)}] {item.remote.removeprefix(f'{ROOT}/')}"
+        for index, item in enumerate(plan.files, start=1)
+    ]
+    assert seen[-1].startswith(f"Uploaded {len(plan.files)} files (")
+    assert seen[-1].endswith(" s")
+    assert _remote_paths(_logged(fake_sftp["log"], "put -p "))[-1] == f"{ROOT}/index.html"
+
+
+def test_a_silent_client_is_reported_as_elapsed_time_not_as_progress(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        lines=(f'sftp> put -p "/tmp/dist/index.html" "{ROOT}/index.html"',), idle=(45.0,)
+    )
+    seen: list[str] = []
+
+    run_webapp_upload(
+        source_dir=_build(tmp_path), target=_target(), run=runner, progress=seen.append
+    )
+
+    assert "    still transferring index.html after 45 s" in seen
+
+
+def test_verify_announces_itself_before_it_lists_the_host(
+    tmp_path: Path, fake_sftp: dict[str, Path]
+) -> None:
+    tree = _build(tmp_path)
+    _write_listing(fake_sftp["listing"], _plan(tree))
+    seen: list[str] = []
+
+    run_webapp_upload(source_dir=tree, target=_target(), verify=True, progress=seen.append)
+
+    assert "Verifying the host against the manifest …" in seen
+    assert seen[-1] == "Verifying the host against the manifest …"
+
+
+def test_a_dry_run_reports_no_progress(tmp_path: Path) -> None:
+    seen: list[str] = []
+
+    run_webapp_upload(
+        source_dir=_build(tmp_path), target=_target(), dry_run=True, progress=seen.append
+    )
+
+    assert seen == []
+
+
+def test_upload_with_debug_traces_every_call_without_changing_the_transfer(
+    tmp_path: Path, fake_sftp: dict[str, Path]
+) -> None:
+    tree = _build(tmp_path)
+    plan = _plan(tree)
+    _write_listing(fake_sftp["listing"], plan)
+    seen: list[str] = []
+
+    result = run_webapp_upload(
+        source_dir=tree, target=_target(), verify=True, debug=True, report=seen.append
+    )
+
+    commands = [line for line in seen if line.startswith("sftp$ ")]
+    assert len(commands) == 1 + len(plan.directories)
+    assert all(" -v " in command for command in commands)
+    puts = [line for line in seen if line.startswith("sftp< put -p ")]
+    assert [line.rsplit('" "', 1)[-1].strip('"') for line in puts] == [
+        item.remote for item in plan.files
+    ]
+    assert any(line.startswith("sftp> -rw-") for line in seen)
+    assert "sftp exit 0" in seen
+    assert result.verified is True
+    assert _remote_paths(_logged(fake_sftp["log"], "put -p ")) == [
+        item.remote for item in plan.files
+    ]
+
+
+def test_a_dry_run_with_debug_shows_the_batch_and_starts_no_client(
+    tmp_path: Path, fake_sftp: dict[str, Path]
+) -> None:
+    tree = _build(tmp_path)
+    seen: list[str] = []
+
+    result = run_webapp_upload(
+        source_dir=tree, target=_target(), dry_run=True, debug=True, report=seen.append
+    )
+
+    assert result.dry_run is True
+    assert seen[0] == "sftp$ (dry run: no client is started)"
+    assert [line for line in seen if line.startswith("sftp< put -p ")][-1].endswith('index.html"')
+    assert _log_text(fake_sftp["log"]) == ""
+
+
+@pytest.mark.parametrize("root", ["/", "."])
+def test_upload_into_the_login_directory_publishes_index_html_last(
+    tmp_path: Path, fake_sftp: dict[str, Path], root: str
+) -> None:
+    tree = _build(tmp_path)
+    _write_listing(fake_sftp["listing"], _plan(tree, root))
+
+    result = run_webapp_upload(source_dir=tree, target=_target(remote_path=root), verify=True)
+
+    assert result.verified is True
+    assert _remote_paths(_logged(fake_sftp["log"], "put -p "))[-1] == _under(root, "index.html")
+    assert f'-mkdir "{root}"' not in _log_text(fake_sftp["log"])
+    assert result.pruned == ()
+
+
+def test_prune_at_the_login_directory_keeps_what_the_build_does_not_own(
+    tmp_path: Path, fake_sftp: dict[str, Path]
+) -> None:
+    tree = _build(tmp_path)
+    _write_listing(
+        fake_sftp["listing"],
+        _plan(tree, "."),
+        extra=("./assets/old-build.js", "./robots.txt"),
+    )
+
+    result = run_webapp_upload(
+        source_dir=tree, target=_target(remote_path="."), prune=True, assume_yes=True
+    )
+
+    assert result.pruned == ("./assets/old-build.js",)
+    assert _logged(fake_sftp["log"], "-rm ") == ['-rm "./assets/old-build.js"']
 
 
 def test_upload_verifies_the_host_and_skips_the_missing_public_url(
@@ -1176,6 +1727,26 @@ def test_prune_refuses_to_remove_the_version_document(
     assert raised.value.code == "webapp-upload-prune-unsafe"
     assert "html/version.json" in str(raised.value)
     assert _logged(fake_sftp["log"], "put -p ") == []
+
+
+def test_prune_at_the_login_directory_still_refuses_the_version_document(
+    tmp_path: Path, fake_sftp: dict[str, Path]
+) -> None:
+    tree = _build(tmp_path)
+    document = _manifest(tree)
+    document["files"] = [
+        entry for entry in document["files"] if entry["path"] != "html/version.json"
+    ]
+    webapp_manifest.write_manifest(tree, document)
+    _write_listing(fake_sftp["listing"], _plan(tree, "."), extra=("./html/version.json",))
+
+    with pytest.raises(WebappError) as raised:
+        run_webapp_upload(
+            source_dir=tree, target=_target(remote_path="."), prune=True, assume_yes=True
+        )
+
+    assert raised.value.code == "webapp-upload-prune-unsafe"
+    assert "html/version.json" in str(raised.value)
 
 
 def test_a_dry_run_never_invokes_the_transport(

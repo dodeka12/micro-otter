@@ -3,9 +3,10 @@ name: CI
 # Baseline validation for every pull request and every merge to `main`. Every job
 # carries the repository guard below, so a fork's pull request runs the workflow
 # but reports `skipped` and costs no runner minutes. `workflow_dispatch`
-# (**Run workflow**) bypasses the guard and runs the full gate on demand. Nothing
-# is published (no branch/tag push, no package, no site, no firmware, no
-# installer): releases are cut by hand, see docs/workflow/release.md.
+# (**Run workflow**) bypasses the guard and runs the full gate on demand. This
+# workflow publishes nothing (no branch/tag push, no package, no site, no
+# firmware, no installer): the documentation site is published by
+# `docs-deploy.yml`, and a release is cut by hand, see docs/workflow/release.md.
 #
 # Job ids are the stable required status-check names: `python`, `web`, `docs`,
 # `packaging`, `docker`, `windows`. `windows`

@@ -10,7 +10,8 @@ Every command resolves configuration through ``micro-otter.toml`` / ``--config``
 ``MICRO_OTTER_*`` and exits ``2`` on a configuration error, ``1`` on a failed operation (with its
 stable ``webapp-build-*`` / ``webapp-upload-*`` code), ``130`` on an interrupted upload and ``0`` on
 success. The SFTP password is read from ``MICRO_OTTER_UPLOAD_PASSWORD`` or one hidden prompt, never
-from a flag, and it is redacted from everything this module prints.
+from a flag, and it is redacted from everything this module prints, including the ``--debug`` trace
+that reports the ``sftp`` command, its batch and its output.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import SplitResult, urlsplit
 
@@ -31,6 +33,7 @@ from micro_otter.config import Config, ConfigError, load_config
 from micro_otter.tools.webapp_build import WebappBuildResult, run_webapp_build
 from micro_otter.tools.webapp_errors import WebappError
 from micro_otter.tools.webapp_upload import (
+    UPLOAD_DEBUG_ENV,
     UPLOAD_PASSWORD_ENV,
     UploadPlan,
     UploadResult,
@@ -238,6 +241,8 @@ def build_command(
         raise typer.Exit(code=0)
     Console().print(_build_table(result))
     raise typer.Exit(code=0)
+
+
 def _resolve_password(*, identity_file: Path | None, interactive: bool) -> str | None:
     """Return the SFTP password from ``MICRO_OTTER_UPLOAD_PASSWORD`` or one hidden prompt.
 
@@ -259,6 +264,48 @@ def _resolve_password(*, identity_file: Path | None, interactive: bool) -> str |
     )
     secret = str(answer).strip()
     return secret or None
+
+
+def _debug_requested(flag: bool) -> bool:
+    """Return whether the diagnostic trace was asked for, by flag or by environment.
+
+    ``MICRO_OTTER_UPLOAD_DEBUG`` exists for the case the flag cannot cover: a CI job or a wrapper
+    script that must reproduce a failing transfer without changing its command line. Only an
+    affirmative word turns it on, so ``MICRO_OTTER_UPLOAD_DEBUG=0`` stays quiet.
+    """
+
+    if flag:
+        return True
+    return os.environ.get(UPLOAD_DEBUG_ENV, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _trace_sink(secret: str | None) -> Callable[[str], None]:
+    """Return the sink that prints one diagnostic line of a ``--debug`` upload.
+
+    The trace goes to stderr so ``--json-output`` stays parseable and the tables stay readable.
+    *secret* is redacted again here, although the upload tool already redacts, because no
+    diagnostic may ever print a credential even if a future caller hands one over unredacted.
+    """
+
+    def sink(line: str) -> None:
+        typer.echo(redact(line, secret), err=True)
+
+    return sink
+
+
+def _progress_sink(secret: str | None) -> Callable[[str], None]:
+    """Return the sink that prints one line of the live upload progress report.
+
+    Progress goes to stderr for the same reason the trace does: stdout carries the summary table,
+    or the JSON payload with ``--json-output``, and a caller may pipe either one. *secret* is
+    redacted here as well, since the progress text is built from paths and never has to show a
+    credential.
+    """
+
+    def sink(line: str) -> None:
+        typer.echo(redact(line, secret), err=True)
+
+    return sink
 
 
 def _upload_payload(result: UploadResult) -> dict[str, object]:
@@ -328,7 +375,10 @@ def upload_command(
     remote_path: str | None = typer.Option(
         None,
         "--remote-path",
-        help="Absolute remote directory; defaults to MICRO_OTTER_UPLOAD_PATH",
+        help=(
+            "Directory to publish into: absolute, or `/` / `.` for the directory the SFTP login "
+            "opens in; defaults to MICRO_OTTER_UPLOAD_PATH"
+        ),
     ),
     port: int | None = typer.Option(
         None,
@@ -370,6 +420,14 @@ def upload_command(
         "--yes",
         help="Skip the prune confirmation; the plan is still printed",
     ),
+    debug: bool = typer.Option(
+        False,
+        "--debug",
+        help=(
+            "Print the sftp command, its batch and its full output to stderr; also on with "
+            "MICRO_OTTER_UPLOAD_DEBUG"
+        ),
+    ),
     json_output: bool = typer.Option(
         False,
         "--json-output",
@@ -393,11 +451,19 @@ def upload_command(
 
     --prune removes remote files the manifest does not list, but only after a fully
     successful upload, and index.html and html/version.json are never candidates.
+
+    Progress goes to stderr while the transfer runs: a start line with the file count and size,
+    one line per file as its transfer begins, an elapsed line whenever the client falls silent,
+    and the total time at the end. --json-output turns it off.
+
+    --debug prints the exact sftp command, the batch it reads and the client's whole output,
+    so a login that works in a terminal but is refused here can be compared line by line.
     """
 
     _load(config_path)  # the --config contract: a configuration error exits 2
 
     password: str | None = None
+    trace = _debug_requested(debug)
     try:
         target = resolve_target(
             host=host,
@@ -426,6 +492,9 @@ def upload_command(
             dry_run=dry_run,
             assume_yes=assume_yes,
             confirm=None if (assume_yes or json_output) else typer.confirm,
+            debug=trace,
+            report=_trace_sink(password) if trace else None,
+            progress=None if json_output else _progress_sink(password),
         )
     except WebappError as error:
         _fail_webapp(error, secret=password)

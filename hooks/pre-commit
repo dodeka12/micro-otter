@@ -6,6 +6,13 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 OSS_GENERATOR_SCRIPT="$ROOT_DIR/tools/generate-open-source-packages.mjs"
 OSS_GENERATED_FILE="$ROOT_DIR/src/micro_otter/nodes/html/js/core/open-source-packages.generated.js"
 
+# The same roots `npm run lint:python` passes to ruff. Keeping the list identical means a
+# commit can never fail on a path the push gate would accept: Python under `hooks/`,
+# for instance, is outside both scopes.
+PYTHON_ROOTS="src/ tools/ tests/ examples/"
+
+cd "$ROOT_DIR"
+
 run_node_script() {
     script_path="$1"
 
@@ -18,10 +25,87 @@ run_node_script() {
     exit 1
 }
 
+# Prints the paths staged for this commit. Deletions are excluded: a removed file has no
+# content left to lint. Git quotes unusual names, which surfaces as a loud "no such file"
+# instead of a silently skipped check.
+staged_paths() {
+    git diff --cached --name-only --diff-filter=ACMR
+}
+
+# Succeeds when this commit stages host Python, which is what ruff covers.
+has_staged_python() {
+    for path in $(staged_paths); do
+        case "$path" in
+            src/*.py|tools/*.py|tests/*.py|examples/*.py) return 0 ;;
+        esac
+    done
+    return 1
+}
+
+# Prints the staged files the npm JavaScript and TypeScript gates cover: the globs of
+# `lint:js` (src/**/*.js, tests/**/*.js) and `lint:ts` (src/**/*.ts). A .ts file under
+# tests/ or a .mjs file under tools/ is therefore left to the push gate, exactly as the
+# npm scripts leave it.
+staged_js_paths() {
+    for path in $(staged_paths); do
+        case "$path" in
+            src/*.js|src/*.ts|tests/*.js) printf '%s\n' "$path" ;;
+        esac
+    done
+}
+
+# Runs ruff over the whole host-Python scope. A whole-tree check takes tens of milliseconds,
+# so naming the staged files individually would buy no time and would let the two scopes
+# drift apart; the MicroPython device tree stays out through `force-exclude` in pyproject.toml.
+run_ruff() {
+    if [ -x "$ROOT_DIR/.venv/bin/ruff" ]; then
+        "$ROOT_DIR/.venv/bin/ruff" check $PYTHON_ROOTS
+    elif [ -x "$ROOT_DIR/.venv/Scripts/ruff.exe" ]; then
+        "$ROOT_DIR/.venv/Scripts/ruff.exe" check $PYTHON_ROOTS
+    elif command -v uv >/dev/null 2>&1; then
+        uv run ruff check $PYTHON_ROOTS
+    else
+        echo "pre-commit: ruff is unavailable; run 'uv sync --all-groups --python 3.12'" >&2
+        exit 1
+    fi
+}
+
+# Lints the given staged paths with the local ESLint. A whole-tree run takes about ten seconds
+# against a third of a second for a staged subset, so `npm run lint` stays the whole-tree gate
+# and this step only answers "did the commit I am about to make break a rule".
+run_eslint() {
+    staged_js="$1"
+    eslint_bin="$ROOT_DIR/node_modules/.bin/eslint"
+
+    if [ ! -x "$eslint_bin" ]; then
+        echo "pre-commit: local ESLint is missing; run 'npm ci' to commit JavaScript or TypeScript" >&2
+        exit 1
+    fi
+
+    # Unquoted on purpose: staged_js holds one path per line and each must be its own argument.
+    # --no-warn-ignored keeps a staged but ignored file (the legacy frontend tree, vendor code)
+    # from turning into a warning nobody asked for.
+    if ! "$eslint_bin" --no-warn-ignored $staged_js; then
+        echo "pre-commit: ESLint reported problems in the staged files; run 'npm run lint' after fixing them" >&2
+        exit 1
+    fi
+}
+
 echo "pre-commit: regenerating runtime web OSS package registry..."
 run_node_script "$OSS_GENERATOR_SCRIPT"
 
 if ! git diff --quiet -- "$OSS_GENERATED_FILE"; then
     echo "pre-commit: staging updated OSS package registry"
     git add "$OSS_GENERATED_FILE"
+fi
+
+if has_staged_python; then
+    echo "pre-commit: checking staged Python with ruff..."
+    run_ruff
+fi
+
+staged_js_list="$(staged_js_paths)"
+if [ -n "$staged_js_list" ]; then
+    echo "pre-commit: linting staged JavaScript and TypeScript..."
+    run_eslint "$staged_js_list"
 fi

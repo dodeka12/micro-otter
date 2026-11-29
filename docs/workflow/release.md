@@ -16,6 +16,10 @@ firmware image, an exe, or a tag; the `windows` job and `bump-version.yml` are
 The full job table and the local equivalents are in
 [build-and-deployment.md](../dev/guides/build-and-deployment.md#cicd-integration).
 
+The one automatic publish is the documentation site, which republishes itself on every merge
+(`docs-deploy.yml`). It is a website, not a release artifact: nothing downloads it, and freezing a
+version into it stays a step of this procedure.
+
 Consequences: a half-verified image cannot be published by accident, and this page — not a workflow
 file — is the authority on what a release contains.
 
@@ -173,6 +177,22 @@ gh release create v<version> --verify-tag --title "Micro-Otter <version>" --gene
     dist/micro_otter-*.whl dist/micro-otter.exe
 ```
 
+Then freeze the documentation that belongs to this version, so the site keeps a copy at
+`https://dodeka12.github.io/micro-otter/<version>/` while the root address keeps following the newest
+build:
+
+```bash
+git switch --detach v<version>
+uv sync --group docs
+uv run mike deploy --push --title <version> <version>
+git switch -
+```
+
+Run it from a clone of this repository that has push access: mike builds the pages and pushes the
+`gh-pages` branch, and that push is the deployment. Do it after the tag, because the frozen pages are
+built from the tagged tree. A repeated run is safe: mike overwrites that version's directory instead
+of adding a second copy.
+
 ## Part 2b — Hosted web app
 
 The hosted editor is a static bundle published to the maintainer's own host. It carries no firmware
@@ -222,6 +242,8 @@ Flashing an imported image on a real board is still a separate, deferred check: 
 - `release.json` is metadata, not the version source — the tag is.
 - Never upload a `-dev.` artifact, a firmware image to the app release, or an exe to the firmware
   release.
+- The documentation site is the one thing a merge publishes. Freeze a version into it from the tag
+  (`mike deploy <version>`), never from a branch, and never delete a frozen version.
 - A hosted publish uploads static files only; it never rewrites, moves or deletes a release asset.
 - `npm run check:firmware-release` (also part of `check:ci-local`) validates `release.json` and, when
   `GITHUB_REF` names a `firmware-v*` tag, asserts the tag equals `firmware-v<releaseVersion>`.
@@ -237,4 +259,8 @@ Flashing an imported image on a real board is still a separate, deferred check: 
   firmware build path.
 - **The collection source-upload fallback.** Releases change nothing in deployment: `missing` and
   `override-required` packages still upload local source with the existing warning.
+- **Building and publishing the documentation site.** It republishes itself on every merge; the
+  workflow, the Pages setting and the two addresses are in
+  [build-and-deployment.md](../dev/guides/build-and-deployment.md#documentation-site-publishing). This
+  page only freezes a version into it.
 

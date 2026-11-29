@@ -1,0 +1,79 @@
+name: Docs deploy
+
+# Publishes the user documentation site (`user-docs/`) to the `gh-pages` branch,
+# which GitHub Pages serves. mike builds the site, writes one directory per
+# version plus a redirect at the branch root, and records the versions in
+# `versions.json` for the theme's version selector.
+#
+# Two addresses come out of it: `latest` is overwritten by every merge, so the
+# site root always shows the current docs, and a release adds a frozen copy
+# under its own version number next to it.
+#
+# This workflow publishes the site only: it builds no package, image, tag or
+# release, and `ci.yml` stays the read-only validation gate.
+# `tests/test_docs_deploy_workflow.py` pins the guard, the permissions and the
+# mike commands.
+#
+# Pages itself is a repository setting (source "Deploy from a branch", branch
+# `gh-pages`, folder `/ (root)`) and cannot be set from a workflow. It has to be
+# switched on once, after the first run has created the branch.
+
+on:
+  push:
+    # `main` takes no direct pushes, so this is the deploy after a merge.
+    branches:
+      - main
+  # **Run workflow** republishes the current `main` without waiting for a merge.
+  workflow_dispatch:
+
+# Least privilege: the deploy job raises `contents` to `write` for its own steps
+# only, because mike commits and pushes the docs branch.
+permissions:
+  contents: read
+
+# One deploy at a time: two merges in a row must not race the docs branch, and a
+# new merge waits for the running deploy instead of cancelling it.
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
+
+# Automatic deploys happen in this repository only. The file is published to any
+# other tree that carries it, where every job reports `skipped` and pushes
+# nothing; `workflow_dispatch` (**Run workflow**) bypasses the guard on demand.
+jobs:
+  deploy:
+    name: docs-deploy
+    if: github.repository == 'dodeka12/micro-otter' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # mike commits onto the docs branch, so the checkout has to carry it.
+          fetch-depth: 0
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install docs dependencies
+        run: uv sync --group docs
+
+      - name: Configure the commit identity
+        # mike makes a commit, so the checkout needs an author; the built-in token
+        # is what pushes it.
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: Publish the site
+        # `latest` is one directory that every merge overwrites; a release freezes
+        # its own version beside it (docs/workflow/release.md).
+        run: |
+          uv run mike deploy --push --title 'Latest' latest
+          uv run mike set-default --push latest

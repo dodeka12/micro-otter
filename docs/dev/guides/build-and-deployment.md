@@ -555,7 +555,8 @@ every merge to `main`, and can be started on demand with **Run workflow**. A fea
 starts no second run; the `push` trigger is
 the post-merge check of `main`, which takes no direct pushes. It holds `contents: read` only,
 cancels superseded runs on the same ref, caches `uv.lock` and `package-lock.json`, and publishes
-nothing; the deployment example below is not wired into it.
+nothing; the deployment example below is not wired into it. The documentation site is published by
+a second workflow, described under [Documentation site publishing](#documentation-site-publishing).
 
 Automatic runs carry a repository guard: every automatic job asserts
 `if: github.repository == 'dodeka12/micro-otter' || github.event_name == 'workflow_dispatch'`, so the
@@ -592,6 +593,43 @@ and which is never tracked, so the otherwise Node-only `web` job sets up `uv` be
 reinstalls the project explicitly because `uv sync` alone is a no-op once the environment already has
 it installed and would not re-run the version hook. A fresh clone needs the same thing before a local
 `npm run build`: `uv sync --group dev`.
+
+### Documentation site publishing
+
+[`.github/workflows/docs-deploy.yml`](../../../.github/workflows/docs-deploy.yml) publishes the user
+documentation site (`user-docs/`) on every merge to `main`, and can be started on demand with
+**Run workflow** — for a retry after a failed run, or to publish the current `main` without waiting
+for the next merge. It is a separate workflow so `ci.yml` keeps its read-only, publish-nothing shape,
+and it repeats only two things: the repository guard, and a `permissions` block that is
+`contents: read` for the workflow and `contents: write` for the deploy job, which is what lets mike
+push the docs branch. Deploys are serialized, so two merges in a row cannot race each other.
+
+| Step | What it runs |
+| --- | --- |
+| checkout | full history (`fetch-depth: 0`), because mike commits onto the docs branch |
+| install | `uv sync --group docs` |
+| publish | `uv run mike deploy --push --title 'Latest' latest`, then `uv run mike set-default --push latest` |
+
+[mike](https://github.com/jimporter/mike) writes the built site to a `gh-pages` branch: one directory
+per version, a redirect at the branch root to the default one, and `versions.json` for the theme's
+version selector (`extra.version.provider: mike` in `mkdocs.yml`). GitHub Pages serves that branch
+from its root. Two addresses follow from it:
+
+- **the site root** redirects to the `latest` directory, which every merge overwrites, so a reader
+  always sees the current docs;
+- **a frozen copy per release** — `mike deploy --push --title <version> <version>` adds the pages
+  built from that tag under `/<version>/`, so someone on an older install can keep reading the docs
+  it shipped with. This is a step in the release procedure ([release.md](../../workflow/release.md)),
+  not something a merge does.
+
+The deploy job does not repeat the validation: `ci.yml`'s `docs` job has already built the same tree
+with `mkdocs build --strict` and run the link gate on the pull request.
+
+Pages itself is repository configuration, not a file: **Settings → Pages → Source "Deploy from a
+branch"**, branch `gh-pages`, folder `/ (root)`. A workflow cannot set it, so it is switched on once,
+after the first deploy run has created the branch. The site address is `site_url` in `mkdocs.yml`;
+mike rewrites it per version, which is what makes canonical links and the version selector resolve.
+
 
 ### Deployment example
 
