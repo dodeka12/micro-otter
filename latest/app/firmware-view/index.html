@@ -4916,7 +4916,8 @@ with its filename and platform.</p>
 <code>firmware-v&lt;base&gt;</code>. Download the <code>.firmware.zip</code> for your board and drop it on <strong>Import</strong>, or paste
 its URL into <strong>Import from URL…</strong> and pick the board. Prefer the <code>.firmware.zip</code>: it keeps the
 firmware version and the embedded package list, while a bare <code>.bin</code> imports as an unknown <code>imported</code>
-image whose details are unavailable. Deploy afterwards from the same pane (<code>Port</code> → <strong>Deploy</strong>).</p>
+image whose details are unavailable. Each download ships with a <code>NOTICES.md</code> naming the licences of
+everything inside the image. Deploy afterwards from the same pane (<code>Port</code> → <strong>Deploy</strong>).</p>
 <p>The app and its installers ship no firmware image, which is why this step exists. The command-line
 equivalent is <code>mo fw import --url &lt;url&gt;</code>.</p>
 <h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>

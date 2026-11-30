@@ -4688,24 +4688,35 @@ server works.</p>
 </tbody>
 </table>
 <p>Deploying a collection still uploads source for the node packages the firmware does not carry
-(<code>missing</code> / <code>override-required</code>), exactly as in the local app; only the firmware tools are absent.</p>
+(<code>missing</code> / <code>override-required</code>), exactly as in the local app; only the firmware tools are absent.
+The Firmware tab sends no request to a Micro-Otter server: it stops at its notice instead of
+asking for capabilities, serial ports or a firmware connection.</p>
 <h2 id="getting-firmware-onto-the-board">Getting firmware onto the board<a class="headerlink" href="#getting-firmware-onto-the-board" title="Permanent link">&para;</a></h2>
 <p>The hosted app cannot flash a board, so install an official image once by hand:</p>
 <ol>
-<li>Open <code>/firmware/</code> on the same site.</li>
-<li>Download the image for your board — the <code>.firmware.zip</code> package is recommended, a bare <code>.bin</code>
-   works too.</li>
-<li>Copy the <code>esptool</code> command that matches your operating system, and adjust <code>--port</code> to your serial
-   device.</li>
-<li>Run it, then connect the board in the editor and deploy as usual.</li>
+<li>Open the project's <a href="https://github.com/dodeka12/micro-otter/releases">releases page</a>.</li>
+<li>Pick the release for your board (<code>firmware-v&lt;base&gt;</code>) and download its <code>.firmware.zip</code>. A bare
+   <code>.bin</code> is published beside it for flashing by hand. Each download ships with a <code>NOTICES.md</code>
+   naming the licences of everything inside the image.</li>
+<li>To use the package, open the desktop app and import it in the Firmware tab with <strong>Import</strong>, or
+   paste its URL into <strong>Import from URL…</strong> — the release notes give the URL and the board to pick.</li>
+<li>To flash the bare <code>.bin</code> instead, run <code>esptool write_flash</code> with the <code>chip</code> and flash offset the
+   release table states, adjusting <code>--port</code> to your serial device:</li>
 </ol>
-<p><code>/firmware/</code> and the project's release page describe the same release, so either source works.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>esptool.py<span class="w"> </span>--chip<span class="w"> </span>&lt;chip&gt;<span class="w"> </span>--port<span class="w"> </span>&lt;port&gt;<span class="w"> </span>write_flash<span class="w"> </span>&lt;offset&gt;<span class="w"> </span>&lt;image&gt;.bin
+</code></pre></div>
+<ol>
+<li>After either route, connect the board in the editor and deploy as usual.</li>
+</ol>
+<p>Firmware images appear on that releases page when a firmware release is cut, so an empty list means
+there is no image to install yet. The desktop app's Firmware tab can also import the image later from
+the same release page.</p>
 <h2 id="browser">Browser<a class="headerlink" href="#browser" title="Permanent link">&para;</a></h2>
 <p>Use a Chromium-based desktop browser (Chrome, Edge, …) on a secure context — <code>https://</code> or
 <code>http://localhost</code>. Web Serial is the only device connection in the hosted app, because the WebSocket
 bridge needs the local server; see <a href="../../setup/connect/">Connect a device</a>.</p>
-<p>The Firmware tab shows a notice instead of the build and flash panes. When the site publishes a
-documentation link, the notice also points at where to download the desktop app.</p>
+<p>The Firmware tab shows a notice instead of the build and flash panes. The notice links where the
+desktop app is installed and where the firmware images are published.</p>
 
 
 
