@@ -8,12 +8,11 @@ Codes are namespaced by command so a script can branch on them without parsing E
 
 * ``webapp-build-*`` — raised by :mod:`micro_otter.tools.webapp_build` and the build command
   (``source-missing``, ``tool-missing``, ``dependencies-missing``, ``out-dir-unsafe``,
-  ``output-missing``, ``failed``, ``docs-url-invalid``, ``public-url-invalid``,
-  ``manifest-invalid``).
+  ``output-missing``, ``failed``, ``manifest-invalid``).
 * ``webapp-upload-*`` — raised by :mod:`micro_otter.tools.webapp_upload` and the upload command
   (``target-invalid``, ``source-invalid``, ``manifest-invalid``, ``prune-unsafe``, ``sftp-missing``,
   ``credentials-missing``, ``connect-failed``, ``put-failed``, ``verify-mismatch``,
-  ``version-mismatch``, ``verify-failed``, ``interrupted``).
+  ``interrupted``).
 
 ``exit_code`` exists for the one failure that is not an ordinary error: an interrupted transfer is
 reported as ``130``, the shell's convention for "died on SIGINT", while still carrying a code, a

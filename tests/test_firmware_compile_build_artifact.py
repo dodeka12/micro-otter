@@ -157,3 +157,90 @@ def test_publish_firmware_artifact_republish_is_noop_for_manifest(tmp_path: Path
 
     assert published.created is False
     assert not (publish_root / "v1.manifest.json").exists()
+
+def test_publish_writes_three_files_when_notices_given(tmp_path: Path) -> None:
+    """A created image leaves its image, sidecar and notice in the publish root."""
+
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"firmware")
+    verified = verify_firmware_artifact(FirmwareArtifactRecord(path=source, board="esp32"))
+    manifest = {"contentHash": "abc123", "slug": "esp32"}
+
+    publish_firmware_artifact(
+        artifact=verified,
+        publish_root=tmp_path / "publish",
+        filename="v1.bin",
+        manifest=manifest,
+        notices="notice for v1\n",
+    )
+
+    root = tmp_path / "publish"
+    assert (root / "v1.bin").is_file()
+    assert (root / "v1.manifest.json").is_file()
+    assert (root / "v1.NOTICES.md").read_text(encoding="utf-8") == "notice for v1\n"
+
+
+def test_republish_writes_none_of_the_three_files(tmp_path: Path) -> None:
+    """An identical image is a no-op for the image, sidecar and notice together."""
+
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"firmware")
+    verified = verify_firmware_artifact(FirmwareArtifactRecord(path=source, board="esp32"))
+    publish_root = tmp_path / "publish"
+    publish_root.mkdir()
+    (publish_root / "v1.bin").write_bytes(b"firmware")
+
+    published = publish_firmware_artifact(
+        artifact=verified,
+        publish_root=publish_root,
+        filename="v1.bin",
+        manifest={"contentHash": "abc123"},
+        notices="notice\n",
+    )
+
+    assert published.created is False
+    assert not (publish_root / "v1.manifest.json").exists()
+    assert not (publish_root / "v1.NOTICES.md").exists()
+
+
+def test_hash_collision_writes_no_notice(tmp_path: Path) -> None:
+    """A refused publish cannot leave the new notice behind."""
+
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"firmware")
+    verified = verify_firmware_artifact(FirmwareArtifactRecord(path=source, board="esp32"))
+    publish_root = tmp_path / "publish"
+    publish_root.mkdir()
+    (publish_root / "v1.bin").write_bytes(b"different")
+
+    with pytest.raises(ArtifactVerificationError, match="hash differs"):
+        publish_firmware_artifact(
+            artifact=verified,
+            publish_root=publish_root,
+            filename="v1.bin",
+            manifest={"contentHash": "abc123"},
+            notices="notice\n",
+        )
+
+    assert not (publish_root / "v1.NOTICES.md").exists()
+
+
+def test_notices_none_keeps_the_two_file_compatibility_path(tmp_path: Path) -> None:
+    """The pre-phase caller gets exactly the old image plus sidecar."""
+
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"firmware")
+    verified = verify_firmware_artifact(FirmwareArtifactRecord(path=source, board="esp32"))
+
+    publish_firmware_artifact(
+        artifact=verified,
+        publish_root=tmp_path / "publish",
+        filename="v1.bin",
+        manifest={"contentHash": "abc123"},
+    )
+
+    root = tmp_path / "publish"
+    assert (root / "v1.bin").is_file()
+    assert (root / "v1.manifest.json").is_file()
+    assert not (root / "v1.NOTICES.md").exists()
+

@@ -7,6 +7,7 @@ records the invocation and replays a canned directory listing — through the re
 
 from __future__ import annotations
 
+import inspect
 import os
 import shutil
 import stat
@@ -50,13 +51,13 @@ from micro_otter.tools.webapp_upload import (
     run_sftp,
     run_webapp_upload,
     sort_for_publication,
-    verify_public,
     verify_remote,
     write_askpass,
 )
 
 BUNDLE = Path(__file__).resolve().parent / "fixtures" / "webapp" / "bundle"
-"""The fixture build: ``index.html``, ``html/version.json`` and ``html/locales/en.json``."""
+"""The fixture build: ``index.html``, ``privacy.html``, ``html/version.json`` and
+``html/locales/en.json``."""
 
 FAKE_BIN = Path(__file__).resolve().parent / "fixtures" / "bin"
 """Directory holding the fake ``sftp`` that prefixing ``PATH`` makes the transport use."""
@@ -65,7 +66,7 @@ ROOT = "/www/example"
 """Remote directory every plan in this module publishes into."""
 
 
-def _build(tmp_path: Path, *, public_url: str | None = None) -> Path:
+def _build(tmp_path: Path) -> Path:
     """Copy the fixture bundle, add a hashed asset and write a matching manifest."""
 
     tree = tmp_path / "dist"
@@ -77,8 +78,6 @@ def _build(tmp_path: Path, *, public_url: str | None = None) -> Path:
     document = webapp_manifest.payload(
         "1.43.0",
         hosted=True,
-        public_url=public_url,
-        firmware_page=None,
         files=webapp_manifest.collect_files(tree),
     )
     webapp_manifest.write_manifest(tree, document)
@@ -178,6 +177,7 @@ def test_plan_publishes_assets_first_and_index_html_last(tmp_path: Path) -> None
     assert _relatives(plan) == [
         "assets/main-abc123.js",
         "html/locales/en.json",
+        "privacy.html",
         "html/version.json",
         "webapp-build.json",
         "index.html",
@@ -206,7 +206,7 @@ def test_plan_sizes_and_hashes_come_from_the_manifest(tmp_path: Path) -> None:
         assert item.size == (tree / relative).stat().st_size
         if relative in entries:
             assert item.sha256 == entries[relative]["sha256"]
-    manifest_entry = plan.files[3]
+    manifest_entry = plan.files[4]
     assert manifest_entry.remote.endswith(webapp_manifest.MANIFEST_NAME)
     assert manifest_entry.size == (tree / webapp_manifest.MANIFEST_NAME).stat().st_size
 
@@ -270,11 +270,22 @@ def test_plan_refuses_a_manifest_without_index_html(tmp_path: Path) -> None:
     assert "no index.html" in str(raised.value)
 
 
-def test_plan_refuses_an_invalid_manifest(tmp_path: Path) -> None:
+def test_plan_refuses_a_v1_manifest(tmp_path: Path) -> None:
     tree = _build(tmp_path)
     document = _manifest(tree)
-    document["schemaVersion"] = "webapp-build/v2"
+    document["schemaVersion"] = "webapp-build/v1"
     webapp_manifest.write_manifest(tree, document)
+
+    with pytest.raises(WebappError) as raised:
+        _plan(tree)
+
+    assert raised.value.code == "webapp-upload-manifest-invalid"
+    assert "webapp-build/v2" in str(raised.value)
+
+
+def test_plan_refuses_a_manifest_that_is_not_an_object(tmp_path: Path) -> None:
+    tree = _build(tmp_path)
+    (tree / webapp_manifest.MANIFEST_NAME).write_text("[]\n", encoding="utf-8")
 
     with pytest.raises(WebappError) as raised:
         _plan(tree)
@@ -355,6 +366,7 @@ def test_a_session_root_plan_publishes_in_order_and_lists_its_directories(
     assert [_relative(item.remote, root) for item in plan.files] == [
         "assets/main-abc123.js",
         "html/locales/en.json",
+        "privacy.html",
         "html/version.json",
         "webapp-build.json",
         "index.html",
@@ -496,6 +508,7 @@ def test_render_sftp_batch_is_exact(tmp_path: Path) -> None:
         f'-mkdir "{ROOT}/html/locales"\n'
         f'put -p "{local}/assets/main-abc123.js" "{ROOT}/assets/main-abc123.js"\n'
         f'put -p "{local}/html/locales/en.json" "{ROOT}/html/locales/en.json"\n'
+        f'put -p "{local}/privacy.html" "{ROOT}/privacy.html"\n'
         f'put -p "{local}/html/version.json" "{ROOT}/html/version.json"\n'
         f'put -p "{local}/webapp-build.json" "{ROOT}/webapp-build.json"\n'
         f'put -p "{local}/index.html" "{ROOT}/index.html"\n'
@@ -1250,7 +1263,7 @@ def test_verify_remote_names_a_file_whose_size_differs(tmp_path: Path) -> None:
 
     assert raised.value.code == "webapp-upload-verify-mismatch"
     assert f"{ROOT}/index.html" in str(raised.value)
-    assert "0 of 5 files are missing" in str(raised.value)
+    assert "0 of 6 files are missing" in str(raised.value)
     assert "1 differ in size" in str(raised.value)
 
 
@@ -1264,7 +1277,7 @@ def test_verify_remote_counts_missing_files_and_shows_ten(tmp_path: Path) -> Non
         verify_remote(plan, listing)
 
     message = str(raised.value)
-    assert "2 of 5 files are missing" in message
+    assert "2 of 6 files are missing" in message
     assert plan.files[0].remote in message
     assert plan.files[1].remote in message
 
@@ -1285,51 +1298,12 @@ def test_verify_remote_truncates_a_long_list_of_offenders(tmp_path: Path) -> Non
     assert "(+2 more)" in str(raised.value)
 
 
-def test_verify_public_is_skipped_without_a_public_url(tmp_path: Path) -> None:
-    manifest = _manifest(_build(tmp_path))
+def test_no_public_probe_remains_in_the_module() -> None:
+    source = inspect.getsource(webapp_upload)
 
-    def fail(_url: str) -> Any:  # pragma: no cover - must not be called
-        raise AssertionError("no public URL, so nothing may be fetched")
-
-    assert verify_public(manifest, fail) is None
-
-
-def test_verify_public_compares_the_served_version(tmp_path: Path) -> None:
-    manifest = _manifest(_build(tmp_path, public_url="https://example.invalid/"))
-    requested: list[str] = []
-
-    def fetch(url: str) -> Any:
-        requested.append(url)
-        return {"version": "1.43.0"}
-
-    assert verify_public(manifest, fetch) == "1.43.0"
-    assert requested == ["https://example.invalid/html/version.json"]
-
-
-def test_verify_public_reports_a_different_version_with_its_hint(tmp_path: Path) -> None:
-    manifest = _manifest(_build(tmp_path, public_url="https://example.invalid/"))
-
-    with pytest.raises(WebappError) as raised:
-        verify_public(manifest, lambda _url: {"version": "1.42.0"})
-
-    assert raised.value.code == "webapp-upload-version-mismatch"
-    assert "1.42.0" in str(raised.value)
-    assert "1.43.0" in str(raised.value)
-    assert "cache" in (raised.value.hint or "")
-
-
-def test_verify_public_reports_a_network_failure(tmp_path: Path) -> None:
-    manifest = _manifest(_build(tmp_path, public_url="https://example.invalid/"))
-
-    def fetch(_url: str) -> Any:
-        raise OSError("Name or service not known")
-
-    with pytest.raises(WebappError) as raised:
-        verify_public(manifest, fetch)
-
-    assert raised.value.code == "webapp-upload-verify-failed"
-    assert "Name or service not known" in str(raised.value)
-
+    assert not hasattr(webapp_upload, "verify_public")
+    assert "urllib" not in source
+    assert "verify_public" not in source
 
 
 def test_dry_run_returns_the_plan_without_a_transport(
@@ -1349,7 +1323,7 @@ def test_dry_run_returns_the_plan_without_a_transport(
     )
 
     assert result.dry_run is True
-    assert result.file_count == 5
+    assert result.file_count == 6
     assert result.byte_count == sum(item.size for item in result.plan.files)
     assert result.directories == 4
     assert result.pruned == ()
@@ -1378,7 +1352,7 @@ def test_an_interrupted_transfer_carries_exit_code_130(tmp_path: Path) -> None:
     error = raised.value
     assert error.code == "webapp-upload-interrupted"
     assert error.exit_code == 130
-    assert "5 files were planned" in str(error)
+    assert "6 files were planned" in str(error)
     assert "index.html was not published" in str(error)
 
 
@@ -1443,6 +1417,7 @@ def test_upload_publishes_in_publication_order(
     assert _remote_paths(_logged(fake_sftp["log"], "put -p ")) == [
         f"{ROOT}/assets/main-abc123.js",
         f"{ROOT}/html/locales/en.json",
+        f"{ROOT}/privacy.html",
         f"{ROOT}/html/version.json",
         f"{ROOT}/webapp-build.json",
         f"{ROOT}/index.html",
@@ -1585,41 +1560,16 @@ def test_prune_at_the_login_directory_keeps_what_the_build_does_not_own(
     assert _logged(fake_sftp["log"], "-rm ") == ['-rm "./assets/old-build.js"']
 
 
-def test_upload_verifies_the_host_and_skips_the_missing_public_url(
+def test_upload_verifies_the_host_against_the_manifest(
     tmp_path: Path, fake_sftp: dict[str, Path]
 ) -> None:
     tree = _build(tmp_path)
     _write_listing(fake_sftp["listing"], _plan(tree))
 
-    def fail(_url: str) -> Any:  # pragma: no cover - no public URL to fetch
-        raise AssertionError("the build records no public URL")
-
-    result = run_webapp_upload(
-        source_dir=tree, target=_target(), verify=True, fetch_json=fail
-    )
+    result = run_webapp_upload(source_dir=tree, target=_target(), verify=True)
 
     assert result.verified is True
-    assert result.checks == (
-        "Files: 5 of 5 match the manifest",
-        "Public version: skipped (no --public-url in the build)",
-    )
-
-
-def test_upload_verifies_the_public_version(
-    tmp_path: Path, fake_sftp: dict[str, Path]
-) -> None:
-    tree = _build(tmp_path, public_url="https://example.invalid/")
-    _write_listing(fake_sftp["listing"], _plan(tree))
-
-    result = run_webapp_upload(
-        source_dir=tree,
-        target=_target(),
-        verify=True,
-        fetch_json=lambda _url: {"version": "1.43.0"},
-    )
-
-    assert result.verified is True
-    assert "Public version: 1.43.0 (matches the manifest)" in result.checks
+    assert result.checks == ("Files: 6 of 6 match the manifest",)
 
 
 def test_upload_verification_names_a_size_that_does_not_match(

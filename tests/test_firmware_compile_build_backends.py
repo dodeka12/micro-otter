@@ -6,11 +6,14 @@ discovery, and the ESP-IDF adapter over the existing orchestration path.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -35,6 +38,7 @@ from micro_otter.tools.firmware_compile.backends import (
     BuildRequest,
     BuildResult,
     NoAvailableBuildBackendError,
+    PlatformProvenance,
     UnknownBuildBackendError,
     UnsupportedBuildTargetError,
     get_backend,
@@ -46,9 +50,14 @@ from micro_otter.tools.firmware_compile.backends import (
 from micro_otter.tools.firmware_compile.backends.esp_idf import (
     SUPPORTED_TARGETS,
     EspIdfBackend,
+    _detect_idf_version,
     _resolve_idf_py,
 )
 from micro_otter.tools.firmware_compile.board_registry import BoardSpec
+from micro_otter.tools.firmware_compile.firmware_notices import (
+    license_text_for,
+    render_image_notice,
+)
 
 ORCHESTRATION_MODULE = "micro_otter.tools.firmware_compile.build_orchestration"
 ESP_IDF_MODULE = "micro_otter.tools.firmware_compile.backends.esp_idf"
@@ -67,6 +76,8 @@ class _FakeBackend:
         targets: tuple[str, ...] = ("esp32",),
         exit_code: int = 0,
         embedding_mode: str = "mpy-freeze",
+        provenance_result: PlatformProvenance | None = None,
+        provenance_error: Exception | None = None,
     ) -> None:
         self.id = backend_id
         self.available = available
@@ -75,6 +86,9 @@ class _FakeBackend:
         self.embedding_mode = embedding_mode
         self.requests: list[BuildRequest] = []
         self.events: list[BuildEvent] = []
+        self.provenance_result = provenance_result
+        self.provenance_error = provenance_error
+        self.provenance_requests: list[BuildRequest] = []
 
     def status(self) -> BackendStatus:
         """Report the configured availability without touching the environment."""
@@ -109,6 +123,16 @@ class _FakeBackend:
         if on_event is not None:
             on_event(event)
         return BuildResult(exit_code=self.exit_code, backend_id=self.id)
+
+    def provenance(self, request: BuildRequest) -> PlatformProvenance:
+        """Record the request and return the configured provenance or raise."""
+
+        self.provenance_requests.append(request)
+        if self.provenance_error is not None:
+            raise self.provenance_error
+        if self.provenance_result is not None:
+            return self.provenance_result
+        return PlatformProvenance(backend_id=self.id, platform_name="fake")
 
 
 class _FakeEntryPoint:
@@ -642,14 +666,14 @@ def test_esp_idf_backend_status_reads_pinned_version(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ):
-    (tmp_path / "version.txt").write_text("v5.4.1\n", encoding="utf-8")
-    monkeypatch.setenv("IDF_PATH", str(tmp_path))
+    _write_idf_header(tmp_path)
+    _patch_idf_path(monkeypatch, tmp_path)
     monkeypatch.setattr(f"{ESP_IDF_MODULE}._resolve_idf_py", lambda: "/usr/bin/idf.py")
 
     status = EspIdfBackend().status()
 
     assert status.available is True
-    assert status.version == "v5.4.1"
+    assert status.version == "5.5.2"
     assert status.detail == "/usr/bin/idf.py"
 
 
@@ -766,4 +790,198 @@ def test_stage_callback_alias_is_exported_from_the_package():
 
     assert "StageCallback" in firmware_compile.__all__
     assert firmware_compile.StageCallback is not None
+
+
+def _write_idf_header(root: Path, *, major: str = "5", minor: str = "5", patch: str = "2") -> Path:
+    """Write a synthetic ESP-IDF version header and return its tree root."""
+
+    header = root / "components" / "esp_common" / "include" / "esp_idf_version.h"
+    header.parent.mkdir(parents=True, exist_ok=True)
+    header.write_text(
+        "/* A comment that must be ignored. */\n"
+        f"#define ESP_IDF_VERSION_MAJOR   {major}\n"
+        f"#define ESP_IDF_VERSION_MINOR   {minor}\n"
+        f"#define ESP_IDF_VERSION_PATCH   {patch}\n",
+        encoding="utf-8",
+    )
+    return root
+
+
+def _patch_idf_path(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
+    """Point the backend's config accessor at a synthetic toolchain tree."""
+
+    monkeypatch.setattr(
+        f"{ESP_IDF_MODULE}.get_config",
+        lambda: SimpleNamespace(idf_path=path),
+    )
+
+
+def _synthetic_toolchain(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """Create a small ESP-IDF tree, MicroPython licence and built artifact."""
+
+    idf = _write_idf_header(tmp_path / "esp-idf")
+    (idf / "LICENSE").write_text(license_text_for("Apache-2.0"), encoding="utf-8")
+    (idf / "components" / "esp_common").mkdir(parents=True, exist_ok=True)
+    lwip = idf / "components" / "lwip" / "lwip" / "COPYING"
+    lwip.parent.mkdir(parents=True, exist_ok=True)
+    lwip.write_text(license_text_for("BSD-3-Clause"), encoding="utf-8")
+    (idf / "components" / "an_unlisted").mkdir(parents=True, exist_ok=True)
+
+    micropython = tmp_path / "micropython"
+    micropython.mkdir()
+    (micropython / "LICENSE").write_text(license_text_for("MIT"), encoding="utf-8")
+
+    build = micropython / "ports" / "esp32" / "build-test"
+    build.mkdir(parents=True)
+    artifact = build / "firmware.bin"
+    artifact.write_bytes(b"bin")
+    (build / "project_description.json").write_text(
+        json.dumps({"build_components": ["lwip", "esp_common", "an_unlisted"]}),
+        encoding="utf-8",
+    )
+    return idf, micropython, artifact
+
+
+def test_detect_idf_version_reads_the_public_header(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The three defines produce ``5.5.2`` despite comments and a suffix."""
+
+    idf = _write_idf_header(tmp_path / "idf", patch="0x2")
+    _patch_idf_path(monkeypatch, idf)
+
+    assert _detect_idf_version() == "5.5.2"
+
+
+@pytest.mark.parametrize("contents", [None, "", "#define SOMETHING_ELSE 1\n"])
+def test_detect_idf_version_returns_none_without_the_defines(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, contents: str | None
+) -> None:
+    """A missing file, an empty file, or an unrelated header is simply unknown."""
+
+    idf = tmp_path / "idf"
+    if contents is not None:
+        header = idf / "components" / "esp_common" / "include" / "esp_idf_version.h"
+        header.parent.mkdir(parents=True)
+        header.write_text(contents, encoding="utf-8")
+    _patch_idf_path(monkeypatch, idf)
+
+    assert _detect_idf_version() is None
+
+
+def test_provenance_reads_each_component_licence_from_the_toolchain(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Every listed component is grounded in a file that exists under the tree."""
+
+    idf, micropython, artifact = _synthetic_toolchain(tmp_path)
+    _patch_idf_path(monkeypatch, idf)
+    monkeypatch.setattr(f"{ESP_IDF_MODULE}._discover_artifact", lambda request: artifact)
+
+    provenance = EspIdfBackend().provenance(_sample_request(tmp_path))
+
+    assert provenance.platform_version == "5.5.2"
+    assert provenance.platform_name == "ESP-IDF"
+    by_name = {component.name: component for component in provenance.components}
+    assert set(by_name) >= {"micropython", "esp-idf", "lwip", "esp_common", "an_unlisted"}
+
+    lwip = by_name["lwip"]
+    assert lwip.license_file == "components/lwip/lwip/COPYING"
+    assert lwip.license_text == license_text_for("BSD-3-Clause").rstrip()
+    assert lwip.license_sha256 == hashlib.sha256(lwip.license_text.encode()).hexdigest()
+    assert lwip.covers.startswith("lwIP")
+
+    assert by_name["micropython"].license_file == "LICENSE"
+    assert by_name["micropython"].license_text == license_text_for("MIT")
+
+    esp_common = by_name["esp_common"]
+    assert esp_common.license_file == "LICENSE"
+    assert "no licence file of its own" in esp_common.covers
+    assert esp_common.license_text == license_text_for("Apache-2.0")
+
+    unlisted = by_name["an_unlisted"]
+    assert unlisted.covers.startswith("The an_unlisted component of the platform image.")
+    assert "no licence file of its own" in unlisted.covers
+
+
+def test_provenance_falls_back_with_a_warning_without_a_build_description(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A missing description degrades to the family list, never to an exception."""
+
+    idf = _write_idf_header(tmp_path / "esp-idf")
+    (idf / "LICENSE").write_text(license_text_for("Apache-2.0"), encoding="utf-8")
+    micropython = tmp_path / "micropython"
+    micropython.mkdir()
+    (micropython / "LICENSE").write_text(license_text_for("MIT"), encoding="utf-8")
+    artifact = micropython / "ports" / "esp32" / "build-test" / "firmware.bin"
+    artifact.parent.mkdir(parents=True)
+    artifact.write_bytes(b"bin")
+    _patch_idf_path(monkeypatch, idf)
+    monkeypatch.setattr(f"{ESP_IDF_MODULE}._discover_artifact", lambda request: artifact)
+
+    provenance = EspIdfBackend().provenance(_sample_request(tmp_path))
+
+    assert any("build description" in warning for warning in provenance.warnings)
+    names = {component.name for component in provenance.components}
+    assert names >= {"esp-idf", "esp32", "freertos", "lwip", "mbedtls", "wpa_supplicant"}
+
+
+def test_provenance_returns_empty_components_without_a_toolchain(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """No tree at all is an explicit empty record plus a warning."""
+
+    _patch_idf_path(monkeypatch, tmp_path / "missing-idf")
+    monkeypatch.setattr(f"{ESP_IDF_MODULE}._discover_artifact", lambda request: None)
+    request = _sample_request(tmp_path)
+    request = replace(request, micropython_root=tmp_path / "missing-micropython")
+
+    provenance = EspIdfBackend().provenance(request)
+
+    assert provenance.components == ()
+    assert any("toolchain tree" in warning for warning in provenance.warnings)
+
+
+def test_provenance_never_spawns_a_process(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Licence metadata comes from files, never from a toolchain invocation."""
+
+    idf, _mp, artifact = _synthetic_toolchain(tmp_path)
+    _patch_idf_path(monkeypatch, idf)
+    monkeypatch.setattr(f"{ESP_IDF_MODULE}._discover_artifact", lambda request: artifact)
+
+    with (
+        mock.patch("subprocess.run", side_effect=AssertionError("subprocess.run called")),
+        mock.patch("subprocess.Popen", side_effect=AssertionError("subprocess.Popen called")),
+    ):
+        provenance = EspIdfBackend().provenance(_sample_request(tmp_path))
+
+    assert provenance.components
+
+
+def test_provenance_renders_the_platform_version_and_apache_text(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A notice rendered from this provenance names 5.5.2 and quotes Apache-2.0."""
+
+    idf, _mp, artifact = _synthetic_toolchain(tmp_path)
+    _patch_idf_path(monkeypatch, idf)
+    monkeypatch.setattr(f"{ESP_IDF_MODULE}._discover_artifact", lambda request: artifact)
+    provenance = EspIdfBackend().provenance(_sample_request(tmp_path))
+
+    notice = render_image_notice(
+        {
+            "slug": "esp32",
+            "platformVersion": "1.29.0",
+            "runtime": {"id": "general", "version": "1.0.1"},
+            "contentHash": "0123456789ab",
+        },
+        published_as="image.bin",
+        provenance=provenance,
+    )
+
+    assert "Platform: ESP-IDF 5.5.2" in notice
+    assert license_text_for("Apache-2.0").rstrip() in notice
 

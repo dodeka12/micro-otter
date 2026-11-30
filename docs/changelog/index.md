@@ -1,5 +1,9 @@
 # Changelog
 
+## [Since 1.44.2] — 2026-11-30
+- Licence notices beside every published image and inside every firmware package · hosted Firmware page links to release assets and docs · webapp bundle v2 refuses to ship without `privacy.html` · bilingual privacy notice with the editor's flag icons · About links point at the real project
+→ [Details](2026/11/29_fix-about-dialog-links.md)
+
 ## [Since 1.44.2] — 2026-11-29
 - Documentation site publishes itself on every merge, with a moving `latest` copy and a frozen copy per release · manual **Run workflow** republish · `site_url` configured · deploy job holds `contents: write` while validation stays read-only
 → [Details](2026/11/29_ci-docs-deploy.md)

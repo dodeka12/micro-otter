@@ -24,35 +24,33 @@ builds; hosted mode gates local-server firmware features only. See
 ## Building it
 
 ```bash
-uv run mo webapp build --firmware-index dist/release-<base>/index.json \
-    --docs-url https://docs.example.invalid/ --public-url https://app.example.invalid/
+uv run mo webapp build
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--out PATH` | `_dist/webapp-hosted` | publication directory; `_dist/webapp` and anything inside it are refused |
-| `--firmware-index FILE` | none | release `index.json` that renders `firmware/index.html`; no URL is defaulted |
-| `--docs-url URL` | none | absolute `http(s)` URL the hosted Firmware notice links to |
-| `--public-url URL` | none | root URL the bundle will be served from; recorded in the manifest and linked from `/firmware/` |
-| `--no-build` | off | skip `npm run build` and re-render the page and the manifest of an existing `--out` |
-| `--json-output` | off | print `{outDir, appVersion, fileCount, firmwarePage, manifestPath}` instead of the summary |
+| `--no-build` | off | skip `npm run build` and re-write the manifest of an existing `--out` |
+| `--json-output` | off | print `{outDir, appVersion, fileCount, manifestPath}` instead of the summary |
 | `--config PATH` | discovered | `micro-otter.toml` to read instead of the discovered one |
 
-Before npm runs, the command checks the checkout (`package.json`, `vite.config.js`), that `npm` is on
-`PATH`, that `node_modules` exists, and that the output directory is safe; a `--firmware-index` is
-validated next, so an index typo costs nothing. `npm run build` then runs with the environment seam
-below, and after it the `/firmware/` page and `webapp-build.json` are written.
+The command takes no destination: there is no URL to record and no page to render, so a build is a
+pure function of the source tree. Before npm runs it checks the checkout (`package.json`,
+`vite.config.js`), that `npm` is on `PATH`, that `node_modules` exists, and that the output directory
+is safe. `npm run build` then runs with the environment seam below, and afterwards
+`webapp-build.json` is written.
 
 | Variable | Read by | Set by | Meaning |
 |---|---|---|---|
 | `MICRO_OTTER_HOSTED=1` | `vite.config.js` | `mo webapp build` only | injects `globalThis.__MICRO_OTTER_HOSTED__` and the CSP `<meta>` |
 | `MICRO_OTTER_WEBAPP_OUT` | `vite.config.js` | `mo webapp build` only | absolute output directory, set from `--out`; a value in the shell never overrides the flag |
-| `MICRO_OTTER_WEBAPP_DOCS_URL` | `vite.config.js` | `mo webapp build` only | `globalThis.__MICRO_OTTER_DOCS_URL__`; **removed** from the child environment when `--docs-url` is absent |
 
-The seam is a Vite `define`, not `import.meta.env`: both values are compile-time constants that
+The seam is a Vite `define`, not `import.meta.env`: the values are compile-time constants that
 tree-shaking can collapse, and no `import.meta.env` access exists under `src/` to follow. The build
 therefore has exactly one entry point (`npm run build` with an environment), not a second npm script
-that could drift.
+that could drift. The project's public URLs are not part of that seam: they are compile-time literals
+in `js/core/project-links.ts`, never build inputs, so neither an environment variable nor a flag can
+retarget them.
 
 `_dist/webapp` is the wheel payload (`tools/inspect_wheel.py` pins its file list), so writing a hosted
 build into it is refused twice: `run_webapp_build` raises `webapp-build-out-dir-unsafe` before npm
@@ -60,15 +58,19 @@ runs, and `vite.config.js` refuses `MICRO_OTTER_WEBAPP_OUT` or `vite build --out
 
 ## What hosted mode turns off
 
-Not starting the server monitor *is* the gating: with no monitor there is no capability probe, no
-`/api/server-capabilities` request, no title-bar badge and no 15-second reconnect dialog.
+Hosted mode closes the server channels in two places: `main.ts` starts no server monitor, and the
+Firmware tab skips its own attach-time refreshes. The Firmware tab therefore requests none of
+`/api/server-capabilities`, `/api/serial-ports` or the `WS /firmware` socket, and there is no
+title-bar badge or 15-second reconnect dialog.
 
 | File | What it does when hosted |
 |---|---|
 | `js/app/main.ts` | passes `serverConnection: null` instead of a `ServerConnectionMonitor`, so `WorkspaceView` renders without the badge |
 | `js/core/app-meta.ts` | skips the `/api/version` hop and reads `/html/version.json` directly |
-| `js/firmware/server-capabilities.ts` | is never constructed; `SERVER_CAPABILITIES_URL` and the `WS /firmware` build path are unreachable |
-| `js/views/firmware-build-view.ts` | shows the existing offline explainer with the hosted body (`firmwareBuild.hosted.body`) and, when `--docs-url` was given, the desktop-install line (`firmwareBuild.hosted.installLink`, rendered as `Download Micro-Otter for desktop: <url>`) |
+| `js/firmware/server-capabilities.ts` | makes no probe: the Firmware tab never calls its capability refresh, so `SERVER_CAPABILITIES_URL` is never requested |
+| `js/firmware/firmware-client.ts` | opens no socket: the Firmware tab never calls the inventory refresh, so `WS /firmware` is never reached |
+| `js/views/firmware-build-view.ts` | skips the capability, serial-port and inventory refreshes in `afterAttach()`, then shows the existing offline explainer with the hosted body (`firmwareBuild.hosted.body`), the desktop-install line (`firmwareBuild.hosted.installLink`, rendered as `Download Micro-Otter for desktop: <url>`) and the releases line (`firmwareBuild.hosted.releaseLink`), both built from `PROJECT_LINKS` |
+| `js/core/project-links.ts` | is the single source of the project's public URLs — repository, issues, releases, docs and install docs; the values are frozen literals and not build inputs, so a fork edits that file |
 
 The notice is the Firmware tab's own offline section — the same `CollapsibleView` + `MarkdownView`
 surface as the local offline case — so hosted mode adds no view, dialog or badge variant.
@@ -82,8 +84,9 @@ child of `<head>`:
 default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'
 ```
 
-The constant is `HOSTED_CSP_POLICY` in `tools/vite-hosted-csp.mjs`; `micro_otter.tools.webapp_csp`
-carries the same string for the `/firmware/` page. It is a `<meta>` element because a static bundle
+The constant is `HOSTED_CSP_POLICY` in `tools/vite-hosted-csp.mjs`, which is the only copy of the
+string in the tree, and `hostedCspPlugin` injects it into `index.html` only. It is a `<meta>` element
+because a static bundle
 cannot set response headers on shared hosting — a `.htaccess` or server snippet is optional
 reinforcement, never the source of truth. `frame-ancestors` cannot be delivered by `<meta>` at all; a
 host that wants it adds it as a header.
@@ -99,28 +102,28 @@ The built `index.html` therefore holds no `<style>` element, no `<script>` witho
 which `style-src` does not restrict. A host may repeat the policy as a response header, but must never
 widen it with `unsafe-eval` or `unsafe-inline`.
 
+`privacy.html` is the bundle's other document and ships verbatim: it carries its own inline `<style>`
+and receives no policy `<meta>`, because `style-src 'self'` would block that style. That is safe
+because the page loads no script or external resource — no `<script>`, `<link>`, `<img>` or absolute
+URL — so a policy would restrict nothing. Its languages are script-free `<article>` sections selected
+by URL fragment (`/privacy.html#de`); an unmatched fragment leaves the English default visible. The
+app's title-bar menu, About dialog and first-run notice pass the active locale through one helper,
+and the page's own language links change only the fragment. The picker repeats the app's flag icons
+as inline SVG, because the page may not load any asset. `hostedCspPlugin` transforms `index.html`
+only.
+
 One consequence is deliberate: the KaTeX CDN (`cdn.jsdelivr.net`) is a third-party script and style
 source, so math in documentation areas does not render in a hosted build. `katex-loader.ts` reports
 `unavailable` and the renderer falls back to readable source text.
 
-## The manual-install page
+## The retired `/firmware/` page
 
-`--firmware-index` turns a release index into `firmware/index.html` + `firmware/firmware-page.css`
-inside the bundle, so the same upload publishes `/firmware/` next to the editor. The page is a pure
-render of the index: no runtime fetch, no default index URL, and no board-catalog read, because the
-index already carries `chip` and `flashOffset`. Its contract — keys, `release-index-*` codes — is
-[firmware-index.md](../firmware-compile/firmware-index.md); this page only states what the render adds.
-
-| Part | Rule |
-|---|---|
-| Sections | one `<section class="board" id="board-<slug>">` per `firmware[]` entry, in index order |
-| Downloads | the index's `url` and `package.url` used verbatim as `href`; the basename is what the command writes |
-| Commands | three `<pre><code>` blocks per board: Linux/macOS `write_flash`, Windows `write_flash`, `erase_flash` |
-| Chip | `--chip <chip>` is omitted when the index's `chip` is empty; a non-token value is refused |
-| Assets | no `<script>`, no `<style>`, and the `HOSTED_CSP_POLICY` string copied into a `<meta>` verbatim |
-| Repeatability | two renders of one index are byte-identical; `--public-url` only adds the editor link in the preamble |
-
-The page is English only, like the release notes it mirrors.
+The hosted bundle ships no firmware page. Prebuilt images are published on the project's
+[GitHub releases page](https://github.com/dodeka12/micro-otter/releases), and the hosted Firmware
+notice links there, so a visitor always reaches the current release instead of a page generated at
+build time. Manual installation is documented once, in the product docs and in each GitHub Release
+body; the release index still feeds that body, so `tools/make_release_index.py` and
+[firmware-index.md](../firmware-compile/firmware-index.md) are unaffected by the removal.
 
 ## `webapp-build.json`
 
@@ -130,18 +133,15 @@ and verifies, instead of walking the directory.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schemaVersion` | string | `webapp-build/v1` |
+| `schemaVersion` | string | `webapp-build/v2`; a v1 manifest is refused, because it describes a `/firmware/` page that no longer exists and lists no `privacy.html` |
 | `appVersion` | string | the `version` from the built `html/version.json` — exactly what the host serves |
 | `hosted` | boolean | always `true`, because this command only builds with `MICRO_OTTER_HOSTED=1` |
 | `builtAt` | string | ISO-8601 UTC with `Z`; `SOURCE_DATE_EPOCH` wins when set, so a rebuild can be byte-identical |
-| `publicUrl` | string \| null | `--public-url`, else `null`; nothing is inferred |
-| `firmwarePage` | object \| null | `{path, entryCount, indexSha256}`, or `null` when no index was supplied |
 | `files` | array | `{path, size, sha256}` for every other file, sorted by POSIX path |
 
-The document is serialised with `indent=2, sort_keys=True` and a trailing newline. `files` covers the
-whole tree, including `firmware/index.html` and `firmware/firmware-page.css`; `firmwarePage` records
-what caused the render, not what to upload. `--no-build` without `--firmware-index` therefore reports
-`firmwarePage: null` even when a page is already on disk.
+The document is serialised with `indent=2, sort_keys=True` and a trailing newline, and it describes
+nothing but the tree: no destination host, no page. `files` covers the whole tree, so `--no-build`
+rewrites the same list from what is on disk.
 
 ## Publishing
 
@@ -161,7 +161,7 @@ uv run mo webapp upload --host app.example.invalid --user deploy \
 | `--known-hosts FILE` | `MICRO_OTTER_UPLOAD_KNOWN_HOSTS` | `known_hosts` file to pin the host key against |
 | `--accept-new-host-key` | off | accept an unknown host key (`StrictHostKeyChecking=accept-new`) |
 | `--prune` | off | delete remote files the manifest does not list, after confirmation |
-| `--verify` | off | compare the host and the public version with the manifest |
+| `--verify` | off | compare the host with the manifest |
 | `--dry-run` | off | print the ordered plan and exit `0` without connecting or reading a credential |
 | `--yes` | off | skip the prune confirmation; the plan is still printed |
 | `--debug` | `MICRO_OTTER_UPLOAD_DEBUG` | print the `sftp` command, its batch and its whole output to stderr, and ask the client for its `-v` log |
@@ -203,8 +203,9 @@ string reaches `sftp` unchanged.
 
 The upload is one `sftp -b` batch, built from the manifest, with parents created first:
 
-1. **Hashed assets** — `assets/*`, `html/*`, `device/*`, `firmware/*` and the rest, sorted by remote
-   path. New names, so a visitor still on the old `index.html` never requests them.
+1. **Hashed assets and fixed-name files** — `assets/*`, `device/*`, `firmware/*`, `html/*` except
+   `html/version.json`, and `privacy.html`, sorted by remote path. New names, so a visitor still on
+   the old `index.html` never requests them.
 2. **`html/version.json`** — the version anchor: a served site advertises the new version only once
    the assets behind it exist.
 3. **`webapp-build.json`** — the record of what was published, for the next run and for `--verify`.
@@ -228,11 +229,13 @@ directory the older rule stands: anything under it that the manifest does not li
 
 ### Verify semantics
 
-`--verify` re-lists the remote tree and compares each file's size with the manifest, then re-reads
-`html/version.json` on the host and compares its `version` with the manifest's `appVersion`. When the
-manifest records a `publicUrl`, it also fetches `<publicUrl>/html/version.json` over HTTP(S) and
-compares that; without a `publicUrl` the public check is skipped rather than guessed. Hashes are what
-`webapp-build.json` stores; the transport check compares sizes, which is what SFTP lists cheaply.
+`--verify` re-lists the remote tree and compares each file's size with the manifest, so a publish is
+confirmed without leaving the SFTP session: no HTTP request is made, and the command has no idea what
+URL the site is served under. Hashes are what `webapp-build.json` stores; the transport check compares
+sizes, which is what SFTP lists cheaply. What it deliberately no longer checks is a stale cache in
+front of the site, because that needs the site's public URL; fetching `html/version.json` from the
+public address and comparing it with `appVersion` is a manual post-publish step in the release
+procedure.
 
 The listing is read from the client's own output, which echoes every entry as the path that was
 listed and prints `?` for a link count it cannot read over SFTP; a file is matched by its last path
@@ -284,8 +287,8 @@ to the trace above it.
 
 The app must be served from **the root of a vhost or a dedicated subdomain**. Every runtime fetch is
 root-absolute — `/html/version.json`, `/html/locales/*.json`, `/html/icons/*`, `/html/styles/*`,
-`/html/vendor/*`, `/device/*`, `/firmware/*` — so an install under `/otter/` would 404 on all of
-them. Base-URL support is a separate change, not a configuration knob.
+`/html/vendor/*`, `/device/*` — so an install under `/otter/` would 404 on all of them. Base-URL
+support is a separate change, not a configuration knob.
 
 | Requirement | Why |
 |---|---|
@@ -298,6 +301,7 @@ them. Base-URL support is a separate change, not a configuration knob.
 |---|---|
 | `assets/*` (content-hashed names) | `public, max-age=31536000, immutable` |
 | `index.html` | `no-store` |
+| `privacy.html` | `no-store` |
 | `html/version.json` | `no-store` |
 | `webapp-build.json` | `no-store` |
 | everything else (`html/*`, `device/*`, `firmware/*`) | `no-cache` — revalidate, they keep their names |
@@ -313,12 +317,9 @@ interrupted upload (`130`) and a configuration error (`2`, before either command
 | `webapp-build-tool-missing` | `npm` is not on `PATH` | install Node.js |
 | `webapp-build-dependencies-missing` | `node_modules` is absent | run `npm ci` |
 | `webapp-build-out-dir-unsafe` | `--out` is `_dist/webapp` or inside it | pick another directory; it is the wheel payload |
-| `webapp-build-output-missing` | `--no-build` with no `index.html` in `--out` | build first, or drop `--no-build` |
-| `webapp-build-docs-url-invalid` | `--docs-url` is not an absolute `http(s)` URL | pass an absolute URL |
-| `webapp-build-public-url-invalid` | `--public-url` carries a path, query or fragment | host at a vhost root and pass that |
+| `webapp-build-output-missing` | `--no-build` with no `index.html` or `privacy.html` in `--out` | build first, or drop `--no-build` |
 | `webapp-build-manifest-invalid` | the manifest just written failed validation | re-run; report it if it repeats |
-| `webapp-build-failed` | `npm run build` failed, or `html/version.json` is missing, unreadable or version-less | fix the reported error and re-run |
-| `webapp-firmware-index-invalid` | `--firmware-index` is unusable | check it against [firmware-index.md](../firmware-compile/firmware-index.md) |
+| `webapp-build-failed` | `npm run build` failed, the bundle lacks `index.html` or `privacy.html`, or `html/version.json` is missing, unreadable or version-less | fix the reported error and re-run |
 | `webapp-upload-target-invalid` | host, user or remote path missing, or a remote path that cannot be quoted | pass the flag or its `MICRO_OTTER_UPLOAD_*` variable |
 | `webapp-upload-source-invalid` | `--source` has no `webapp-build.json` or no files | point `--source` at a finished build |
 | `webapp-upload-manifest-invalid` | the manifest fails validation or names a file that is missing or does not match | rebuild, then upload again |
@@ -327,9 +328,7 @@ interrupted upload (`130`) and a configuration error (`2`, before either command
 | `webapp-upload-credentials-missing` | no key, no password, and no terminal to prompt on | pass `--identity-file` or set `MICRO_OTTER_UPLOAD_PASSWORD` |
 | `webapp-upload-connect-failed` | `sftp` exited `255`, or the connection timed out | the hint names the cause — host key, password or no key offered; `--debug` prints the client's own log |
 | `webapp-upload-put-failed` | any other `sftp` failure during the batch | re-run; nothing was pruned, and `index.html` was not reached |
-| `webapp-upload-verify-mismatch` | a remote size or the hosted `version.json` disagrees with the manifest | upload again; check the quota and any partial write |
-| `webapp-upload-version-mismatch` | the public `html/version.json` reports another version | upload again, and check the `no-store` header on that file |
-| `webapp-upload-verify-failed` | the listing or the public fetch could not be completed | check the host and the recorded `publicUrl` |
+| `webapp-upload-verify-mismatch` | a remote size disagrees with the manifest | upload again; check the quota and any partial write |
 | `webapp-upload-interrupted` | the transfer died on `SIGINT` (exit `130`) | re-run; the previous `index.html` is still served |
 
 ## Trying it locally
@@ -340,19 +339,22 @@ python3 -m http.server -d _dist/webapp-hosted
 
 Then check, in a Chromium-based desktop browser on `http://localhost:8000`:
 
-1. the splash screen appears and the editor loads;
-2. the title bar shows no server badge, and devtools shows **no** request to `/api/*`;
-3. `/firmware/` renders one section per board with working download links and copyable commands;
-4. the Firmware tab shows the hosted notice, with the desktop-install line when `--docs-url` was
-   passed, and devtools reports no CSP violation.
+1. the splash screen appears, the editor loads, and the About dialog's four links (documentation,
+   repository, issue tracker, privacy notice) resolve;
+2. the title bar shows no server badge, and opening the Firmware tab makes no request to `/api/*`;
+3. `/privacy.html` loads and is byte-identical to `src/micro_otter/nodes/privacy.html`; its English
+   and German links switch the article without a reload, and `/privacy.html#de` opens the German text;
+4. the Firmware tab shows the hosted notice with the desktop-install and releases lines, and devtools
+   reports no CSP violation.
 
 `file://` cannot work: the app is an ES module that fetches the locale, icon and version files, and
 those are same-origin requests a `file://` page cannot satisfy.
 
 ## Deferred
 
-No CI workflow, no GitHub Pages deployment, no default domain, no browser-side flasher, no analytics,
-and no custom-domain automation. The publish is a maintainer command run where the credentials are.
+No CI workflow, no GitHub Pages deployment, no default domain, no hosted firmware page, no
+browser-side flasher, no analytics, and no custom-domain automation. The publish is a maintainer
+command run where the credentials are.
 
 
 

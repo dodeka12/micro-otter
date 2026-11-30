@@ -29,6 +29,11 @@ from typing import Any
 from micro_otter import __version__
 
 from .content_identity import firmware_content_hash
+from .firmware_notices import (
+    NOTICES_MEMBER,
+    NOTICES_SUFFIX,
+    image_notice_text,
+)
 from .local_firmware import ensure_publish_root, parse_firmware_filename, resolve_publish_root
 
 __all__ = [
@@ -43,6 +48,7 @@ __all__ = [
     "MAX_ENTRIES",
     "MAX_PACKAGE_BYTES",
     "MAX_UNPACKED_BYTES",
+    "NOTICES_MEMBER",
     "PACKAGE_SCHEMA_VERSION",
     "PACKAGE_SUFFIX",
     "STAGING_DIR",
@@ -218,7 +224,9 @@ def build_package_descriptor(
     *sidecar_path* may be ``None`` for an image published without a manifest; the
     descriptor then records ``sidecar: null`` and identity comes from the filename
     alone. The SHA-256 is of the raw image bytes, so a consumer can detect a
-    truncated or swapped image that the sidecar's composition hash cannot.
+    truncated or swapped image that the sidecar's composition hash cannot. The
+    optional ``notices`` key names the licence notice member; packages created
+    before that key existed still import as before.
     """
 
     return {
@@ -230,17 +238,19 @@ def build_package_descriptor(
             "sha256": _sha256(image_path),
         },
         "sidecar": sidecar_path.name if sidecar_path is not None else None,
+        "notices": NOTICES_MEMBER,
         "tool": {"name": "micro-otter", "version": __version__},
     }
 
 
 def _find_package_files(
     archive: zipfile.ZipFile, descriptor: Mapping[str, Any], source_label: str
-) -> tuple[str, str | None]:
-    """Return ``(image_name, sidecar_name_or_none)`` for a validated descriptor.
+) -> tuple[str, str | None, str | None]:
+    """Return ``(image_name, sidecar_name_or_none, notice_name_or_none)``.
 
     Refuses an archive with any member beyond the descriptor, the declared image,
-    and the declared sidecar, so an unknown file can never ride along.
+    and the declared sidecar/notice, so an unknown file can never ride along. An
+    older descriptor without a ``notices`` key keeps exactly its previous shape.
     """
 
     members = {member.filename for member in archive.infolist() if not member.is_dir()}
@@ -254,16 +264,20 @@ def _find_package_files(
         )
     sidecar = descriptor.get("sidecar")
     sidecar_name = sidecar if isinstance(sidecar, str) and sidecar else None
+    notices = descriptor.get("notices")
+    notice_name = notices if isinstance(notices, str) and notices else None
 
     expected = {DESCRIPTOR_NAME, image_name}
     if sidecar_name is not None:
         expected.add(sidecar_name)
+    if notice_name is not None:
+        expected.add(notice_name)
     unexpected = members - expected
     if unexpected:
         raise FirmwarePackageError(
             f"{source_label} contains unexpected members: {sorted(unexpected)!r}",
             code=CODE_PACKAGE_INVALID,
-            hint="package only the image, its sidecar manifest, and the descriptor",
+            hint="package only the image, its sidecar manifest, the notice, and the descriptor",
         )
     if image_name not in members:
         raise FirmwarePackageError(
@@ -277,7 +291,13 @@ def _find_package_files(
             code=CODE_PACKAGE_INVALID,
             hint="re-create the package with `mo firmware package`",
         )
-    return image_name, sidecar_name
+    if notice_name is not None and notice_name not in members:
+        raise FirmwarePackageError(
+            f"{source_label} is missing the declared notice {notice_name!r}",
+            code=CODE_PACKAGE_INVALID,
+            hint="re-create the package with `mo firmware package`",
+        )
+    return image_name, sidecar_name, notice_name
 
 def _verify_content_hash(sidecar: Mapping[str, Any]) -> None:
     """Reject a v2 or v3 sidecar whose recorded ``contentHash`` does not recompute.
@@ -342,9 +362,14 @@ def _verify_package(
     descriptor: Mapping[str, Any],
     image_name: str,
     sidecar_name: str | None,
+    notice_name: str | None,
     source_label: str,
 ) -> None:
     """Verify the archive's integrity and its filename/sidecar identity agreement.
+
+    *notice_name* is carried through from the descriptor check; its presence was
+    already proved by ``_find_package_files``. The notice is recipient
+    documentation, so it has no identity of its own to cross-check.
 
     Raises
     ------
@@ -441,14 +466,21 @@ def build_firmware_package_bytes(image_path: Path) -> bytes:
     sidecar_path = image_path.with_suffix(".manifest.json")
     if not sidecar_path.is_file():
         sidecar_path = None
+    notice_path = image_path.with_suffix(NOTICES_SUFFIX)
 
     descriptor = build_package_descriptor(image_path, sidecar_path)
+    notice_text = (
+        notice_path.read_text(encoding="utf-8")
+        if notice_path.is_file()
+        else image_notice_text(image_path)
+    )
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(DESCRIPTOR_NAME, json.dumps(descriptor, indent=2))
         archive.write(image_path, arcname=image_path.name)
         if sidecar_path is not None:
             archive.write(sidecar_path, arcname=sidecar_path.name)
+        archive.writestr(NOTICES_MEMBER, notice_text)
     return buffer.getvalue()
 
 
@@ -550,13 +582,23 @@ def import_firmware_package(
     with zipfile.ZipFile(source) as archive:
         _archive_members(archive, source.name)
         descriptor = _read_descriptor(archive, source.name)
-        image_name, sidecar_name = _find_package_files(archive, descriptor, source.name)
-        _verify_package(archive, descriptor, image_name, sidecar_name, source.name)
+        image_name, sidecar_name, notice_name = _find_package_files(
+            archive, descriptor, source.name
+        )
+        _verify_package(
+            archive,
+            descriptor,
+            image_name,
+            sidecar_name,
+            notice_name,
+            source.name,
+        )
 
     parts = parse_firmware_filename(image_name)
     assert parts is not None  # _verify_package already proved the name parses
     image_target = root / image_name
     sidecar_target = root / sidecar_name if sidecar_name is not None else None
+    notice_target = root / notice_name if notice_name is not None else None
     declared_hash = descriptor["image"]["sha256"]
 
     if image_target.is_file() and _sha256(image_target) == declared_hash:
@@ -565,6 +607,7 @@ def import_firmware_package(
             "filename": image_name,
             "imagePath": str(image_target),
             "sidecarPath": str(sidecar_target) if sidecar_target is not None else None,
+            "noticesPath": str(notice_target) if notice_target is not None else None,
             "sha256": declared_hash,
             "boardKnown": known_board_ids is None or parts.board_id in known_board_ids,
         }
@@ -580,7 +623,7 @@ def import_firmware_package(
     staging.mkdir(parents=True, exist_ok=True)
     try:
         with zipfile.ZipFile(source) as archive:
-            for name in (image_name, sidecar_name):
+            for name in (image_name, sidecar_name, notice_name):
                 if name is None:
                     continue
                 member = archive.getinfo(name)
@@ -589,6 +632,8 @@ def import_firmware_package(
         os.replace(staging / image_name, image_target)
         if sidecar_target is not None:
             os.replace(staging / sidecar_name, sidecar_target)
+        if notice_target is not None:
+            os.replace(staging / notice_name, notice_target)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
@@ -597,6 +642,7 @@ def import_firmware_package(
         "filename": image_name,
         "imagePath": str(image_target),
         "sidecarPath": str(sidecar_target) if sidecar_target is not None else None,
+        "noticesPath": str(notice_target) if notice_target is not None else None,
         "sha256": declared_hash,
         "boardKnown": known_board_ids is None or parts.board_id in known_board_ids,
     }

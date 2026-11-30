@@ -15,14 +15,17 @@ from pathlib import Path
 
 import pytest
 from tools.make_release_index import (
+    CODE_ADDONS_PRESENT,
     INDEX_FILENAME,
     NOTES_FILENAME,
+    NOTICES_FILENAME,
     main,
     render_release_notes,
     serialize_index,
 )
 from tools.make_release_index import build_release_index as build_document
 
+from micro_otter.tools.firmware_compile.firmware_notices import license_text_for
 from micro_otter.tools.firmware_compile.firmware_package import (
     export_firmware_package_to_directory,
 )
@@ -105,8 +108,47 @@ def _sidecar(*, board: str = DEFAULT_BOARD, runtime: str = "general") -> dict[st
         "slug": board,
         "runtime": {"id": runtime},
         "embeddedPackages": {"core": "1.29.0"},
-        "addonPackages": {"led": "0.2.0"},
+        "addonPackages": {},
     }
+
+
+def _provenance_sidecar(
+    *, board: str = DEFAULT_BOARD, runtime: str = "general"
+) -> dict[str, object]:
+    """Return a sidecar that records platform facts for a release notice."""
+
+    payload = _sidecar(board=board, runtime=runtime)
+    payload["provenance"] = {
+        "backendId": "esp-idf",
+        "platformName": "ESP-IDF",
+        "platformVersion": "5.5.2",
+        "warnings": [],
+        "components": [
+            {
+                "name": "esp-idf",
+                "version": "5.5.2",
+                "covers": "The ESP-IDF platform.",
+                "copyright": "Espressif",
+                "license": "Apache-2.0",
+                "licenseFile": "LICENSE",
+                "licenseSha256": "a" * 64,
+                "modificationNote": None,
+                "sourceUrl": None,
+            },
+            {
+                "name": "micropython",
+                "version": "1.29.0",
+                "covers": "The MicroPython runtime.",
+                "copyright": "Damien P. George",
+                "license": "MIT",
+                "licenseFile": "LICENSE",
+                "licenseSha256": "b" * 64,
+                "modificationNote": None,
+                "sourceUrl": None,
+            },
+        ],
+    }
+    return payload
 
 
 def _run(
@@ -178,7 +220,7 @@ def test_index_describes_every_board(tmp_path: Path) -> None:
             "size": len(package.read_bytes()),
             "url": f"{BASE_URL}/{package.name}",
         },
-        "includedPackages": {"core": "1.29.0", "led": "0.2.0"},
+        "includedPackages": {"core": "1.29.0"},
     }
     assert document["firmware"][1]["flashOffset"] == "0"
     assert document["firmware"][1]["chip"] == "esp32s3"
@@ -464,6 +506,7 @@ def test_help_lists_every_documented_option(capsys: pytest.CaptureFixture[str]) 
         "--base-url",
         "--out",
         "--notes-out",
+        "--notices-out",
         "--release-json",
         "--channel",
         "--check",
@@ -489,3 +532,114 @@ def test_serialized_index_is_sorted_with_a_trailing_newline(tmp_path: Path) -> N
     assert text.endswith("\n") and not text.endswith("\n\n")
     assert text.index('"firmware"') < text.index('"generatedAt"')
     assert json.loads(text) == document
+
+def test_release_writes_notices_for_every_image_and_licence(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The notice names each image, its platform, and each licence text once."""
+
+    release_dir = tmp_path / "release-1.0.0"
+    _write_asset(release_dir, sidecar=_provenance_sidecar())
+    _write_asset(
+        release_dir,
+        board="esp32_generic_s3",
+        sidecar=_provenance_sidecar(board="esp32_generic_s3"),
+    )
+
+    code, _out, _err = _run(release_dir, capsys=capsys)
+
+    assert code == 0
+    notice = (release_dir / NOTICES_FILENAME).read_text(encoding="utf-8")
+    assert "ESP32 (WROOM / generic)" in notice
+    assert "ESP32" in notice
+    assert "ESP-IDF 5.5.2" in notice
+    assert notice.count(license_text_for("Apache-2.0").rstrip()) == 1
+    assert notice.count(license_text_for("MIT").rstrip()) == 1
+
+
+def test_release_notice_reports_unrecorded_components_instead_of_failing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An image without provenance is listed; the run still succeeds."""
+
+    release_dir = tmp_path / "release-1.0.0"
+    _write_asset(release_dir)
+
+    code, _out, _err = _run(release_dir, capsys=capsys)
+
+    assert code == 0
+    notice = (release_dir / NOTICES_FILENAME).read_text(encoding="utf-8")
+    assert "recorded no platform components" in notice
+
+
+def test_check_covers_the_notice_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A stale notice fails ``--check`` the way a stale index does."""
+
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1795651200")
+    release_dir = tmp_path / "release-1.0.0"
+    _write_asset(release_dir)
+    assert _run(release_dir, capsys=capsys)[0] == 0
+
+    notice = release_dir / NOTICES_FILENAME
+    notice.write_text("edited\n", encoding="utf-8")
+
+    code, _, err = _run(release_dir, "--check", capsys=capsys)
+
+    assert code == 1
+    assert str(notice) in err
+
+
+def test_notices_out_writes_elsewhere_and_default_stays_unwritten(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--notices-out`` mirrors ``--notes-out``; the default is not touched."""
+
+    release_dir = tmp_path / "release-1.0.0"
+    _write_asset(release_dir)
+    other = tmp_path / "elsewhere" / "NOTICES.md"
+
+    code, _out, _err = _run(release_dir, "--notices-out", str(other), capsys=capsys)
+
+    assert code == 0
+    assert other.is_file()
+    assert not (release_dir / NOTICES_FILENAME).exists()
+
+
+def test_addons_in_an_image_stop_the_whole_release(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An image containing somebody else's package writes none of the three files."""
+
+    release_dir = tmp_path / "release-1.0.0"
+    sidecar = _sidecar() | {"addonPackages": {"led": "0.2.0"}}
+    _write_asset(release_dir, sidecar=sidecar)
+
+    code, _out, err = _run(release_dir, capsys=capsys)
+
+    assert code == 2
+    assert CODE_ADDONS_PRESENT in err
+    assert not (release_dir / INDEX_FILENAME).exists()
+    assert not (release_dir / NOTES_FILENAME).exists()
+    assert not (release_dir / NOTICES_FILENAME).exists()
+
+
+def test_release_body_links_the_notice_under_the_asset_base(tmp_path: Path) -> None:
+    """The body points at the same asset prefix as the package and image URLs."""
+
+    release_dir = tmp_path / "release-1.0.0"
+    _write_asset(release_dir, sidecar=_provenance_sidecar())
+
+    document = build_document(
+        release_dir=release_dir,
+        base_url=BASE_URL,
+        release_manifest_path=RELEASE_JSON,
+        catalog_path=BOARDS_JSON,
+        generated_at="2026-11-26T00:00:00Z",
+    )
+    notes = render_release_notes(document, base_url=BASE_URL)
+
+    assert f"{BASE_URL}/{NOTICES_FILENAME}" in notes
+    assert "build-specific notice" in notes
+

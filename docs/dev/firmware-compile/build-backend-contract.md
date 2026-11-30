@@ -43,12 +43,20 @@ class BuildBackend(Protocol):
         request: BuildRequest,
         on_event: StreamCallback | None = None,
     ) -> BuildResult: ...
+    def provenance(self, request: BuildRequest) -> PlatformProvenance: ...
 ```
 
 Rules:
 
 - `build()` is synchronous and blocks until the toolchain finishes. Event loops and queues belong
   to callers, not to the protocol.
+- `provenance()` is called **after** a successful `build()`: the honest answer describes the bytes
+  that were produced, not the configuration that was requested. It must never raise — a missing
+  tree, an unreadable file, or an unknown component becomes `None`, an omitted component, or a
+  `warnings` entry, never a failed build or a failed publish. It must not start a build or spawn a
+  process for metadata (`idf.py --version` is forbidden for the same reason `status()` forbids it).
+  Licence facts are derived from the files that ship with the code: a backend reports the path and
+  the verbatim text it read, and never asserts a licence it did not read.
 - All progress is reported through `on_event` (`Callable[[BuildEvent], None]`). A `None` callback
   must be inert — no printing, no logging that the caller did not ask for.
 - `status()` must stay cheap: no build, no workspace requirement, no long subprocess. It is called
@@ -68,6 +76,8 @@ Rules:
 | `BackendStatus` | `backend_id`, `available`, `version?`, `detail?`, `missing_requirements` | Availability snapshot returned by `status()`. |
 | `BuildRequest` | `target`, `contents`, `workspace_root`, `micropython_root`, `device_root`, `packaging_mode`, `optimization_level`, `modules_path?`, `embedded_inventory_output?`, `clean_build`, `dry_run`, `package_ids?`, `constituent_versions?`, `addons_root?`, `log_callback?`, `cancel_event?`, `timeout_seconds?` | The backend-typed board plus the content inventory and the build inputs the backend owns. |
 | `BuildResult` | `exit_code`, `backend_id`, `artifact_path?`, `orchestration?` | `artifact_path` is the backend-discovered artifact; `orchestration` carries the staging/preflight detail for callers that need it. |
+| `PlatformComponent` | `name`, `version?`, `covers`, `copyright?`, `license_file?`, `license_text?`, `license_sha256?`, `modification_note?`, `source_url?` | One redistributable piece of the image, as its own toolchain describes it. `license_file` is relative to the toolchain root and `license_text` is the verbatim text that was read. |
+| `PlatformProvenance` | `backend_id`, `platform_name`, `platform_version?`, `components`, `warnings` | Licence facts for one image. A backend that cannot answer returns an empty component tuple plus a warning; `BuildOrchestrationResult.provenance` carries the answer. |
 | `BuildEvent` | `kind`, `message`, `payload?` | `kind` is `status`, `stage`, `log`, `artifact`, or `error`. `payload` is a read-only mapping. |
 
 `BuildEventKind` and `StreamCallback` name the event vocabulary and callback signature.
@@ -156,14 +166,26 @@ vendor-toolchain = "vendor_pkg.backend:VendorBackend"
 
 - `status()` reports `available=True` when `idf.py` resolves through `Config.idf_py` /
   `micro_otter.toolchain.launcher_path()` (falling back to `PATH`); `detail` holds the resolved path
-  and `version` comes from `<Config.idf_path>/version.txt`. Otherwise it returns `available=False` with
-  `missing_requirements=("idf.py",)` and a "source the ESP-IDF environment" detail. It never spawns
-  `idf.py --version`, which would initialise the toolchain Python environment during a status probe.
-- `supported_targets()` returns `("esp32", "esp32s3")` from a single module tuple; board offsets
-  and port paths remain the job of the existing target-mapping and toolchain modules.
+  and `version` is parsed from
+  `<Config.idf_path>/components/esp_common/include/esp_idf_version.h`. ESP-IDF 5.x ships no
+  `version.txt`, and the old probe therefore left `version` as `None` on every current install.
+  Otherwise it returns `available=False` with `missing_requirements=("idf.py",)` and a "source the
+  ESP-IDF environment" detail. It never spawns `idf.py --version`, which would initialise the
+  toolchain Python environment during a status probe.
+- `supported_targets()` returns `("esp32", "esp32s2", "esp32s3")` from a single module tuple; board
+  offsets and port paths remain the job of the existing target-mapping and toolchain modules.
 - `build()` forwards every `BuildRequest` field to `run_build_orchestration()` and returns
   `BuildResult(exit_code=orchestration.build_exit_code or 0, backend_id="esp-idf",
   orchestration=...)`.
+- `provenance()` derives licence facts from files: the version from the header above, the linked
+  component list from `<build>/project_description.json`, and each component's licence from
+  `LICENSE*`, `COPYING*` or `NOTICE*` under `<Config.idf_path>/components/<name>/` (walking at most
+  three levels, so a vendored tree such as `lwip/lwip/COPYING` is found). A component with no file
+  of its own is reported under the platform root licence with that fact in its row. The MicroPython
+  component comes from `<BuildRequest.micropython_root>/LICENSE`. Licence identity is recognised
+  from the text, never from a table of component-name guesses; unknown text is quoted and labelled.
+  When no build description exists the adapter uses a per-chip-family component list, still grounded
+  in the tree's files. Every gap is a warning; the method never raises and never spawns a process.
 
 ## Child-process environment
 
@@ -219,12 +241,14 @@ directly.
 ## Adding a backend
 
 1. Create `<pkg>/backend.py` with a class that satisfies `BuildBackend` (id, `status()`,
-   `supported_targets()`, `build()`).
+   `supported_targets()`, `embedding()`, `resolve_name()`, `build()`, `provenance()`).
 2. Keep `build()` synchronous, emit progress through `on_event` only, and let toolchain errors
    propagate unchanged so exit-code mapping stays caller-owned.
-3. Register it either programmatically with `register_backend()` (tests, embedders) or through the
+3. Implement `provenance()` from the files that ship with that toolchain. A backend that reports no
+   components ships a notice with no platform components; it must not borrow ESP-IDF's list.
+4. Register it either programmatically with `register_backend()` (tests, embedders) or through the
    `micro_otter.build_backends` entry-point group (distributions).
-4. Add a unit test that asserts the command shape and that the backend reports
+5. Add a unit test that asserts the command shape and that the backend reports
    `isinstance(backend, BuildBackend)`.
 
 ## PlatformIO decision

@@ -71,11 +71,98 @@
             font-size: 13px;
             color: rgba(231, 235, 255, 0.9);
         }
+
+        /*
+         * The page is script-free. Each language is an article addressed by the URL fragment
+         * (`#en`, `#de`), and the app links to `/privacy.html#<locale>`. A target with no
+         * matching article leaves the default (English) visible.
+         */
+        .language-picker {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin: 0 2px 12px;
+        }
+
+        .language-picker a {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 10px 4px 6px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 999px;
+            color: rgba(231, 235, 255, 0.9);
+            font-size: 12px;
+            text-decoration: none;
+        }
+
+        .language-picker a:hover,
+        .language-picker a:focus-visible {
+            border-color: rgba(125, 183, 255, 0.65);
+            background: rgba(125, 183, 255, 0.14);
+            color: #ffffff;
+        }
+
+        .language-picker__flag {
+            display: inline-flex;
+            flex: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+
+        .language-picker__flag svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .privacy-notice {
+            display: none;
+        }
+
+        .privacy-notice:target,
+        .privacy-notice--default {
+            display: block;
+        }
+
+        body:has(.privacy-notice:target) .privacy-notice--default:not(:target) {
+            display: none;
+        }
     </style>
 </head>
 <body>
     <main>
-        <article>
+        <nav class="language-picker" aria-label="Language / Sprache">
+            <a href="#en" hreflang="en" lang="en">
+                <span class="language-picker__flag" aria-hidden="true">
+                    <!-- Mirrors html/locales/icon-en.svg, inlined so the page stays dependency-free. -->
+                    <svg viewBox="0 0 640 480" focusable="false">
+                        <path fill="#012169" d="M0 0h640v480H0z"/>
+                        <path fill="#FFF" d="m75 0 244 181L562 0h78v62L400 241l240 178v61h-80L320 301 81 480H0v-60l239-178L0 64V0z"/>
+                        <path fill="#C8102E" d="m424 281 216 159v40L369 281zm-184 20 6 35L54 480H0zM640 0v3L391 191l2-44L590 0zM0 0l239 176h-60L0 42z"/>
+                        <path fill="#FFF" d="M241 0v480h160V0zM0 160v160h640V160z"/>
+                        <path fill="#C8102E" d="M0 193v96h640v-96zM273 0v480h96V0z"/>
+                    </svg>
+                </span>
+                English
+            </a>
+            <a href="#de" hreflang="de" lang="de">
+                <span class="language-picker__flag" aria-hidden="true">
+                    <!-- Mirrors html/locales/icon-de.svg, inlined so the page stays dependency-free. -->
+                    <svg viewBox="0 0 32 20" focusable="false">
+                        <rect width="32" height="20" fill="#000"/>
+                        <rect y="6.6667" width="32" height="6.6666" fill="#dd0000"/>
+                        <rect y="13.3333" width="32" height="6.6667" fill="#ffce00"/>
+                        <rect width="32" height="20" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="0.6"/>
+                    </svg>
+                </span>
+                Deutsch
+            </a>
+        </nav>
+
+        <article id="en" class="privacy-notice privacy-notice--default" lang="en">
             <h1>Micro-Otter Privacy Notice</h1>
             <p class="meta">Last updated: 2026-02-22</p>
 
@@ -131,6 +218,72 @@
 
             <p class="notice">
                 This page is a technical transparency notice and does not constitute legal advice.
+            </p>
+        </article>
+
+        <article id="de" class="privacy-notice" lang="de">
+            <h1>Micro-Otter Datenschutzhinweis</h1>
+            <p class="meta">Zuletzt aktualisiert: 2026-02-22</p>
+
+            <p>
+                Micro-Otter läuft vollständig in deinem Browser und speichert Arbeitsbereichsdaten
+                lokal auf deinem Gerät. Diese Seite beschreibt, welche Daten gespeichert werden und
+                warum.
+            </p>
+
+            <h2>Verantwortlicher und Kontakt</h2>
+            <p>
+                Für die aktuelle Distribution ist die verantwortliche Stelle der Projektbetreuer
+                bzw. der Distributor dieser Webanwendung. Kontaktdaten findest du im
+                Projekt-Repository und im jeweiligen Distributionskanal.
+            </p>
+
+            <h2>Welche Daten gespeichert werden</h2>
+            <ul>
+                <li>Graph- und Arbeitsbereichsdaten in der IndexedDB des Browsers.</li>
+                <li>Anwendungseinstellungen und technische Einstellungen im lokalen Browserspeicher.</li>
+                <li>In diesem Editor-Build werden standardmäßig keine Tracking-Cookies verwendet.</li>
+            </ul>
+
+            <h2>Zweck und Rechtsgrundlage (DSGVO)</h2>
+            <ul>
+                <li>Zweck: Bereitstellung und dauerhafte Speicherung der angeforderten Editor-Funktionen.</li>
+                <li>
+                    Rechtsgrundlage: Verarbeitung, die zur Bereitstellung des angeforderten Dienstes
+                    erforderlich ist, sowie berechtigte Interessen an der Aufrechterhaltung der
+                    Integrität der Anwendung.
+                </li>
+            </ul>
+
+            <h2>Speicherdauer und Löschung</h2>
+            <ul>
+                <li>Daten verbleiben auf deinem Gerät, bis du sie löschst.</li>
+                <li>
+                    Das Löschen von Browserdaten (Cookies/Speicher/IndexedDB) entfernt die
+                    gespeicherten Micro-Otter-Daten.
+                </li>
+                <li>Regelmäßige Backups werden empfohlen.</li>
+            </ul>
+
+            <h2>Deine Rechte</h2>
+            <ul>
+                <li>Zugriff/Export: Nutze die Backup- und Exportfunktionen, sofern verfügbar.</li>
+                <li>Löschung: Lösche lokale Browserdaten oder App-Daten über die Bedienelemente der App.</li>
+                <li>
+                    Beschwerde: Du kannst dich an die zuständige Datenschutzaufsichtsbehörde im EWR
+                    bzw. im Vereinigten Königreich wenden.
+                </li>
+            </ul>
+
+            <h2>Internationaler Geltungsbereich</h2>
+            <p>
+                Dieser Hinweis dient der Erfüllung von Transparenzpflichten nach der DSGVO und
+                vergleichbaren Regelwerken. Regionsspezifische rechtliche Pflichten können je nach
+                Bereitstellungskontext variieren.
+            </p>
+
+            <p class="notice">
+                Diese Seite ist ein technischer Transparenzhinweis und stellt keine Rechtsberatung dar.
             </p>
         </article>
     </main>

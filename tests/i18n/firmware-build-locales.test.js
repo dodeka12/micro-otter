@@ -193,6 +193,35 @@ describe('firmwareBuild locale parity', () => {
         }
     });
 
+    it('links the frozen install and release pages from the hosted notice', () => {
+        for (const [code, tree] of [
+            ['en', en],
+            ['de', de],
+        ]) {
+            const hosted = tree.hosted;
+            assert.equal(
+                typeof hosted?.releaseLink,
+                'string',
+                `${code}: firmwareBuild.hosted.releaseLink`
+            );
+            assert.match(
+                hosted.releaseLink,
+                /\{\{url\}\}/,
+                `${code}: releaseLink interpolates the url`
+            );
+            assert.match(
+                hosted.installLink,
+                /\{\{url\}\}/,
+                `${code}: installLink interpolates the url`
+            );
+            assert.doesNotMatch(
+                hosted.body,
+                /\/firmware/,
+                `${code}: hosted.body no longer points at the removed firmware page`
+            );
+        }
+    });
+
     it('has the doctor diagnostic strings in both locales', () => {
         for (const [code, tree] of [
             ['en', en],

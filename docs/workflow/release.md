@@ -101,13 +101,16 @@ uv run python tools/make_release_index.py \
 ```
 
 This writes `index.json` (one entry per board, absolute URLs, SHA-256 and size measured from the
-bytes on disk) and `release-notes.md` (the release body). The contract — options, document shape,
-failure codes — is [firmware-index.md](../dev/firmware-compile/firmware-index.md). `index.json` stays
-in `dist/release-<base>/` for now; hosting it is M9's job, and nothing in `src/micro_otter/` reads it.
+bytes on disk), `release-notes.md` (the release body) and `NOTICES.md` (the licence notice built from
+the sidecars). The contract — options, document shape, failure codes — is
+[firmware-index.md](../dev/firmware-compile/firmware-index.md). `index.json` stays in
+`dist/release-<base>/` for now; hosting it is M9's job, and nothing in `src/micro_otter/` reads it.
+The release step refuses an image that contains an add-on package
+(`release-index-addons-present`); rebuild without the add-on after checking its licence.
 
 ### 5. Manual gates before anything is uploaded
 
-Two things are **not** enforced by any tool; check them by hand, and stop if either fails. A build
+Three things are **not** enforced by any tool; check them by hand, and stop if any fails. A build
 from a development clone carries a `-dev.<n>.g<sha>` version, and the index, the notes and the tag
 all quote `release.json`'s number.
 
@@ -118,6 +121,11 @@ all quote `release.json`'s number.
 
 # 2. Every published image carries exactly the released version segment.
 grep -q -- '-<base>-' <(ls dist/release-<base>/*.bin)
+
+# 3. The release notice exists and has one row per image (two header rows).
+test -s dist/release-<base>/NOTICES.md
+test "$(grep -c '^| ' dist/release-<base>/NOTICES.md)" \
+    -eq "$(( $(ls dist/release-<base>/*.bin | wc -l) + 2 ))"
 ```
 
 `tools/make_release_index.py` already refuses a non-`release` channel
@@ -135,13 +143,16 @@ git push origin firmware-v<base>
 gh release create firmware-v<base> --verify-tag --latest=false \
     --title "Firmware <base>" \
     --notes-file dist/release-<base>/release-notes.md \
-    dist/release-<base>/*.bin dist/release-<base>/*.firmware.zip
+    dist/release-<base>/*.bin dist/release-<base>/*.firmware.zip \
+    dist/release-<base>/NOTICES.md
 ```
 
 `--verify-tag` makes `gh` fail instead of silently creating the tag at `HEAD`, which is the mistake
 that would publish assets for the wrong commit. `--latest=false` (recent `gh`) keeps the *Latest*
 badge on the app release, so a visitor looking for the installer is not sent to a firmware page. The
-sidecars travel inside each `.firmware.zip`; they are not separate assets.
+sidecars travel inside each `.firmware.zip`; they are not separate assets. `NOTICES.md` is uploaded
+once as its own release asset and linked from the body; each package also carries the same
+build-specific notice as a member.
 
 ### 7. Fill `releasedAtUtc`
 
@@ -199,20 +210,17 @@ The hosted editor is a static bundle published to the maintainer's own host. It 
 image and never touches a release asset.
 
 ```bash
-uv run mo webapp build \
-    --firmware-index dist/release-<base>/index.json \
-    --docs-url <docs url> \
-    --public-url <site url>
+uv run mo webapp build
 uv run mo webapp upload --verify
 ```
 
-Build from the released commit, with the `index.json` from Part 1 step 4, so the `/firmware/` page
-always describes the images that were just published. Read `appVersion` in `webapp-build.json` — it
-must be the version being released, not a `-dev` one — then publish with `--verify` and confirm that
-`https://<site>/html/version.json` reports that same version.
+Build from the released commit. Read `appVersion` in `webapp-build.json` — it must be the version
+being released, not a `-dev` one — then publish with `--verify`, and afterwards open
+`https://<site>/html/version.json` by hand and confirm it reports that same version.
 
-`--verify` compares the remote sizes with the manifest and the public `version.json` with the
-manifest's `appVersion`, so a stale cache or a half-finished upload fails the command. Options,
+`--verify` compares the remote sizes with the manifest inside the SFTP session; it makes no HTTP
+request and knows no public URL, so a half-finished upload fails the command but a stale cache in
+front of the site is only caught by the manual version check above. Options,
 `MICRO_OTTER_UPLOAD_*` variables, prune safety, host requirements and every error code are in
 [hosted-webapp.md](../dev/deployment/hosted-webapp.md).
 
@@ -250,9 +258,9 @@ Flashing an imported image on a real board is still a separate, deferred check: 
 
 ## What this page does not cover
 
-- **Hosting the index.** `index.json` is generated next to the assets and rendered into the hosted
-  `/firmware/` page (Part 2b); it is not attached as a release asset. No URL is defaulted anywhere, so
-  the Firmware tab's **Import from URL…** field still starts empty.
+- **Hosting the index.** `index.json` is generated next to the assets and rendered into the release
+  body (Part 1 step 4); it is not attached as a release asset and no hosted page is built from it.
+  No URL is defaulted anywhere, so the Firmware tab's **Import from URL…** field still starts empty.
 - **Code signing, notarization, and OTA.** There is no code-signing step, no notarization, and no
   delta/OTA or rollback channel in this procedure.
 - **Windows-native firmware compile.** The compile image (or WSL with a Docker daemon) stays the only

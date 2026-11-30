@@ -35,15 +35,12 @@ Code                           Raised when
 ``connect-failed``             ``sftp`` exited ``255`` (connection/auth failure)
 ``put-failed``                 ``sftp`` exited non-zero for any other reason
 ``verify-mismatch``            the host does not hold the files the manifest lists
-``version-mismatch``           the public URL serves a different ``version.json``
-``verify-failed``              the public URL could not be read at all
 ``interrupted``                Ctrl-C during the transfer (exit code ``130``)
 =============================  =====================================================
 """
 
 from __future__ import annotations
 
-import json
 import os
 import posixpath
 import re
@@ -59,7 +56,6 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib import request as urllib_request
 
 from micro_otter.tools import webapp_manifest
 from micro_otter.tools.webapp_errors import WebappError
@@ -95,7 +91,7 @@ INDEX_FILE = "index.html"
 """The entry point a visitor loads; always published last."""
 
 VERSION_FILE = "html/version.json"
-"""The version document ``--verify`` reads; always published second-to-last."""
+"""The version document a visitor's browser reads; always published second-to-last."""
 
 PRUNE_FORBIDDEN: tuple[str, ...] = (INDEX_FILE, VERSION_FILE)
 """Relative paths ``--prune`` refuses to remove: a live site needs both."""
@@ -114,9 +110,6 @@ KEEPALIVE_RETRIES = 4
 
 PROGRESS_HEARTBEAT_SECONDS = 15.0
 """Silent seconds before the progress report says the transfer is still running."""
-
-PUBLIC_FETCH_TIMEOUT_SECONDS = 15
-"""Timeout of the single HTTP GET ``--verify`` performs against the public URL."""
 
 ASKPASS_REQUIRE_SUPPORTED_PLATFORMS = ("darwin",)
 """Platforms whose ``ssh`` drives ``SSH_ASKPASS`` without ``setsid`` (macOS has no ``setsid``)."""
@@ -1311,63 +1304,6 @@ def verify_remote(plan: UploadPlan, listing: Mapping[str, int]) -> None:
     )
 
 
-def _fetch_json_url(url: str) -> Any:
-    """Fetch *url* and return its JSON body.
-
-    The one HTTP call this module makes outside ``sftp``; it uses ``urllib`` only, so no dependency
-    is added. Injected in tests so no test touches the network.
-    """
-
-    with urllib_request.urlopen(url, timeout=PUBLIC_FETCH_TIMEOUT_SECONDS) as response:
-        return json.loads(response.read().decode("utf-8"))
-
-
-def verify_public(
-    manifest: Mapping[str, Any],
-    fetch_json: Callable[[str], Any] | None = None,
-) -> str | None:
-    """Compare the public ``html/version.json`` with the manifest.
-
-    Args:
-        manifest: The ``webapp-build/v1`` document that was published.
-        fetch_json: Callable returning the decoded JSON body of a URL; defaults to
-            :func:`_fetch_json_url`.
-
-    Returns:
-        The served version, or ``None`` when the build records no ``publicUrl`` (nothing to check,
-        and no guess about where the site might be).
-
-    Raises:
-        WebappError: ``webapp-upload-version-mismatch`` when the served version is not the built
-            one, ``webapp-upload-verify-failed`` when the URL cannot be read at all.
-    """
-
-    public_url = manifest.get("publicUrl")
-    if not isinstance(public_url, str) or not public_url.strip():
-        return None
-    url = public_url.strip().rstrip("/") + "/" + VERSION_FILE
-    fetch = fetch_json or _fetch_json_url
-    try:
-        document = fetch(url)
-    except Exception as error:  # noqa: BLE001 - any transport failure is one code, never a pass
-        raise _fail(
-            "webapp-upload-verify-failed",
-            f"{url} could not be read: {error}",
-            "check --public-url and that the host serves the bundle, then re-run with --verify",
-        ) from error
-    version = document.get("version") if isinstance(document, Mapping) else None
-    expected = manifest.get("appVersion")
-    if version != expected:
-        raise _fail(
-            "webapp-upload-version-mismatch",
-            f"{url} serves {version!r} but the build is {expected!r}",
-            "the CDN or a previous deployment is still serving; "
-            "re-run with --verify after the cache expires",
-        )
-    return version if isinstance(version, str) else None
-
-
-
 def run_webapp_upload(
     *,
     source_dir: Path,
@@ -1378,7 +1314,6 @@ def run_webapp_upload(
     dry_run: bool = False,
     assume_yes: bool = False,
     confirm: Callable[[str], bool] | None = None,
-    fetch_json: Callable[[str], Any] | None = None,
     run: Callable[..., subprocess.CompletedProcess[str]] = _spawn_sftp,
     use_setsid: bool | None = None,
     debug: bool = False,
@@ -1391,7 +1326,7 @@ def run_webapp_upload(
     then does anything leave the machine. ``--prune`` first lists the directories the plan uses,
     proposes the names the manifest does not contain, and deletes them **after** a fully successful
     transfer — never ``index.html`` or ``html/version.json``. ``--verify`` compares the host against
-    the manifest and, when the build records a ``publicUrl``, the served ``version.json`` too.
+    the manifest.
 
     Each directory is listed in its own ``sftp`` call, because ``sftp`` prints a listing without
     naming the directory it came from; ``--verify`` therefore costs one connection per directory
@@ -1402,12 +1337,10 @@ def run_webapp_upload(
         target: Host, user, remote directory and authentication material.
         password: SFTP password from the environment or a hidden prompt, or ``None`` for key auth.
         prune: Remove remote files the manifest does not list, after confirmation.
-        verify: Check the host and the public version after the transfer.
+        verify: Check the host against the manifest after the transfer.
         dry_run: Build and return the plan without connecting or prompting.
         assume_yes: Skip the prune confirmation; never skips the plan.
         confirm: Confirmation callable; when ``None`` a prune proposal is kept, not applied.
-        fetch_json: Callable returning the decoded JSON of a URL, for ``--verify``; injected by
-            tests so no test touches the network.
         run: Callable that starts the client, injected by tests; defaults to :func:`_spawn_sftp`.
         use_setsid: Force the ``setsid`` decision in :func:`require_password_support`.
         debug: Whether to ask ``sftp`` for its verbose log on every call.
@@ -1523,13 +1456,7 @@ def run_webapp_upload(
         if verify:
             tracker.note("Verifying the host against the manifest …")
             verify_remote(plan, list_remote(plan, **run_kwargs))
-            served = verify_public(manifest, fetch_json)
             checks.append(f"Files: {file_count} of {file_count} match the manifest")
-            checks.append(
-                f"Public version: {served} (matches the manifest)"
-                if served is not None
-                else "Public version: skipped (no --public-url in the build)"
-            )
             verified = True
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
@@ -1555,7 +1482,6 @@ __all__ = [
     "KEEPALIVE_SECONDS",
     "PRUNE_FORBIDDEN",
     "PROGRESS_HEARTBEAT_SECONDS",
-    "PUBLIC_FETCH_TIMEOUT_SECONDS",
     "QUIET_CLIENT_NOTE",
     "SESSION_ROOTS",
     "SFTP_TIMEOUT_SECONDS",
@@ -1591,7 +1517,6 @@ __all__ = [
     "run_sftp",
     "run_webapp_upload",
     "sort_for_publication",
-    "verify_public",
     "verify_remote",
     "write_askpass",
 ]

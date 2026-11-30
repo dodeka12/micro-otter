@@ -19,11 +19,15 @@ unchanged.
 <image-stem>.bin               the published firmware image (filename IS the identity)
 <image-stem>.manifest.json     the sidecar manifest (may be absent)
 firmware-package.json          the package descriptor
+NOTICES.md                     the redistribution notice (always present)
 ```
 
-`package_firmware_image` writes exactly these members (flat, no directories). The filename encodes
-board, runtime, version, and content hash via `local_firmware.parse_firmware_filename`, so an
-imported image slots into the inventory and `resolve_firmware_image` with no extra metadata.
+`package_firmware_image` writes exactly these members (flat, no directories). The notice is
+copied verbatim from `<image-stem>.NOTICES.md` when that sibling exists, and otherwise rendered
+from the image's sidecar (or filename, when the sidecar is absent) so an older exported image
+still produces a compliant package. The filename encodes board, runtime, version, and content
+hash via `local_firmware.parse_firmware_filename`, so an imported image slots into the inventory
+and `resolve_firmware_image` with no extra metadata.
 
 ## Descriptor (`firmware-package.json`, schemaVersion 1)
 
@@ -35,12 +39,16 @@ imported image slots into the inventory and `resolve_firmware_image` with no ext
              "sizeBytes": 1723456,
              "sha256": "…" },
   "sidecar": "1.27.0-esp32-general-1.0.1-0123456789ab.manifest.json",
+  "notices": "NOTICES.md",
   "tool": { "name": "micro-otter", "version": "1.25.1" }
 }
 ```
 
 The `sha256` is of the raw image bytes, so a consumer detects a truncated or swapped image that the
 sidecar's composition hash cannot. `sidecar` is `null` for an image published without a manifest.
+`notices` is optional: a package created before it existed has no key and imports exactly as
+before, which is why `PACKAGE_SCHEMA_VERSION` stays `1` rather than making every downloaded
+package unimportable.
 
 ## Import validation
 
@@ -49,7 +57,7 @@ sidecar's composition hash cannot. `sidecar` is `null` for an image published wi
 1. an archive above `MAX_PACKAGE_BYTES` (4 MiB) — `firmware-package-too-large`;
 2. unsafe members (nested path, backslash, absolute/traversing name, symlink, duplicate, or more
    than `MAX_ENTRIES` files) — `firmware-package-invalid`;
-3. a missing/unsupported descriptor, or any member beyond the descriptor/image/sidecar —
+3. a missing/unsupported descriptor, or any member beyond the descriptor/image/sidecar/notice —
    `firmware-package-invalid`;
 4. a SHA-256 mismatch — `firmware-package-checksum-mismatch`;
 5. a filename that does not parse as a published name, or a filename/sidecar disagreement on
@@ -57,14 +65,19 @@ sidecar's composition hash cannot. `sidecar` is `null` for an image published wi
    every composition field, a `contentHash` that no longer recomputes —
    `firmware-package-identity-mismatch`.
 
+A descriptor that names a notice the archive does not hold is `firmware-package-invalid` with the
+hint to re-create the package. A descriptor without the key imports as it always did and lands no
+notice.
+
 The archive is extracted into `<publish-root>/.staging/<uuid>/` and moved into place with
 `os.replace`, so a failed import never leaves a half-installed image. An identical re-import (same
 name and SHA-256) answers `already-present` without writing; an import that would overwrite a
 *different* image requires `force`. A non-writable publish root answers `firmware-import-denied`.
 
 The result carries `status` (`installed` | `already-present`), `filename`, `imagePath`,
-`sidecarPath`, `sha256`, and `boardKnown` — `boardKnown` is `False` when the image's board slug is
-not in the server's board catalog (the import still succeeds; deploy will still need the catalog).
+`sidecarPath`, `noticesPath`, `sha256`, and `boardKnown` — `boardKnown` is `False` when the image's
+board slug is not in the server's board catalog (the import still succeeds; deploy will still need
+the catalog).
 
 ## Binary import
 
@@ -116,7 +129,9 @@ existing meaning (the two are mutually exclusive). No browser download route exi
 user who wants the file on their own machine picks a local folder (the server usually runs on that
 machine) or runs `mo firmware export`. `mo firmware import --url <url>` fetches the package from a
 URL under the archive-source policy (https, or loopback `http`); a bare path argument still imports a
-local `.firmware.zip`.
+local `.firmware.zip`. `mo firmware package` and `mo firmware export` print the notice location and
+accept `--json-output`, which emits `{packagePath, imagePath, noticesPath}`; `noticesPath` is the
+image's `NOTICES.md` sibling when one exists and the archive member name otherwise.
 
 ## Boundary
 

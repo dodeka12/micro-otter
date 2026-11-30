@@ -8,6 +8,10 @@ them.
 The document is serialised with ``indent=2, sort_keys=True`` and a trailing newline, and its
 ``builtAt`` honours ``SOURCE_DATE_EPOCH`` (the same rule ``tools/make_release_index.py`` uses), so
 two builds of the same bytes can be byte-identical.
+
+The schema token moved to ``webapp-build/v2`` because a v1 bundle describes a ``/firmware/`` page
+that no longer exists and lists no ``privacy.html``: the bump makes ``mo webapp upload`` refuse a
+manifest an older build wrote instead of publishing an incomplete tree.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ from micro_otter.tools.webapp_errors import WebappError
 MANIFEST_NAME = "webapp-build.json"
 """File name of the manifest inside the build output directory."""
 
-MANIFEST_SCHEMA = "webapp-build/v1"
+MANIFEST_SCHEMA = "webapp-build/v2"
 """Schema token of the document shape this module writes and validates."""
 
 _HEX_DIGITS = set("0123456789abcdef")
@@ -71,8 +75,6 @@ def payload(
     app_version: str,
     *,
     hosted: bool,
-    public_url: str | None,
-    firmware_page: dict[str, Any] | None,
     files: list[dict[str, Any]],
     built_at: datetime | None = None,
 ) -> dict[str, Any]:
@@ -81,8 +83,6 @@ def payload(
     Args:
         app_version: Version from ``html/version.json``; the value the host serves.
         hosted: Whether the bundle carries the hosted build mode.
-        public_url: Root URL the bundle will be served from, or ``None`` when not stated.
-        firmware_page: ``{"path", "entryCount", "indexSha256"}`` when a page was rendered.
         files: Entries from :func:`collect_files`.
         built_at: Stamp to record; defaults to :func:`resolve_built_at`.
 
@@ -95,8 +95,6 @@ def payload(
         "appVersion": app_version,
         "hosted": bool(hosted),
         "builtAt": _format_built_at(built_at or resolve_built_at()),
-        "publicUrl": public_url,
-        "firmwarePage": firmware_page,
         "files": files,
     }
 
@@ -219,8 +217,10 @@ def validate_manifest(payload: Any, *, code: str = "webapp-upload-manifest-inval
     """Validate a manifest document, raising ``WebappError(code, …)`` on the first problem.
 
     The schema token, ``appVersion``, a non-empty ``files`` list, unique relative POSIX paths,
-    lowercase 64-hex hashes and non-negative sizes are enforced; ``publicUrl`` and
-    ``firmwarePage`` may be ``None`` and are only type-checked when present.
+    lowercase 64-hex hashes and non-negative sizes are enforced.
+
+    There is deliberately no key whitelist: the schema token is the version gate, and rejecting an
+    unknown key would refuse a forward-compatible addition for no gain. Do not add one.
 
     Args:
         payload: The document to check, typically from :func:`read_manifest`.
@@ -228,6 +228,8 @@ def validate_manifest(payload: Any, *, code: str = "webapp-upload-manifest-inval
             ``mo webapp upload`` keeps the default.
     """
 
+    # No key whitelist here on purpose: the schema token gates the shape, and an unknown-key check
+    # would reject a forward-compatible field for no gain. See the docstring.
     if not isinstance(payload, dict):
         raise _manifest_error(code, "the manifest must be a JSON object")
 
@@ -243,22 +245,6 @@ def validate_manifest(payload: Any, *, code: str = "webapp-upload-manifest-inval
 
     if not isinstance(payload.get("hosted"), bool):
         raise _manifest_error(code, "hosted must be true or false")
-
-    public_url = payload.get("publicUrl")
-    if public_url is not None and not isinstance(public_url, str):
-        raise _manifest_error(code, "publicUrl must be a string or null")
-
-    firmware_page = payload.get("firmwarePage")
-    if firmware_page is not None and not (
-        isinstance(firmware_page, dict)
-        and isinstance(firmware_page.get("path"), str)
-        and isinstance(firmware_page.get("entryCount"), int)
-        and not isinstance(firmware_page.get("entryCount"), bool)
-        and isinstance(firmware_page.get("indexSha256"), str)
-    ):
-        raise _manifest_error(
-            code, "firmwarePage must be null or carry path, entryCount and indexSha256"
-        )
 
     files = payload.get("files")
     if not isinstance(files, list) or not files:

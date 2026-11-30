@@ -19,11 +19,14 @@ from pathlib import Path
 
 REQUIRED_FILES: tuple[str, ...] = (
     "micro_otter/dist/webapp/index.html",
+    "micro_otter/dist/webapp/privacy.html",
     "micro_otter/dist/webapp/html/version.json",
     "micro_otter/dist/webapp/device/firmware/boards.json",
     "micro_otter/dist/webapp/device/node_pkgs/index.json",
     "micro_otter/nodes/device/node_pkgs/led/manifest.json",
     "micro_otter/nodes/device/node_pkgs/led/otter_led/__init__.py",
+    "micro_otter/tools/firmware_compile/notices/README.md",
+    "micro_otter/tools/firmware_compile/notices/licenses/GPL-3.0-only.txt",
     "micro_otter/toolchain/assets/versions.env",
     "micro_otter/toolchain/assets/bootstrap.sh",
     "micro_otter/toolchain/assets/doctor.sh",

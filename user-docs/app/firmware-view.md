@@ -98,7 +98,8 @@ The project publishes a flashable image for each board on its release page, in r
 `firmware-v<base>`. Download the `.firmware.zip` for your board and drop it on **Import**, or paste
 its URL into **Import from URL…** and pick the board. Prefer the `.firmware.zip`: it keeps the
 firmware version and the embedded package list, while a bare `.bin` imports as an unknown `imported`
-image whose details are unavailable. Deploy afterwards from the same pane (`Port` → **Deploy**).
+image whose details are unavailable. Each download ships with a `NOTICES.md` naming the licences of
+everything inside the image. Deploy afterwards from the same pane (`Port` → **Deploy**).
 
 The app and its installers ship no firmware image, which is why this step exists. The command-line
 equivalent is `mo fw import --url <url>`.

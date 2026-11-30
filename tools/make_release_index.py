@@ -45,6 +45,7 @@ from micro_otter.tools.firmware_compile.firmware_inventory import (
     FirmwareInventoryEntry,
     list_firmware_inventory,
 )
+from micro_otter.tools.firmware_compile.firmware_notices import render_release_notices
 from micro_otter.tools.firmware_compile.firmware_package import PACKAGE_SUFFIX
 from micro_otter.tools.firmware_compile.version_identity import firmware_version_sort_key
 from micro_otter.tools.firmware_compile.version_registry import (
@@ -61,6 +62,9 @@ INDEX_FILENAME = "index.json"
 
 NOTES_FILENAME = "release-notes.md"
 """Default name of the generated release body inside the release directory."""
+
+NOTICES_FILENAME = "NOTICES.md"
+"""Default name of the generated release-level licence notice."""
 
 _DOCUMENT_KEYS = frozenset({"schemaVersion", "generatedAt", "generatedBy", "release", "firmware"})
 """Exactly the root keys an ``index.json`` document may carry."""
@@ -107,6 +111,9 @@ CODE_ORPHAN = "release-index-orphan"
 
 CODE_BOARD_UNKNOWN = "release-index-board-unknown"
 """Code for an image whose board slug is not in the board catalog."""
+
+CODE_ADDONS_PRESENT = "release-index-addons-present"
+"""Code for an image that contains somebody else's add-on package."""
 
 CODE_DRIFT = "release-index-drift"
 """Code for a ``--check`` run whose files differ from a fresh regeneration."""
@@ -407,6 +414,31 @@ def _require_release_version(entry: FirmwareInventoryEntry, release: ReleaseMani
         )
 
 
+def _require_no_addons(entries: Sequence[FirmwareInventoryEntry]) -> None:
+    """Refuse a release that contains somebody else's add-on package.
+
+    A local build may contain any add-on; it is *publishing* it that carries the
+    licence obligation. The automated half is this refusal, so the release never
+    ships a licence the maintainer has not checked by hand.
+    """
+
+    for entry in entries:
+        if not entry.addon_packages:
+            continue
+        raise ReleaseIndexError(
+            f"{entry.filename} contains add-on packages: {sorted(entry.addon_packages)!r}",
+            code=CODE_ADDONS_PRESENT,
+            hint=(
+                "do not publish an image that contains somebody else's add-on package until "
+                "its licence has been checked; rebuild without the add-on for a release"
+            ),
+            details={
+                "file": entry.filename,
+                "addons": dict(sorted(entry.addon_packages.items())),
+            },
+        )
+
+
 def _load_release_manifest(path: Path) -> ReleaseManifest:
     """Return the validated ``release.json`` at *path*.
 
@@ -502,6 +534,7 @@ def build_release_index(
             ),
             details={"releaseDir": str(release_dir)},
         )
+    _require_no_addons(entries)
 
     firmware: list[dict[str, Any]] = []
     for entry in entries:
@@ -565,16 +598,19 @@ def serialize_index(document: dict[str, Any]) -> str:
     return json.dumps(document, indent=2, sort_keys=True) + "\n"
 
 
-def render_release_notes(document: dict[str, Any]) -> str:
+def render_release_notes(document: dict[str, Any], *, base_url: str | None = None) -> str:
     """Return the Markdown release body for *document*.
 
     One table row per board (display name, slug, MicroPython version, chip and flash
-    offset, image size, the full SHA-256 and both asset links), followed by the install
-    steps. The body is derived from the same in-memory document as ``index.json``, so a
-    hand-edited table cannot disagree with the checksum list.
+    offset, image size, the full SHA-256 and both asset links), followed by the licence
+    notice link and the install steps. The body is derived from the same in-memory
+    document as ``index.json``, so a hand-edited table cannot disagree with the
+    checksum list. *base_url* is the same asset prefix the document was built from;
+    when omitted it is recovered from the first image URL.
 
     Args:
         document: A document returned by :func:`build_release_index`.
+        base_url: Absolute ``https://`` prefix the license asset URL is built from.
 
     Returns:
         The Markdown body, with ``\\n`` line endings and no timestamp of its own.
@@ -598,6 +634,25 @@ def render_release_notes(document: dict[str, Any]) -> str:
             f"`{entry['sha256']}` | "
             f"[.firmware.zip]({package['url']}) ({_human_size(package['size'])}) | "
             f"[.bin]({entry['url']}) |"
+        )
+
+    if base_url is not None:
+        notices_base = _normalize_base_url(base_url)
+    elif document["firmware"]:
+        notices_base = str(document["firmware"][0]["url"]).rsplit("/", 1)[0]
+    else:
+        notices_base = ""
+    if notices_base:
+        lines.extend(
+            [
+                "",
+                "## Licence notices",
+                "",
+                "Every image ships a `NOTICES.md` that names the licences of everything inside",
+                "the image and quotes the texts. The release-level copy is",
+                f"[NOTICES.md]({_asset_url(notices_base, NOTICES_FILENAME)}); each package also",
+                "carries the build-specific notice as its own `NOTICES.md` member.",
+            ]
         )
 
     lines.extend(
@@ -655,6 +710,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help=f"written release body (default: <release-dir>/{NOTES_FILENAME})",
     )
     parser.add_argument(
+        "--notices-out",
+        type=Path,
+        default=None,
+        help=f"written release notice (default: <release-dir>/{NOTICES_FILENAME})",
+    )
+    parser.add_argument(
         "--release-json",
         type=Path,
         default=RELEASE_MANIFEST_DEFAULT_PATH,
@@ -668,7 +729,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="regenerate in memory and compare both files; exit 1 on drift, never write",
+        help="regenerate in memory and compare all three files; exit 1 on drift, never write",
     )
     return parser
 
@@ -697,7 +758,7 @@ def _check(targets: Sequence[tuple[Path, str]]) -> int:
         if not path.is_file() or path.read_text(encoding="utf-8") != expected
     ]
     if not drifted:
-        print("make_release_index: index and release notes match the release directory")
+        print("make_release_index: index, release notes and notices match the release directory")
         return 0
     for path in drifted:
         print(
@@ -721,6 +782,7 @@ def main(argv: list[str]) -> int:
     args = _build_parser().parse_args(argv)
     out = args.out or args.release_dir / INDEX_FILENAME
     notes_out = args.notes_out or args.release_dir / NOTES_FILENAME
+    notices_out = args.notices_out or args.release_dir / NOTICES_FILENAME
 
     try:
         document = build_release_index(
@@ -733,17 +795,26 @@ def main(argv: list[str]) -> int:
         return _report(error)
 
     index_text = serialize_index(document)
-    notes_text = render_release_notes(document)
+    notes_text = render_release_notes(document, base_url=args.base_url)
+    notices_text = render_release_notices(document, release_dir=args.release_dir)
 
     if args.check:
-        return _check(((out, index_text), (notes_out, notes_text)))
+        return _check(
+            (
+                (out, index_text),
+                (notes_out, notes_text),
+                (notices_out, notices_text),
+            )
+        )
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(index_text, encoding="utf-8")
     notes_out.parent.mkdir(parents=True, exist_ok=True)
     notes_out.write_text(notes_text, encoding="utf-8")
+    notices_out.parent.mkdir(parents=True, exist_ok=True)
+    notices_out.write_text(notices_text, encoding="utf-8")
     print(
-        f"make_release_index: wrote {out} and {notes_out} "
+        f"make_release_index: wrote {out}, {notes_out} and {notices_out} "
         f"({len(document['firmware'])} board(s), release {document['release']['version']})"
     )
     return 0

@@ -1,4 +1,5 @@
 import { IconProvider } from '../views/icon-provider.js';
+import { privacyNoticeUrl } from '../core/privacy-notice-url.js';
 
 interface ConsentCopy {
     aboutSentence: string;
@@ -279,7 +280,7 @@ export class FirstRunConsentGate {
 
             const privacyNoticeLink = document.createElement('a');
             privacyNoticeLink.className = 'first-run-consent__privacy-link';
-            privacyNoticeLink.href = '/privacy.html';
+            privacyNoticeLink.href = privacyNoticeUrl(preferredLocale);
             privacyNoticeLink.target = '_blank';
             privacyNoticeLink.rel = 'noopener noreferrer';
             body.appendChild(privacyNoticeLink);
@@ -302,6 +303,7 @@ export class FirstRunConsentGate {
                 paragraphElements[4].textContent = copy.dataLossWarning;
                 paragraphElements[5].textContent = copy.legalScope;
 
+                privacyNoticeLink.href = privacyNoticeUrl(activeLocaleCode);
                 privacyNoticeLink.textContent = copy.privacyNoticeLabel;
                 acceptButton.textContent = copy.acceptLabel;
                 body.scrollTop = 0;

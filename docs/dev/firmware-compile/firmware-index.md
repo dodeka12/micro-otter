@@ -1,15 +1,16 @@
 # Release Asset Index
 
-`tools/make_release_index.py` turns a directory of exported firmware artifacts into the two
+`tools/make_release_index.py` turns a directory of exported firmware artifacts into the three
 descriptions a GitHub Release needs: `index.json` (one machine-readable entry per board, with
-absolute asset URLs, SHA-256 and size measured from the bytes on disk) and `release-notes.md` (the
-release body, built from the same in-memory document).
+absolute asset URLs, SHA-256 and size measured from the bytes on disk), `release-notes.md` (the
+release body, built from the same in-memory document) and `NOTICES.md` (the release-level licence
+notice, built from those entries plus their sidecars).
 
-Both files are **build output of the maintainer's machine**. Nothing under `src/micro_otter/` reads
-them, no CI job runs the script, and no server route serves them: importing an image keeps using the
-paths that already exist — the Firmware tab's **Import** / **Import from URL…** dialogs and
-`mo fw import --url`. The script exists so the release body, the checksum list and (later) a hosted
-page all come from one description of the same bytes, instead of three hand-maintained copies.
+All three files are **build output of the maintainer's machine**. Nothing under `src/micro_otter/`
+reads them, no CI job runs the script, and no server route serves them: importing an image keeps
+using the paths that already exist — the Firmware tab's **Import** / **Import from URL…** dialogs and
+`mo fw import --url`. The script exists so the release body, the checksum list and the licence notice
+all come from one description of the same bytes, instead of three hand-maintained copies.
 
 ## Command
 
@@ -25,9 +26,10 @@ uv run python tools/make_release_index.py \
 | `--base-url` | *(required)* | Absolute `https://` prefix every asset URL is built from; no host is defaulted |
 | `--out` | `<release-dir>/index.json` | Written document |
 | `--notes-out` | `<release-dir>/release-notes.md` | Written release body |
+| `--notices-out` | `<release-dir>/NOTICES.md` | Written release-level licence notice |
 | `--release-json` | the in-tree `release.json` | Source of `release.version` / `tag` / `kind` |
 | `--channel` | `release` | Required channel of every entry |
-| `--check` | off | Regenerate in memory and compare both files; exit `1` on drift, never write |
+| `--check` | off | Regenerate in memory and compare all three files; exit `1` on drift, never write |
 
 The directory must hold, per board, a published `<stem>.bin`, its `<stem>.manifest.json` sidecar and
 the exported `<stem>.firmware.zip`. The runbook
@@ -122,6 +124,16 @@ An unpaired artifact — a `.bin` without its `.firmware.zip`, or a package with
 the run (`release-index-orphan`) instead of being skipped: a release that silently ships one of the
 two is worse than no index.
 
+## Licence notice
+
+`NOTICES.md` is built from `index.json`'s entries plus the `<stem>.manifest.json` sidecars beside
+them. It lists every image with its MicroPython version and the platform name/version recorded in
+that image's sidecar provenance, the union of recorded components, and each licence text once from
+the canonical copies shipped in the wheel. It deliberately reads no toolchain path, so it asserts no
+platform version that only a package can prove and stays reproducible on a machine with no ESP-IDF.
+The per-image notice beside the image and inside its `.firmware.zip` remains the authoritative,
+build-specific record.
+
 ## Determinism and `--check`
 
 `generatedAt` comes from `SOURCE_DATE_EPOCH` when it is set and parses as an integer, else from the
@@ -129,9 +141,9 @@ current UTC time. The document is serialized with `indent=2, sort_keys=True` and
 entries are ordered by `(board, version sort key, sha256)`, and the release body carries no timestamp
 of its own beyond `generatedAt`. Two runs over the same bytes therefore produce byte-identical files.
 
-`--check` regenerates both in memory, compares them with what is on disk (a missing file counts as
-drift) and exits `1` without writing anything. Run it after any hand edit of `index.json` or
-`release-notes.md`; the two files are generated, not edited.
+`--check` regenerates all three files in memory, compares them with what is on disk (a missing file
+counts as drift) and exits `1` without writing anything. Run it after any hand edit of `index.json`,
+`release-notes.md` or `NOTICES.md`; the three files are generated, not edited.
 
 ## Failure codes
 
@@ -147,6 +159,7 @@ Every failure prints `<code>: <message>`, a `hint`, and a JSON `details` object 
 | `release-index-version-mismatch` | An image's version is not `release.json` → `releaseVersion` |
 | `release-index-orphan` | A `.bin` without its `.firmware.zip`, or a package without its image |
 | `release-index-board-unknown` | The image's board slug is not in `boards.json`, or the catalog cannot be read |
+| `release-index-addons-present` | An image contains somebody else's add-on package; check that licence by hand and rebuild without it before publishing |
 | `release-index-drift` | `--check` found a file that differs from a fresh generation, or is missing |
 
 ## Related

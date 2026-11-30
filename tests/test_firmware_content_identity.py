@@ -317,3 +317,28 @@ def test_manifest_rejects_a_hash_that_ignored_the_variants():
 
     with pytest.raises(ValueError, match="content_hash"):
         build_firmware_manifest(**call)
+
+def test_manifest_records_provenance_only_when_given() -> None:
+    """A build that reported nothing leaves the key out entirely."""
+
+    without = build_firmware_manifest(**_manifest_call())
+    with_provenance = build_firmware_manifest(
+        **_manifest_call(), provenance={"backendId": "esp-idf", "components": []}
+    )
+
+    assert "provenance" not in without
+    assert with_provenance["provenance"] == {"backendId": "esp-idf", "components": []}
+
+
+def test_provenance_does_not_change_the_content_hash() -> None:
+    """Image identity covers composition, never a toolchain's licence metadata."""
+
+    call = _manifest_call()
+    without = build_firmware_manifest(**call)
+    with_provenance = build_firmware_manifest(
+        **call, provenance={"backendId": "esp-idf", "platformVersion": "5.5.2"}
+    )
+
+    assert with_provenance["contentHash"] == without["contentHash"]
+    assert with_provenance["contentHash"] == call["content_hash"]
+

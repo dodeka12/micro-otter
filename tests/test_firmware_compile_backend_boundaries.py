@@ -266,3 +266,36 @@ def test_run_build_orchestration_stage_callback_defaults_to_none():
     default = arguments.kw_defaults[keyword_names.index("stage_callback")]
     assert isinstance(default, ast.Constant)
     assert default.value is None
+
+
+NOTICES_MODULE = FIRMWARE_COMPILE_ROOT / "firmware_notices.py"
+
+
+def test_notice_writer_imports_the_seam_only_for_typing() -> None:
+    """Provenance is data at runtime; a backend type cannot drag an adapter in."""
+
+    tree = _parse(NOTICES_MODULE)
+    runtime = _runtime_imports(tree)
+    assert not [
+        module
+        for module in runtime
+        if module == f"{PACKAGE_PREFIX}.backends"
+        or module.startswith(f"{PACKAGE_PREFIX}.backends.")
+    ]
+
+    checked = [
+        _resolved_imports([node])
+        for node in tree.body
+        if _is_type_checking_block(node)
+    ]
+    checked_imports = [module for group in checked for module in group]
+    assert any(module == f"{PACKAGE_PREFIX}.backends.base" for module in checked_imports)
+
+    every_import = _resolved_imports([tree])
+    seam_imports = [
+        module
+        for module in every_import
+        if module == f"{PACKAGE_PREFIX}.backends"
+        or module.startswith(f"{PACKAGE_PREFIX}.backends.")
+    ]
+    assert seam_imports == checked_imports

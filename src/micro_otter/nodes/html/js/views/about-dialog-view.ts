@@ -2,6 +2,8 @@ import { ViewBase } from './view-base.js';
 import { IconProvider } from './icon-provider.js';
 import { AppPayload } from '../core/app-event.js';
 import { OPEN_SOURCE_PACKAGES } from '../core/app-meta.js';
+import { PROJECT_LINKS } from '../core/project-links.js';
+import { privacyNoticeUrl } from '../core/privacy-notice-url.js';
 
 type ViewBaseOptions = ConstructorParameters<typeof ViewBase>[0];
 type LoggerLike = ViewBaseOptions extends { logger?: infer T } ? T : unknown;
@@ -71,7 +73,6 @@ export class AboutDialogView extends ViewBase {
     }
 
     override render(container: HTMLElement): void {
-        const repoBaseUrl = 'https://github.com/micro-otter';
         const wrapper = document.createElement('div');
         wrapper.className = 'about-dialog';
         wrapper.style.width = 'min(680px, calc(100vw - 48px))';
@@ -301,19 +302,19 @@ export class AboutDialogView extends ViewBase {
         const links: AboutDialogLink[] = [
             {
                 key: 'dialog.about.links.docs',
-                url: `${repoBaseUrl}#readme`,
+                url: PROJECT_LINKS.docs,
             },
             {
                 key: 'dialog.about.links.github',
-                url: repoBaseUrl,
+                url: PROJECT_LINKS.repository,
             },
             {
                 key: 'dialog.about.links.issues',
-                url: `${repoBaseUrl}/issues`,
+                url: PROJECT_LINKS.issues,
             },
             {
                 key: 'dialog.about.links.privacyNotice',
-                url: '/privacy.html',
+                url: privacyNoticeUrl(this._i18nService?.currentLocale),
             },
         ];
 

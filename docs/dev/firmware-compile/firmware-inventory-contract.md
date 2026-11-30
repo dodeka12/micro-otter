@@ -195,10 +195,15 @@ read, so an unknown inventory never claims "no firmware exists".
 ## Packages
 
 A published image can be moved between publish roots as a `.firmware.zip` package (image + sidecar +
-descriptor). See [firmware-packages.md](firmware-packages.md). Importing lands a verified image in
-the publish root — exactly the files `list` already reads — so an imported image appears in the next
-`firmware.list` with no extra metadata. `boardKnown` in the import result is `False` when the
+notice + descriptor). See [firmware-packages.md](firmware-packages.md). Importing lands a verified
+image in the publish root — exactly the files `list` already reads — so an imported image appears in
+the next `firmware.list` with no extra metadata. `boardKnown` in the import result is `False` when the
 image's board slug is not in the board catalog; the import still succeeds.
+
+The `<stem>.NOTICES.md` beside an image is **not** an inventory artifact: `list_firmware_inventory()`
+selects on the `.bin` suffix, so the notice (and the sidecar it accompanies) never becomes an entry.
+That filter is what keeps a notice out of the image list, the latest-image rule, and the export
+dialog; changing it would silently make every notice look like a firmware.
 
 ## Error codes
 

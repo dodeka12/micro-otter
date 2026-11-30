@@ -81,6 +81,8 @@ from micro_otter.tools.firmware_compile.firmware_inventory import (
 )
 from micro_otter.tools.firmware_compile.firmware_package import (
     MAX_PACKAGE_BYTES,
+    NOTICES_MEMBER,
+    NOTICES_SUFFIX,
     FirmwarePackageError,
     export_firmware_package,
     export_firmware_package_to_directory,
@@ -1299,11 +1301,21 @@ def _fail_firmware_package(error: FirmwarePackageError) -> None:
     raise typer.Exit(code=error.exit_code)
 
 
+def _package_notices_path(image: Path) -> str:
+    """Return the package's notice location: its sibling, or the archive member."""
+
+    sibling = image.with_suffix(NOTICES_SUFFIX)
+    return str(sibling) if sibling.is_file() else NOTICES_MEMBER
+
+
 @firmware_app.command("package")
 def firmware_package_command(
     image: Path = typer.Argument(..., help="Published .bin image to package"),
     output: Path | None = typer.Option(
         None, "--output", "-o", help="Output .firmware.zip path (default: next to the image)"
+    ),
+    json_output: bool = typer.Option(
+        False, "--json-output", help="Emit the package and notice paths as compact JSON"
     ),
 ) -> None:
     """Package a published firmware image into a self-contained .firmware.zip."""
@@ -1312,7 +1324,20 @@ def firmware_package_command(
         path = package_firmware_image(image, destination=output)
     except FirmwarePackageError as error:
         _fail_firmware_package(error)
+    notices_path = _package_notices_path(image.resolve())
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {
+                    "packagePath": str(path),
+                    "imagePath": str(image.resolve()),
+                    "noticesPath": notices_path,
+                }
+            )
+        )
+        return
     typer.echo(f"Wrote {path}")
+    typer.echo(f"Notices: {notices_path}")
 
 
 @firmware_app.command("export")
@@ -1330,6 +1355,9 @@ def firmware_export_command(
     ),
     firmware_dir: Path | None = typer.Option(
         None, "--firmware-dir", help="Override the firmware publish root"
+    ),
+    json_output: bool = typer.Option(
+        False, "--json-output", help="Emit the package and notice paths as compact JSON"
     ),
 ) -> None:
     """Export a published image (matched by version/board) as a .firmware.zip."""
@@ -1359,7 +1387,20 @@ def firmware_export_command(
             path = export_firmware_package(matches[0].path, destination=output)
     except FirmwarePackageError as error:
         _fail_firmware_package(error)
+    notices_path = _package_notices_path(matches[0].path.resolve())
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {
+                    "packagePath": str(path),
+                    "imagePath": str(matches[0].path.resolve()),
+                    "noticesPath": notices_path,
+                }
+            )
+        )
+        return
     typer.echo(f"Wrote {path}")
+    typer.echo(f"Notices: {notices_path}")
 
 
 @firmware_app.command("import")
@@ -1398,6 +1439,8 @@ def firmware_import_command(
         typer.echo(f"already-present {result['imagePath']}")
     else:
         typer.echo(f"installed {result['imagePath']}")
+    if result.get("noticesPath"):
+        typer.echo(f"Notices: {result['noticesPath']}")
 
 
 @firmware_app.command("list")

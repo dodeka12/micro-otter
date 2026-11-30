@@ -110,7 +110,7 @@ function wheelPayloadDir() {
  * Refuse a hosted build that would overwrite the wheel payload.
  *
  * `_dist/webapp` is packed into the wheel and checked by `tools/inspect_wheel.py`; a hosted bundle
- * there would ship `webapp-build.json` and the `/firmware` page inside every install. Called with
+ * there would ship `webapp-build.json` inside every install. Called with
  * the final, Vite-resolved `build.outDir`, so `--outDir` cannot slip past the config value either.
  *
  * @param {string} outDir - Absolute output directory Vite is about to write.
@@ -365,14 +365,12 @@ export default defineConfig({
         ),
         'globalThis.__MICRO_OTTER_APP_VERSION__': JSON.stringify(appVersion),
         // Hosted build mode (see `src/micro_otter/nodes/html/js/core/build-mode.ts`).
-        // `npm run build` leaves both values `false` / `''`: the local bundle keeps probing the
-        // Micro-Otter server. The hosted values arrive from `mo webapp build`, which sets
-        // `MICRO_OTTER_HOSTED=1` and optionally `MICRO_OTTER_WEBAPP_DOCS_URL` — never from a
-        // hand-typed env, and never from `import.meta.env`.
+        // `npm run build` leaves the value `false`: the local bundle keeps probing the
+        // Micro-Otter server. The hosted value arrives from `mo webapp build`, which sets
+        // `MICRO_OTTER_HOSTED=1` — never from a hand-typed env, and never from `import.meta.env`.
+        // The project's URLs are compile-time literals in `js/core/project-links.ts`, not build
+        // inputs.
         'globalThis.__MICRO_OTTER_HOSTED__': JSON.stringify(hosted),
-        'globalThis.__MICRO_OTTER_DOCS_URL__': JSON.stringify(
-            process.env.MICRO_OTTER_WEBAPP_DOCS_URL ?? ''
-        ),
     },
     
     build: {
@@ -414,12 +412,20 @@ export default defineConfig({
         // and breaks the `device/capabilities/*.json` imports in capability-registry.ts.
         // In dev, Vite serves everything from its own root, so that dev middleware is
         // redundant and harmful there.
+        //   - `privacy.html` — copied verbatim, see its own comment below.
         //   - `device/` — fetched at runtime (manifests, targets, node packages, …).
         //   - `html/{icons,locales,styles,vendor}` — fetched at runtime (icons, i18n, themes,
         //     vendored marked/prism). `html/version.json` is not copied: nothing provides it on
         //     disk any more, `webappVersionFilePlugin` writes it after the bundle is built.
         ...viteStaticCopy({
             targets: [
+                {
+                    // `privacy.html` ships verbatim: it carries its own inline <style>, which the HTML
+                    // pipeline would strip, and it must not receive the hosted CSP <meta> — `style-src
+                    // 'self'` would then block that style. Not an HTML input on purpose.
+                    src: 'privacy.html',
+                    dest: '.',
+                },
                 {
                     src: 'device',
                     dest: '.',

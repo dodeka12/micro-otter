@@ -1,12 +1,12 @@
 """Tests for ``micro-otter webapp build``.
 
-The command is a thin surface, so the tests pin its option list, its URL validation and its
-rendering; the build itself is replaced by a stub, and ``tests/test_webapp_build.py`` covers the
-real orchestration.
+The command is a thin surface, so the tests pin its option list and its rendering; the build itself
+is replaced by a stub, and ``tests/test_webapp_build.py`` covers the real orchestration.
 """
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 
@@ -29,9 +29,7 @@ def _invoke(*args: str) -> tuple[int, str, str]:
     return result.exit_code, strip_ansi(result.stdout), strip_ansi(result.stderr)
 
 
-def _result(
-    tmp_path: Path, *, npm_output: str = "", firmware_page: bool = False
-) -> WebappBuildResult:
+def _result(tmp_path: Path, *, npm_output: str = "") -> WebappBuildResult:
     """Return a build result that looks like a real one without running npm."""
 
     out_dir = tmp_path / "out"
@@ -40,7 +38,6 @@ def _result(
         manifest_path=out_dir / "webapp-build.json",
         app_version="1.43.0",
         file_count=7,
-        firmware_page=out_dir / "firmware" / "index.html" if firmware_page else None,
         npm_output=npm_output,
     )
 
@@ -66,9 +63,6 @@ def test_build_help_lists_every_option() -> None:
     assert exit_code == 0
     for option in (
         "--out",
-        "--firmware-index",
-        "--docs-url",
-        "--public-url",
         "--no-build",
         "--json-output",
         "--config",
@@ -77,50 +71,21 @@ def test_build_help_lists_every_option() -> None:
     assert "_dist/webapp-hosted" in stdout
 
 
-def test_invalid_docs_url_exits_one_with_its_code() -> None:
-    exit_code, _stdout, stderr = _invoke("build", "--out", "/tmp/out", "--docs-url", "not-a-url")
-
-    assert exit_code == 1
-    assert "webapp-build-docs-url-invalid" in stderr
-    assert "hint:" in stderr
-
-
-def test_relative_public_url_is_refused() -> None:
-    exit_code, _stdout, stderr = _invoke(
-        "build", "--out", "/tmp/out", "--public-url", "/otter"
-    )
-
-    assert exit_code == 1
-    assert "webapp-build-public-url-invalid" in stderr
-
-
-def test_public_url_with_a_path_is_refused_and_lists_the_root_fetches() -> None:
-    exit_code, _stdout, stderr = _invoke(
-        "build", "--out", "/tmp/out", "--public-url", "https://example.invalid/sub"
-    )
-
-    assert exit_code == 1
-    assert "webapp-build-public-url-invalid" in stderr
-    assert "/html/version.json" in stderr
-    assert "/device/*" in stderr
-    assert "root of a vhost" in stderr
-
-
 @pytest.mark.parametrize(
-    "public_url", ["https://example.invalid", "https://example.invalid/"]
+    "option", ["--docs-url", "--public-url", "--firmware-index"]
 )
-def test_root_public_urls_are_accepted(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, public_url: str
-) -> None:
-    stub = StubBuild(_result(tmp_path))
-    monkeypatch.setattr(webapp_cli, "run_webapp_build", stub)
+def test_removed_options_are_unknown(option: str) -> None:
+    exit_code, stdout, stderr = _invoke("build", "--out", "/tmp/out", option, "x")
 
-    exit_code, _stdout, stderr = _invoke(
-        "build", "--out", str(tmp_path / "out"), "--public-url", public_url
-    )
+    assert exit_code == 2
+    assert "No such option" in stdout + stderr
+    assert option in stdout + stderr
 
-    assert exit_code == 0, stderr
-    assert stub.calls[0]["public_url"] == public_url
+
+def test_the_build_command_has_no_destination_options() -> None:
+    parameters = inspect.signature(webapp_cli.build_command).parameters
+
+    assert set(parameters) == {"out", "no_build", "json_output", "config_path"}
 
 
 def test_happy_path_prints_the_summary_table(
@@ -133,8 +98,9 @@ def test_happy_path_prints_the_summary_table(
 
     assert exit_code == 0, stderr
     assert "vite building... done" in stdout
-    for row in ("Out dir", "App version", "Files", "Firmware page", "Manifest"):
+    for row in ("Out dir", "App version", "Files", "Manifest"):
         assert row in stdout
+    assert "Firmware page" not in stdout
     assert "1.43.0" in stdout
     assert stub.calls[0]["skip_build"] is False
 
@@ -151,29 +117,10 @@ def test_no_build_flag_reaches_the_orchestration(
     assert stub.calls[0]["skip_build"] is True
 
 
-def test_firmware_index_reaches_the_orchestration(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    stub = StubBuild(_result(tmp_path, firmware_page=True))
-    monkeypatch.setattr(webapp_cli, "run_webapp_build", stub)
-
-    exit_code, stdout, _stderr = _invoke(
-        "build",
-        "--out",
-        str(tmp_path / "out"),
-        "--firmware-index",
-        str(tmp_path / "index.json"),
-    )
-
-    assert exit_code == 0
-    assert stub.calls[0]["firmware_index"] == tmp_path / "index.json"
-    assert "firmware" in stdout
-
-
 def test_json_output_uses_camel_case_keys(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    stub = StubBuild(_result(tmp_path, firmware_page=True))
+    stub = StubBuild(_result(tmp_path))
     monkeypatch.setattr(webapp_cli, "run_webapp_build", stub)
 
     exit_code, stdout, stderr = _invoke(
@@ -186,7 +133,6 @@ def test_json_output_uses_camel_case_keys(
         "outDir",
         "appVersion",
         "fileCount",
-        "firmwarePage",
         "manifestPath",
     }
     assert payload["appVersion"] == "1.43.0"

@@ -10,6 +10,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from .firmware_notices import write_image_notice
+
 
 class ArtifactVerificationError(ValueError):
     """Artifact verification failed after build completion."""
@@ -185,6 +187,7 @@ def publish_firmware_artifact(
     publish_root: Path,
     filename: str,
     manifest: Mapping[str, object] | None = None,
+    notices: str | None = None,
 ) -> PublishedArtifactRecord:
     """Publish verified artifact to deterministic destination with collision safety.
 
@@ -192,6 +195,7 @@ def publish_firmware_artifact(
     `created=False` is returned. When *manifest* is given, a sidecar
     ``<name>.manifest.json`` is written next to the ``.bin`` (only when the image
     is actually created, so a re-publish of identical content is a no-op for both).
+    *notices* writes ``<name>.NOTICES.md`` under the same created-only rule.
     """
 
     if artifact.size_bytes is None or artifact.sha256 is None:
@@ -229,6 +233,8 @@ def publish_firmware_artifact(
             json.dumps(dict(manifest), sort_keys=True, indent=2) + "\n",
             encoding="utf-8",
         )
+    if notices is not None:
+        write_image_notice(destination, notices)
     return PublishedArtifactRecord(
         path=destination,
         size_bytes=published.size_bytes or 0,

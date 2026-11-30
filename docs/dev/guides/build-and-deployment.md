@@ -469,9 +469,10 @@ is `html/icons/LICENSE`, which names the covered directories and the one modific
 Two static outputs exist and are not interchangeable. `_dist/webapp` is built by `npm run build`
 (every wheel build runs it), ships inside the wheel and is served by `mo serve`, so `/api/*` works.
 `_dist/webapp-hosted` is built by `uv run mo webapp build` — no local server, WebSerial as the only
-device path — and published with `uv run mo webapp upload`; its mode, CSP and generated `/firmware/`
-page are documented in [hosted-webapp.md](../deployment/hosted-webapp.md). The snippets below serve
-either directory.
+device path — and published with `uv run mo webapp upload`; its mode and CSP are documented in
+[hosted-webapp.md](../deployment/hosted-webapp.md). Both output directories contain `privacy.html`,
+copied verbatim from the source tree, including its English and German language sections. The
+snippets below serve either directory.
 
 The `_dist/webapp/` output is a **fully static site** deployable to any web server:
 

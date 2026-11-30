@@ -12,12 +12,17 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from .backends import select_backend
-from .backends.base import BuildEvent, BuildRequest, StreamCallback
+from .backends.base import (
+    BuildEvent,
+    BuildRequest,
+    PlatformProvenance,
+    StreamCallback,
+)
 from .board_target import resolve_board_target
 from .build_profile import BuildProfile
 from .process_stream import LogCallback, ProcessCancelled, ProcessTimeout
@@ -65,7 +70,8 @@ class BuildOrchestrationResult:
 
     ``preflight`` and ``precompile`` are backend-owned result types, so they are
     kept untyped here to avoid importing the MicroPython pipeline modules into
-    this shared, backend-agnostic layer.
+    this shared, backend-agnostic layer. ``provenance`` is the backend's licence
+    record for the bytes it produced; ``None`` means the record is unavailable.
     """
 
     plan: BuildOrchestrationPlan
@@ -74,6 +80,7 @@ class BuildOrchestrationResult:
     precompile: Any
     build_exit_code: int | None
     artifact_path: Path | None = None
+    provenance: PlatformProvenance | None = None
 
 
 def _notify_stage(
@@ -187,5 +194,13 @@ def run_build_orchestration(
     result = backend.build(request, on_event=_stage_event_adapter(stage_callback))
     if result.orchestration is None:
         raise RuntimeError(f"build backend {backend.id!r} returned no orchestration result")
-    return result.orchestration
+    try:
+        provenance = backend.provenance(request)
+    except Exception as error:  # noqa: BLE001 - a third-party adapter must not fail a build
+        provenance = PlatformProvenance(
+            backend_id=backend.id,
+            platform_name="unknown",
+            warnings=(f"provenance unavailable: {error}",),
+        )
+    return replace(result.orchestration, provenance=provenance)
 

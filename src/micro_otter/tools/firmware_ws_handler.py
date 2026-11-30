@@ -93,7 +93,11 @@ from micro_otter.tools.firmware_compile.board_registry import (
     load_board_catalog,
 )
 from micro_otter.tools.firmware_compile.firmware_deploy import FLASH_ERROR_CODES
-from micro_otter.tools.firmware_compile.firmware_package import MAX_PACKAGE_BYTES
+from micro_otter.tools.firmware_compile.firmware_package import (
+    MAX_PACKAGE_BYTES,
+    NOTICES_MEMBER,
+    NOTICES_SUFFIX,
+)
 from micro_otter.tools.firmware_compile.imported_firmware import (
     CODE_IMPORT_INVALID,
     MAX_IMPORTED_BINARY_BYTES,
@@ -1722,6 +1726,8 @@ class FirmwareJobRunner:
         written = export_firmware_package_to_directory(
             image, destination_dir=destination_dir, force=request.force
         )
+        notice_sibling = image.with_suffix(NOTICES_SUFFIX)
+        notices_path = str(notice_sibling) if notice_sibling.is_file() else NOTICES_MEMBER
         send(build_status_frame(job, "done"))
         send(
             build_result_frame(
@@ -1731,6 +1737,7 @@ class FirmwareJobRunner:
                     "exported": {
                         "path": str(written),
                         "imagePath": str(image),
+                        "noticesPath": notices_path,
                         "bytes": written.stat().st_size,
                     }
                 },
