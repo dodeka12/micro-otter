@@ -7,7 +7,9 @@ npm, needs Node.js, or touches the network; the runner materialises the fixture 
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
+import os
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -17,7 +19,6 @@ import pytest
 
 from micro_otter.tools import webapp_build
 from micro_otter.tools.webapp_build import (
-    WEBAPP_DOCS_URL_ENV,
     WEBAPP_HOSTED_ENV,
     WEBAPP_OUT_ENV,
     run_webapp_build,
@@ -25,9 +26,8 @@ from micro_otter.tools.webapp_build import (
 from micro_otter.tools.webapp_errors import WebappError
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "webapp"
-"""``index.json`` (a two-board release index) and ``bundle/`` (a tiny built bundle)."""
+"""``bundle/`` — a tiny built bundle used as the output of the stand-in `vite build`."""
 
-INDEX = FIXTURES / "index.json"
 BUNDLE = FIXTURES / "bundle"
 """The fixture build output. Not named ``dist``: `.gitignore` ignores that directory name."""
 
@@ -190,6 +190,42 @@ def test_reports_a_missing_bundle_for_no_build(tmp_path: Path) -> None:
     assert runner.calls == []
 
 
+def test_reports_a_bundle_without_the_privacy_page_for_no_build(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    out_dir = tmp_path / "out"
+    materialise_bundle(out_dir)
+    (out_dir / "privacy.html").unlink()
+
+    with pytest.raises(WebappError) as raised:
+        run_webapp_build(
+            workspace=workspace,
+            out_dir=out_dir,
+            skip_build=True,
+            run=FakeRunner(),
+        )
+
+    assert raised.value.code == "webapp-build-output-missing"
+    assert "privacy.html" in str(raised.value)
+
+
+def test_reports_a_build_that_did_not_copy_the_privacy_page(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    runner = FakeRunner()
+
+    def _copy_without_privacy_page(out_dir: Path) -> None:
+        shutil.copytree(BUNDLE, out_dir, dirs_exist_ok=True)
+        (out_dir / "privacy.html").unlink()
+
+    runner.on_run = _copy_without_privacy_page
+
+    with pytest.raises(WebappError) as raised:
+        run_webapp_build(workspace=workspace, out_dir=tmp_path / "out", run=runner)
+
+    assert raised.value.code == "webapp-build-failed"
+    assert "privacy.html" in str(raised.value)
+    assert "vite.config.js" in (raised.value.hint or "")
+
+
 def test_reports_a_failing_npm(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
     runner = FakeRunner(returncode=2, stdout="", stderr="vite: syntax error")
@@ -207,12 +243,7 @@ def test_sets_the_hosted_environment_for_npm(tmp_path: Path) -> None:
     out_dir = tmp_path / "out"
     runner = FakeRunner()
 
-    run_webapp_build(
-        workspace=workspace,
-        out_dir=out_dir,
-        docs_url="https://example.invalid/install",
-        run=runner,
-    )
+    run_webapp_build(workspace=workspace, out_dir=out_dir, run=runner)
 
     assert len(runner.calls) == 1
     call = runner.calls[0]
@@ -225,21 +256,49 @@ def test_sets_the_hosted_environment_for_npm(tmp_path: Path) -> None:
     assert isinstance(env, dict)
     assert env[WEBAPP_HOSTED_ENV] == "1"
     assert env[WEBAPP_OUT_ENV] == str(out_dir.resolve())
-    assert env[WEBAPP_DOCS_URL_ENV] == "https://example.invalid/install"
 
 
-def test_removes_a_stale_docs_url(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    workspace = _workspace(tmp_path)
-    runner = FakeRunner()
-    monkeypatch.setenv(WEBAPP_DOCS_URL_ENV, "https://stale.invalid/")
-
-    run_webapp_build(workspace=workspace, out_dir=tmp_path / "out", run=runner)
+def _environment(runner: FakeRunner) -> dict[str, str]:
+    """Return the environment the one recorded npm call received."""
 
     env = runner.calls[0]["env"]
     assert isinstance(env, dict)
-    assert WEBAPP_DOCS_URL_ENV not in env
+    return env
+
+
+def test_the_seam_is_the_process_environment_plus_two_variables(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    out_dir = tmp_path / "out"
+    runner = FakeRunner()
+
+    run_webapp_build(workspace=workspace, out_dir=out_dir, run=runner)
+
+    assert _environment(runner) == {
+        **os.environ,
+        WEBAPP_HOSTED_ENV: "1",
+        WEBAPP_OUT_ENV: str(out_dir.resolve()),
+    }
+    seam = {
+        key
+        for key in _environment(runner)
+        if key.startswith("MICRO_OTTER_WEBAPP_")
+    }
+    assert seam == {WEBAPP_OUT_ENV}
+
+
+def test_the_signature_has_no_destination_options() -> None:
+    assert set(inspect.signature(run_webapp_build).parameters) == {
+        "workspace",
+        "out_dir",
+        "skip_build",
+        "run",
+    }
+
+
+def test_the_module_no_longer_names_the_docs_url_seam() -> None:
+    assert not hasattr(webapp_build, "WEBAPP_DOCS_URL_ENV")
+    assert not hasattr(webapp_build, "load_firmware_index")
+    assert "DOCS_URL" not in inspect.getsource(webapp_build)
 
 
 def test_happy_path_describes_the_finished_tree(tmp_path: Path) -> None:
@@ -247,50 +306,47 @@ def test_happy_path_describes_the_finished_tree(tmp_path: Path) -> None:
     out_dir = tmp_path / "out"
     runner = FakeRunner(stdout="vite building", stderr="chunk size warning")
 
-    result = run_webapp_build(
-        workspace=workspace,
-        out_dir=out_dir,
-        docs_url="https://example.invalid/install",
-        firmware_index=INDEX,
-        public_url="https://example.invalid/",
-        run=runner,
-    )
+    result = run_webapp_build(workspace=workspace, out_dir=out_dir, run=runner)
 
     assert result.out_dir == out_dir.resolve()
     assert result.app_version == "1.43.0"
     assert result.npm_output == "vite building\nchunk size warning"
-    assert result.firmware_page == out_dir.resolve() / "firmware" / "index.html"
     assert result.manifest_path == out_dir.resolve() / "webapp-build.json"
 
     document = json.loads(result.manifest_path.read_text(encoding="utf-8"))
-    assert document["schemaVersion"] == "webapp-build/v1"
+    assert document["schemaVersion"] == "webapp-build/v2"
     assert document["hosted"] is True
-    assert document["publicUrl"] == "https://example.invalid/"
+    assert set(document) == {"schemaVersion", "appVersion", "hosted", "builtAt", "files"}
 
     paths = [entry["path"] for entry in document["files"]]
     assert result.file_count == len(paths)
     assert "webapp-build.json" not in paths
-    # The page is listed, so the manifest was written after the page render.
-    assert "firmware/index.html" in paths
-    assert document["firmwarePage"]["path"] == "firmware/index.html"
-    assert document["firmwarePage"]["entryCount"] == 2
-    assert document["firmwarePage"]["indexSha256"] == hashlib.sha256(
-        INDEX.read_bytes()
-    ).hexdigest()
+    assert "privacy.html" in paths
     for entry in document["files"]:
         path = out_dir.resolve() / entry["path"]
         assert entry["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_writes_no_firmware_page(tmp_path: Path) -> None:
+    workspace = _workspace(tmp_path)
+    out_dir = tmp_path / "out"
+
+    result = run_webapp_build(workspace=workspace, out_dir=out_dir, run=FakeRunner())
+
+    assert not (out_dir.resolve() / "firmware").exists()
+    assert not hasattr(result, "firmware_page")
 
 
 def test_reports_a_missing_version_file(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
     runner = FakeRunner()
 
-    def _write_index_only(out_dir: Path) -> None:
+    def _write_bundle_without_version(out_dir: Path) -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "index.html").write_text("<html></html>", encoding="utf-8")
+        (out_dir / "privacy.html").write_text("<html></html>", encoding="utf-8")
 
-    runner.on_run = _write_index_only
+    runner.on_run = _write_bundle_without_version
 
     with pytest.raises(WebappError) as raised:
         run_webapp_build(workspace=workspace, out_dir=tmp_path / "out", run=runner)
@@ -308,8 +364,6 @@ def test_no_build_reuses_the_existing_bundle(tmp_path: Path) -> None:
     result = run_webapp_build(
         workspace=workspace,
         out_dir=out_dir,
-        firmware_index=INDEX,
-        public_url="https://example.invalid/",
         skip_build=True,
         run=runner,
     )
@@ -317,5 +371,4 @@ def test_no_build_reuses_the_existing_bundle(tmp_path: Path) -> None:
     assert runner.calls == []
     assert result.npm_output == ""
     assert result.app_version == "1.43.0"
-    assert (out_dir / "firmware" / "index.html").is_file()
     assert result.manifest_path.is_file()

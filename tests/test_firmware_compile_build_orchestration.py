@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -18,10 +19,15 @@ from micro_otter.tools.firmware_compile import (
     StagingExecutionReport,
     run_build_orchestration,
 )
+from micro_otter.tools.firmware_compile.backends import (
+    PlatformComponent,
+    PlatformProvenance,
+)
 from micro_otter.tools.firmware_compile.backends.base import BuildRequest
 from micro_otter.tools.firmware_compile.backends.esp_idf import EspIdfBackend
 from micro_otter.tools.firmware_compile.board_target import BoardTarget
 from micro_otter.tools.firmware_compile.build_orchestration import BuildCancelled, BuildTimeout
+from micro_otter.tools.firmware_compile.firmware_notices import render_image_notice
 from micro_otter.tools.firmware_compile.resolved_contents import ResolvedContents
 
 ESP_IDF_MODULE = "micro_otter.tools.firmware_compile.backends.esp_idf"
@@ -233,9 +239,10 @@ def test_esp_idf_pipeline_timeout_raises_build_timeout(tmp_path: Path):
     assert excinfo.value.timeout_seconds == 0.3
 
 
-def test_run_build_orchestration_delegates_to_the_selected_backend(tmp_path: Path):
-    captured = {}
-    orchestration = BuildOrchestrationResult(
+def _orchestration_result(tmp_path: Path) -> BuildOrchestrationResult:
+    """Return a minimal successful orchestration result for delegation tests."""
+
+    return BuildOrchestrationResult(
         plan=BuildOrchestrationPlan(
             profile=mock.Mock(),
             command=BuildCommandSpec(argv=("make",), cwd=tmp_path),
@@ -246,26 +253,20 @@ def test_run_build_orchestration_delegates_to_the_selected_backend(tmp_path: Pat
         build_exit_code=0,
     )
 
-    class _RecordingBackend:
-        id = "fake"
 
-        def embedding(self):
-            return "mpy-freeze"
-
-        def build(self, request, on_event=None):
-            captured["request"] = request
-            return mock.Mock(orchestration=orchestration)
+def _run_with_backend(tmp_path: Path, backend, orchestration: BuildOrchestrationResult):
+    """Run the shared orchestration against *backend* without a toolchain."""
 
     with (
         mock.patch(
             f"{ORCH_MODULE}.resolve_board_target",
             return_value=BoardTarget.from_board_name("esp32", port="esp32"),
         ),
-        mock.patch(f"{ORCH_MODULE}.select_backend", return_value=_RecordingBackend()),
+        mock.patch(f"{ORCH_MODULE}.select_backend", return_value=backend),
         mock.patch(f"{ORCH_MODULE}.resolve_runtime_payload", return_value=object()),
         mock.patch(f"{ORCH_MODULE}.build_resolved_contents", return_value=object()),
     ):
-        result = run_build_orchestration(
+        return run_build_orchestration(
             profile=mock.Mock(
                 board="esp32",
                 runtime_id="general",
@@ -283,6 +284,118 @@ def test_run_build_orchestration_delegates_to_the_selected_backend(tmp_path: Pat
             dry_run=True,
         )
 
-    assert result is orchestration
-    assert captured["request"].target.name == "esp32"
-    assert captured["request"].contents is not None
+
+class _RecordingBackend:
+    """Backend stub that records its requests and returns fixed provenance."""
+
+    id = "fake"
+
+    def __init__(self, provenance: PlatformProvenance | None = None) -> None:
+        self.captured: dict[str, object] = {}
+        self._provenance = provenance
+
+    def embedding(self):
+        return "mpy-freeze"
+
+    def build(self, request, on_event=None):
+        self.captured["request"] = request
+        return mock.Mock(orchestration=self.captured["orchestration"])
+
+    def provenance(self, request):
+        self.captured["provenance_request"] = request
+        return self._provenance or PlatformProvenance(
+            backend_id=self.id, platform_name="fake"
+        )
+
+
+def test_run_build_orchestration_delegates_to_the_selected_backend(tmp_path: Path):
+    orchestration = _orchestration_result(tmp_path)
+    backend = _RecordingBackend()
+    backend.captured["orchestration"] = orchestration
+
+    result = _run_with_backend(tmp_path, backend, orchestration)
+
+    assert result.plan is orchestration.plan
+    assert result.build_exit_code == orchestration.build_exit_code
+    assert result.provenance == PlatformProvenance(backend_id="fake", platform_name="fake")
+    assert backend.captured["request"].target.name == "esp32"
+    assert backend.captured["provenance_request"] is backend.captured["request"]
+
+
+def test_run_build_orchestration_carries_a_non_esp_backend_provenance(
+    tmp_path: Path,
+) -> None:
+    """A stub backend proves the shared layer needs no ESP-IDF knowledge."""
+
+    provenance = PlatformProvenance(
+        backend_id="fake",
+        platform_name="Fake SDK",
+        platform_version="2.1",
+        components=(
+            PlatformComponent(name="runtime", license_text="Alpha licence text"),
+            PlatformComponent(name="driver", license_text="Beta licence text"),
+        ),
+    )
+    backend = _RecordingBackend(provenance)
+    backend.captured["orchestration"] = _orchestration_result(tmp_path)
+
+    result = _run_with_backend(tmp_path, backend, backend.captured["orchestration"])
+
+    assert result.provenance == provenance
+    assert result.provenance is not None
+    notice = render_image_notice(
+        {"slug": "fake", "platformVersion": "1.0", "contentHash": "0123456789ab"},
+        published_as="fake.bin",
+        provenance=result.provenance,
+    )
+    assert "Platform: Fake SDK 2.1" in notice
+    assert "runtime" in notice
+    assert "driver" in notice
+    assert "Alpha licence text" in notice
+    assert "Beta licence text" in notice
+
+
+def test_a_raising_provenance_adapter_degrades_to_a_warning(tmp_path: Path) -> None:
+    """A contract-violating backend cannot turn a finished build into a failure."""
+
+    class _BrokenProvenance(_RecordingBackend):
+        def provenance(self, request):
+            raise RuntimeError("metadata exploded")
+
+    backend = _BrokenProvenance()
+    backend.captured["orchestration"] = _orchestration_result(tmp_path)
+
+    result = _run_with_backend(tmp_path, backend, backend.captured["orchestration"])
+
+    assert result.build_exit_code == 0
+    assert result.provenance is not None
+    assert result.provenance.components == ()
+    assert result.provenance.warnings == ("provenance unavailable: metadata exploded",)
+
+
+def test_value_types_need_only_their_required_fields() -> None:
+    """The defaults are what a minimal backend relies on."""
+
+    component = PlatformComponent(name="runtime")
+    provenance = PlatformProvenance(backend_id="fake", platform_name="Fake SDK")
+
+    assert component.version is None
+    assert component.license_text is None
+    assert provenance.platform_version is None
+    assert provenance.components == ()
+    assert provenance.warnings == ()
+
+
+def test_replacing_the_orchestration_result_leaves_every_other_field_identical(
+    tmp_path: Path,
+) -> None:
+    """Attaching provenance cannot disturb the rest of a finished build."""
+
+    orchestration = _orchestration_result(tmp_path)
+    provenance = PlatformProvenance(backend_id="fake", platform_name="Fake SDK")
+
+    replaced = replace(orchestration, provenance=provenance)
+
+    assert replaced.provenance is provenance
+    assert replace(replaced, provenance=None) == orchestration
+

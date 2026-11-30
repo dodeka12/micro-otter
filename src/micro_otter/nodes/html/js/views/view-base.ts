@@ -66,6 +66,7 @@ interface ViewBaseDesiredSize {
 }
 
 interface I18nServiceLike {
+    currentLocale?: string;
     t: (key: string, params?: Record<string, unknown>) => string;
     addEventListener: (type: 'languagechange', handler: (event: Event) => void) => void;
     removeEventListener: (type: 'languagechange', handler: (event: Event) => void) => void;

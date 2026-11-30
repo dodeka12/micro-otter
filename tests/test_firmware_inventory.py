@@ -331,6 +331,17 @@ def test_inventory_ignores_non_string_import_provenance(tmp_path: Path):
     assert entry.original_filename is None
 
 
+def test_notice_beside_an_image_is_not_an_inventory_artifact(tmp_path: Path):
+    """Inventory selects on the ``.bin`` suffix, so the notice never appears."""
+
+    _write_bin(tmp_path, BIN_A)
+    (tmp_path / f"{Path(BIN_A).stem}.NOTICES.md").write_text("notice\n", encoding="utf-8")
+
+    entries = list_firmware_inventory(publish_root=tmp_path)
+
+    assert [entry.filename for entry in entries] == [BIN_A]
+
+
 def test_inventory_payload_emits_import_provenance_keys(tmp_path: Path):
     """Every payload entry carries the three additive keys, ``null`` when unrecorded."""
 

@@ -8,6 +8,7 @@ pruning stale staging entries. Every failure is asserted by its stable ``code``.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import zipfile
@@ -26,8 +27,10 @@ from micro_otter.tools.firmware_compile.firmware_package import (
     CODE_PACKAGE_TOO_LARGE,
     DESCRIPTOR_NAME,
     MAX_PACKAGE_BYTES,
+    NOTICES_MEMBER,
     FirmwarePackageError,
     _verify_content_hash,
+    build_firmware_package_bytes,
     export_firmware_package,
     export_firmware_package_to_directory,
     import_firmware_package,
@@ -402,4 +405,130 @@ def test_verify_content_hash_skips_a_v1_sidecar():
     """A v1 sidecar has no composition contract to re-hash."""
 
     _verify_content_hash({"schemaVersion": 1, "slug": "esp32"})
+
+
+def test_package_contains_four_members_and_names_the_notice(tmp_path: Path) -> None:
+    """The standard package is image, sidecar, notice and descriptor."""
+
+    image = _write_image(tmp_path)
+    package = package_firmware_image(image)
+
+    with zipfile.ZipFile(package) as archive:
+        names = set(archive.namelist())
+        descriptor = json.loads(archive.read(DESCRIPTOR_NAME))
+        notice = archive.read(NOTICES_MEMBER).decode("utf-8")
+
+    assert names == {DESCRIPTOR_NAME, IMAGE_NAME, SIDECAR_NAME, NOTICES_MEMBER}
+    assert descriptor["notices"] == NOTICES_MEMBER
+    assert "Firmware notice:" in notice
+
+
+def test_package_uses_an_existing_notice_sibling_verbatim(tmp_path: Path) -> None:
+    """A notice written beside the image wins over a generated one."""
+
+    image = _write_image(tmp_path)
+    sibling = image.with_suffix(".NOTICES.md")
+    sibling.write_text("the published notice\n", encoding="utf-8")
+
+    with zipfile.ZipFile(io.BytesIO(build_firmware_package_bytes(image))) as archive:
+        assert archive.read(NOTICES_MEMBER) == b"the published notice\n"
+
+
+def test_import_lands_image_sidecar_and_notice(tmp_path: Path) -> None:
+    """Import moves all three files into the publish root."""
+
+    source = tmp_path / "source"
+    source.mkdir()
+    package = package_firmware_image(_write_image(source))
+    publish = tmp_path / "publish"
+
+    result = import_firmware_package(package, publish_root=publish)
+
+    assert result["noticesPath"] == str((publish / NOTICES_MEMBER).resolve())
+    assert (publish / NOTICES_MEMBER).read_text(encoding="utf-8").startswith(
+        "# Firmware notice:"
+    )
+
+
+def test_second_import_reports_already_present_and_keeps_the_notice(tmp_path: Path) -> None:
+    """An identical re-import writes none of the three files."""
+
+    source = tmp_path / "source"
+    source.mkdir()
+    package = package_firmware_image(_write_image(source))
+    publish = tmp_path / "publish"
+    import_firmware_package(package, publish_root=publish)
+    notice = publish / NOTICES_MEMBER
+    before = notice.stat().st_mtime_ns
+
+    second = import_firmware_package(package, publish_root=publish)
+
+    assert second["status"] == "already-present"
+    assert notice.stat().st_mtime_ns == before
+
+
+def test_descriptor_without_notices_imports_unchanged(tmp_path: Path) -> None:
+    """Every package published before this phase keeps importing."""
+
+    publish = tmp_path / "publish"
+    descriptor = _valid_descriptor(b"image-bytes")
+    package = _make_zip(
+        tmp_path,
+        "old.firmware.zip",
+        {
+            DESCRIPTOR_NAME: json.dumps(descriptor).encode(),
+            IMAGE_NAME: b"image-bytes",
+            SIDECAR_NAME: json.dumps(_sidecar()).encode(),
+        },
+    )
+
+    result = import_firmware_package(package, publish_root=publish)
+
+    assert result["status"] == "installed"
+    assert result["noticesPath"] is None
+    assert not (publish / NOTICES_MEMBER).exists()
+
+
+def test_declared_notice_missing_from_archive_is_refused(tmp_path: Path) -> None:
+    """A descriptor may not promise a notice the archive does not hold."""
+
+    descriptor = _valid_descriptor(b"image-bytes")
+    descriptor["notices"] = NOTICES_MEMBER
+    package = _make_zip(
+        tmp_path,
+        "missing-notice.firmware.zip",
+        {
+            DESCRIPTOR_NAME: json.dumps(descriptor).encode(),
+            IMAGE_NAME: b"image-bytes",
+            SIDECAR_NAME: json.dumps(_sidecar()).encode(),
+        },
+    )
+
+    with pytest.raises(FirmwarePackageError) as excinfo:
+        import_firmware_package(package, publish_root=tmp_path / "publish")
+
+    assert excinfo.value.code == CODE_PACKAGE_INVALID
+    assert "notice" in excinfo.value.message
+
+
+def test_undeclared_notice_member_is_still_refused(tmp_path: Path) -> None:
+    """An optional member is not permission for an undeclared extra."""
+
+    descriptor = _valid_descriptor(b"image-bytes")
+    package = _make_zip(
+        tmp_path,
+        "extra-notice.firmware.zip",
+        {
+            DESCRIPTOR_NAME: json.dumps(descriptor).encode(),
+            IMAGE_NAME: b"image-bytes",
+            SIDECAR_NAME: json.dumps(_sidecar()).encode(),
+            NOTICES_MEMBER: b"undeclared\n",
+        },
+    )
+
+    with pytest.raises(FirmwarePackageError) as excinfo:
+        import_firmware_package(package, publish_root=tmp_path / "publish")
+
+    assert excinfo.value.code == CODE_PACKAGE_INVALID
+    assert "unexpected members" in excinfo.value.message
 

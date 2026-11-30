@@ -154,6 +154,32 @@ class BuildResult:
 
 
 @dataclass(frozen=True)
+class PlatformComponent:
+    """One redistributable piece of a built image, as its own toolchain describes it."""
+
+    name: str
+    version: str | None = None
+    covers: str = ""
+    copyright: str | None = None
+    license_file: str | None = None
+    license_text: str | None = None
+    license_sha256: str | None = None
+    modification_note: str | None = None
+    source_url: str | None = None
+
+
+@dataclass(frozen=True)
+class PlatformProvenance:
+    """Licence facts for one built image, supplied by the backend that built it."""
+
+    backend_id: str
+    platform_name: str
+    platform_version: str | None = None
+    components: tuple[PlatformComponent, ...] = ()
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class BuildEvent:
     """One progress notification emitted by a backend during ``build()``.
 
@@ -215,5 +241,18 @@ class BuildBackend(Protocol):
         on_event: StreamCallback | None = None,
     ) -> BuildResult:
         """Run one build for *request*, reporting progress to *on_event*."""
+
+        ...
+
+    def provenance(self, request: BuildRequest) -> PlatformProvenance:
+        """Return licence facts for the image *request* produces.
+
+        Called after a successful ``build()`` because the honest answer describes
+        the bytes that were produced. It must never raise and must not start a
+        build or spawn a process: a missing tree, unreadable file, or unknown
+        component becomes ``None``, an omitted component, or a warning entry.
+        Licence facts come from the files that ship with the code, never from a
+        toolchain name or a component's reputation.
+        """
 
         ...

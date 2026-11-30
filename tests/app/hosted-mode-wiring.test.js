@@ -41,6 +41,15 @@ const firmwareSource = readSource(
     'views',
     'firmware-build-view.ts'
 );
+const buildModeSource = readSource(
+    'src',
+    'micro_otter',
+    'nodes',
+    'html',
+    'js',
+    'core',
+    'build-mode.ts'
+);
 const indexSource = readSource('src', 'micro_otter', 'nodes', 'index.html');
 const featureSource = readSource(
     'src',
@@ -101,9 +110,21 @@ describe('firmware-build-view.ts — hosted notice', () => {
         );
     });
 
-    it('appends the install link only when a docs url was built in', () => {
-        assert.match(firmwareSource, /getHostedDocsUrl\(\)/);
+    it('appends both frozen project links in a hosted build', () => {
+        assert.match(firmwareSource, /PROJECT_LINKS\.docsInstall/);
+        assert.match(firmwareSource, /PROJECT_LINKS\.releases/);
         assert.match(firmwareSource, /'firmwareBuild\.hosted\.installLink'/);
+        assert.match(firmwareSource, /'firmwareBuild\.hosted\.releaseLink'/);
+    });
+
+    it('reads no build-time docs url', () => {
+        for (const [name, source] of [
+            ['firmware-build-view.ts', firmwareSource],
+            ['build-mode.ts', buildModeSource],
+        ]) {
+            assert.doesNotMatch(source, /getHostedDocsUrl/, name);
+            assert.doesNotMatch(source, /__MICRO_OTTER_DOCS_URL__/, name);
+        }
     });
 });
 

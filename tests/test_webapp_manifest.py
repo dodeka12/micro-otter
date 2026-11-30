@@ -53,8 +53,6 @@ def _document(**overrides: object) -> dict[str, object]:
         "appVersion": "1.0.0",
         "hosted": True,
         "builtAt": "2026-11-26T00:00:00Z",
-        "publicUrl": None,
-        "firmwarePage": None,
         "files": [_entry("index.html")],
     }
     document.update(overrides)
@@ -70,18 +68,20 @@ def test_collect_files_matches_the_bytes_on_disk(tmp_path: Path) -> None:
         "html/locales/en.json",
         "html/version.json",
         "index.html",
+        "privacy.html",
     ]
     for entry in files:
         path = tree / str(entry["path"])
         assert entry["size"] == path.stat().st_size
         assert entry["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
-    assert sha256_file(tree / "index.html") == files[2]["sha256"]
+    assert sha256_file(tree / "privacy.html") == files[-1]["sha256"]
 
 
 def test_collect_files_never_lists_the_manifest(tmp_path: Path) -> None:
     tree = _fixture_tree(tmp_path)
-    manifest_path = write_manifest(tree, payload("1.0.0", hosted=True, public_url=None,
-                                                 firmware_page=None, files=collect_files(tree)))
+    manifest_path = write_manifest(
+        tree, payload("1.0.0", hosted=True, files=collect_files(tree))
+    )
 
     files = collect_files(tree)
 
@@ -114,48 +114,34 @@ def test_payload_records_the_documented_fields() -> None:
     document = payload(
         "1.43.0",
         hosted=True,
-        public_url="https://example.invalid/",
-        firmware_page={"path": "firmware/index.html", "entryCount": 2, "indexSha256": "a" * 64},
         files=[_entry("index.html")],
         built_at=built_at,
     )
 
     assert document == {
-        "schemaVersion": "webapp-build/v1",
+        "schemaVersion": "webapp-build/v2",
         "appVersion": "1.43.0",
         "hosted": True,
         "builtAt": "2026-11-26T09:00:00Z",
-        "publicUrl": "https://example.invalid/",
-        "firmwarePage": {
-            "path": "firmware/index.html",
-            "entryCount": 2,
-            "indexSha256": "a" * 64,
-        },
         "files": [_entry("index.html")],
     }
 
 
-def test_payload_defaults_to_null_for_public_url_and_firmware_page() -> None:
-    document = payload(
-        "1.0.0",
-        hosted=False,
-        public_url=None,
-        firmware_page=None,
-        files=[_entry("index.html")],
-    )
+def test_the_schema_token_is_versioned() -> None:
+    assert MANIFEST_SCHEMA == "webapp-build/v2"
 
-    assert document["publicUrl"] is None
-    assert document["firmwarePage"] is None
+
+def test_payload_records_the_hosted_flag_as_a_boolean() -> None:
+    document = payload("1.0.0", hosted=False, files=[_entry("index.html")])
+
     assert document["hosted"] is False
 
 
 def test_build_stamp_honours_source_date_epoch(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
 
-    first = payload("1.0.0", hosted=True, public_url=None, firmware_page=None,
-                    files=[_entry("index.html")])
-    second = payload("1.0.0", hosted=True, public_url=None, firmware_page=None,
-                     files=[_entry("index.html")])
+    first = payload("1.0.0", hosted=True, files=[_entry("index.html")])
+    second = payload("1.0.0", hosted=True, files=[_entry("index.html")])
 
     assert first == second
     assert first["builtAt"] == "2023-11-14T22:13:20Z"
@@ -183,27 +169,26 @@ def test_validate_manifest_accepts_a_written_document(tmp_path: Path) -> None:
     validate_manifest(read_manifest(path))
 
 
-def test_validate_manifest_accepts_a_firmware_page_block() -> None:
-    validate_manifest(
-        _document(
-            firmwarePage={
-                "path": "firmware/index.html",
-                "entryCount": 2,
-                "indexSha256": "b" * 64,
-            }
-        )
-    )
+def test_validate_manifest_accepts_an_unknown_key() -> None:
+    validate_manifest(_document(assembledBy="a future build"))
+
+
+def test_validate_manifest_refuses_a_v1_manifest_and_names_v2() -> None:
+    with pytest.raises(WebappError) as raised:
+        validate_manifest(_document(schemaVersion="webapp-build/v1"))
+
+    assert raised.value.code == "webapp-upload-manifest-invalid"
+    assert "webapp-build/v1" in str(raised.value)
+    assert "webapp-build/v2" in str(raised.value)
 
 
 @pytest.mark.parametrize(
     ("overrides", "expected"),
     [
-        ({"schemaVersion": "webapp-build/v2"}, "schemaVersion"),
+        ({"schemaVersion": "webapp-build/v1"}, "schemaVersion"),
         ({"appVersion": ""}, "appVersion"),
         ({"appVersion": 5}, "appVersion"),
         ({"hosted": "yes"}, "hosted"),
-        ({"publicUrl": 5}, "publicUrl"),
-        ({"firmwarePage": {"path": "firmware/index.html"}}, "firmwarePage"),
         ({"files": []}, "files"),
         ({"files": "index.html"}, "files"),
         ({"files": [_entry("index.html"), _entry("index.html")]}, "twice"),

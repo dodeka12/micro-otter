@@ -3,7 +3,8 @@
 import { ViewBase } from './view-base.js';
 import { IconProvider } from './icon-provider.js';
 import { isTargetCompatibleWithImage } from '../data/target-compatibility.js';
-import { isHostedBuild, getHostedDocsUrl } from '../core/build-mode.js';
+import { isHostedBuild } from '../core/build-mode.js';
+import { PROJECT_LINKS } from '../core/project-links.js';
 import { CollapsibleView } from './collapsible-view.js';
 import { ContentView } from './content-view.js';
 import { DataTableView } from './data-table-view.js';
@@ -489,6 +490,13 @@ export class FirmwareBuildView extends ViewBase {
                 this._onSocketClosed(detail.reason ?? 'closed');
             }
         });
+        if (isHostedBuild()) {
+            // The hosted bundle runs on a static host: there is no capability
+            // endpoint, no firmware socket and no serial-port API. The hosted
+            // explainer already says so, and probing would only produce 404s and
+            // CSP violations in the browser console.
+            return;
+        }
         void this._refreshCapabilities();
         void this._fetchPorts();
         void this._refreshFirmwareInventory();
@@ -3061,11 +3069,11 @@ export class FirmwareBuildView extends ViewBase {
     }
 
     /**
-     * Markdown for the offline explainer: the locale body plus, in a hosted bundle that was built
-     * with a docs URL, one line linking the desktop install.
+     * Markdown for the offline explainer: the locale body plus, in a hosted bundle, one line
+     * linking the desktop install and one linking the published firmware images.
      *
-     * No URL is invented here: without `--docs-url` the body ends after the explanation (decision:
-     * the build never names a host).
+     * No URL is invented here: both values come from the frozen `PROJECT_LINKS` table, which is
+     * the single source of the project's public URLs (a local build adds neither line).
      * @private
      */
     _offlineBodyMarkdown(): string {
@@ -3073,11 +3081,13 @@ export class FirmwareBuildView extends ViewBase {
         if (!isHostedBuild()) {
             return body;
         }
-        const docsUrl = getHostedDocsUrl();
-        if (!docsUrl) {
-            return body;
-        }
-        return `${body}\n\n${this.t('firmwareBuild.hosted.installLink', { url: docsUrl })}`;
+        const installLine = this.t('firmwareBuild.hosted.installLink', {
+            url: PROJECT_LINKS.docsInstall,
+        });
+        const releaseLine = this.t('firmwareBuild.hosted.releaseLink', {
+            url: PROJECT_LINKS.releases,
+        });
+        return `${body}\n\n${installLine}\n\n${releaseLine}`;
     }
 
     /**

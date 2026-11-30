@@ -13,6 +13,7 @@ import { DBRestoreDialogView } from './db-restore-dialog-view.js';
 import { IconProvider } from './icon-provider.js';
 import { Collection } from '../data/collection.js';
 import { assertAppEventPayloadType } from '../core/app-event.js';
+import { privacyNoticeUrl } from '../core/privacy-notice-url.js';
 import {
     ProgressEventBus,
     ProgressEventType,
@@ -2611,8 +2612,13 @@ export class WorkspaceView extends ViewBase {
         this._viewManager.showModal(aboutDialog);
     }
 
+    /**
+     * Open the privacy notice in a new tab, in the editor's active language.
+     *
+     * @returns {void}
+     */
     _handleOpenPrivacyNotice() {
-        const privacyUrl = '/privacy.html';
+        const privacyUrl = privacyNoticeUrl(this._i18nService?.currentLocale);
 
         if (typeof window === 'undefined' || typeof window.open !== 'function') {
             this._log('privacy-notice-open-unavailable', 'warn', {

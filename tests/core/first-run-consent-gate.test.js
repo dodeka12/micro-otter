@@ -133,7 +133,7 @@ describe('FirstRunConsentGate', () => {
 
         const privacyLink = document.querySelector('.first-run-consent__privacy-link');
         assert.ok(privacyLink);
-        assert.equal(privacyLink.getAttribute('href'), '/privacy.html');
+        assert.equal(privacyLink.getAttribute('href'), '/privacy.html#de');
 
         const acceptButton = document.querySelector('.first-run-consent__accept');
         assert.ok(acceptButton);
@@ -157,6 +157,10 @@ describe('FirstRunConsentGate', () => {
             firstParagraph.textContent,
             'Der Micro-Otter-Knoten-Editor ermöglicht das Entwerfen und Bereitstellen von Verhaltensgraphen für eingebettete Controller und verbindet intuitive Workflows mit einsatzbereiter Firmware.'
         );
+
+        const privacyLink = document.querySelector('.first-run-consent__privacy-link');
+        assert.ok(privacyLink);
+        assert.equal(privacyLink.getAttribute('href'), '/privacy.html#de');
 
         const acceptButton = document.querySelector('.first-run-consent__accept');
         assert.ok(acceptButton);

@@ -41,6 +41,11 @@ from .build_orchestration import (
 from .build_profile import BuildProfile, normalize_build_profile
 from .content_identity import build_firmware_manifest
 from .firmware_history import append_firmware_history
+from .firmware_notices import (
+    NoticeRenderError,
+    provenance_payload,
+    render_image_notice,
+)
 from .package_resolver import (
     VariantCapabilitiesUnsatisfiedError,
     VariantNotSelectedError,
@@ -1189,16 +1194,31 @@ def execute_compile_runtime_request(
                 git_source=report.git_source,
                 finished_at=payload["build"]["finishedAt"],
                 package_variants=dict(identity.package_variants or {}),
+                provenance=(
+                    provenance_payload(orchestration.provenance)
+                    if orchestration.provenance is not None
+                    else None
+                ),
             )
 
             if not normalized.dry_run and exit_code == 0:
+                published_filename = identity.filename.replace(".bin", verified.path.suffix)
+                try:
+                    notice_text = render_image_notice(
+                        manifest,
+                        published_as=published_filename,
+                        provenance=orchestration.provenance,
+                    )
+                except NoticeRenderError as error:
+                    raise ArtifactVerificationError(str(error)) from error
                 published = publish_firmware_artifact(
                     artifact=verified,
                     publish_root=resolve_firmware_publish_root(
                         fallback=SYSTEM_FIRMWARE_PUBLISH_ROOT
                     ),
-                    filename=identity.filename.replace(".bin", verified.path.suffix),
+                    filename=published_filename,
                     manifest=manifest,
+                    notices=notice_text,
                 )
                 published_record = published
                 payload["paths"]["firmwarePublishedArtifact"] = str(published.path)

@@ -78,8 +78,9 @@ Deployment system architecture, access control, and device deployment APIs.
 - [deployment/deployment-system-architecture.md](deployment/deployment-system-architecture.md) -
   End-to-end deployment architecture.
 - [deployment/hosted-webapp.md](deployment/hosted-webapp.md) - The browser-only hosted build: the
-  Vite hosted mode and its env seam, what `/api` and the Firmware tab lose, the CSP, the generated
-  `/firmware/` page, `webapp-build.json`, and `mo webapp build` / `mo webapp upload`.
+  Vite hosted mode and its env seam, what `/api` and the Firmware tab lose, the CSP, the fixed
+  project links, the shipped `privacy.html`, `webapp-build.json`, and `mo webapp build` /
+  `mo webapp upload`.
 
 ### [⚙️ mpy-precompilation/](mpy-precompilation/)
 

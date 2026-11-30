@@ -1,23 +1,24 @@
-"""Orchestration of ``mo webapp build``: the hosted bundle, the ``/firmware`` page, the manifest.
+"""Orchestration of ``mo webapp build``: the hosted bundle and its manifest.
 
 Everything here is stdlib plus the sibling :mod:`webapp_*` modules, so a test can drive the command
 with an injected runner and no npm, Node.js or network. The guards run in a fixed order and each
 carries a stable ``webapp-build-*`` code:
 
-============================  ==============================================
-Guard                         Code
-============================  ==============================================
-no ``package.json``/vite cfg  ``webapp-build-source-missing``
-no ``npm`` on ``PATH``        ``webapp-build-tool-missing``
-no ``node_modules``           ``webapp-build-dependencies-missing``
-out dir is ``_dist/webapp``   ``webapp-build-out-dir-unsafe``
-``--no-build`` without files  ``webapp-build-output-missing``
-npm exits non-zero            ``webapp-build-failed``
-============================  ==============================================
+==============================  ======================================
+Guard                           Code
+==============================  ======================================
+no ``package.json``/vite cfg    ``webapp-build-source-missing``
+no ``npm`` on ``PATH``          ``webapp-build-tool-missing``
+no ``node_modules``             ``webapp-build-dependencies-missing``
+out dir is ``_dist/webapp``     ``webapp-build-out-dir-unsafe``
+``--no-build`` missing a file   ``webapp-build-output-missing``
+build lacks ``privacy.html``    ``webapp-build-failed``
+npm exits non-zero              ``webapp-build-failed``
+==============================  ======================================
 
-The build sets ``MICRO_OTTER_HOSTED=1``, ``MICRO_OTTER_WEBAPP_OUT`` and optionally
-``MICRO_OTTER_WEBAPP_DOCS_URL`` for the `vite build` that ``npm run build`` runs; those three names
-are the contract with :file:`vite.config.js` and live here as constants so neither side can drift.
+The build sets ``MICRO_OTTER_HOSTED=1`` and ``MICRO_OTTER_WEBAPP_OUT`` for the `vite build` that
+``npm run build`` runs; both names are the contract with :file:`vite.config.js` and live here as
+constants so neither side can drift.
 """
 
 from __future__ import annotations
@@ -29,23 +30,15 @@ import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from micro_otter.tools import webapp_manifest
 from micro_otter.tools.webapp_errors import WebappError
-from micro_otter.tools.webapp_firmware_page import (
-    load_firmware_index,
-    write_firmware_page,
-)
 
 WEBAPP_HOSTED_ENV = "MICRO_OTTER_HOSTED"
 """Environment variable `vite.config.js` reads to switch the bundle into hosted mode."""
 
 WEBAPP_OUT_ENV = "MICRO_OTTER_WEBAPP_OUT"
 """Environment variable `vite.config.js` reads for `build.outDir`."""
-
-WEBAPP_DOCS_URL_ENV = "MICRO_OTTER_WEBAPP_DOCS_URL"
-"""Environment variable `vite.config.js` reads for the hosted notice's documentation link."""
 
 WHEEL_PAYLOAD_DIR = Path("_dist") / "webapp"
 """The wheel payload inside a checkout; a hosted build must never write here."""
@@ -59,7 +52,7 @@ class WebappBuildResult:
     """What one ``mo webapp build`` produced."""
 
     out_dir: Path
-    """Absolute output directory holding the bundle, page and manifest."""
+    """Absolute output directory holding the bundle and the manifest."""
 
     manifest_path: Path
     """Absolute path of the written ``webapp-build.json``."""
@@ -69,9 +62,6 @@ class WebappBuildResult:
 
     file_count: int
     """Number of files the manifest lists (the manifest itself excluded)."""
-
-    firmware_page: Path | None
-    """Absolute path of ``firmware/index.html``, or ``None`` when no index was given."""
 
     npm_output: str
     """Captured stdout and stderr of ``npm run build``; empty for ``--no-build``."""
@@ -129,15 +119,32 @@ def _require_safe_out_dir(workspace: Path, out_dir: Path) -> None:
         )
 
 
-def _require_output(out_dir: Path) -> None:
-    """Require an already-built bundle for ``--no-build``."""
+def _require_bundle(out_dir: Path, *, after_build: bool) -> None:
+    """Require ``index.html`` and the copied ``privacy.html`` in *out_dir*.
 
-    if not (out_dir / "index.html").is_file():
+    Args:
+        out_dir: The candidate bundle directory.
+        after_build: ``True`` when ``npm run build`` just ran, so a missing file means the build is
+            broken rather than a prerequisite being absent; the caller maps the code accordingly.
+    """
+
+    missing = [
+        name for name in ("index.html", "privacy.html") if not (out_dir / name).is_file()
+    ]
+    if not missing:
+        return
+    names = " or ".join(missing)
+    if after_build:
         raise _fail(
-            "webapp-build-output-missing",
-            f"{out_dir} holds no index.html",
-            "run the build first or drop `--no-build`",
+            "webapp-build-failed",
+            f"{out_dir} holds no {names} after `npm run build`",
+            "check the `privacy.html` target in vite.config.js, then re-run",
         )
+    raise _fail(
+        "webapp-build-output-missing",
+        f"{out_dir} holds no {names}",
+        "run the build first or drop `--no-build`",
+    )
 
 
 def _read_app_version(out_dir: Path) -> str:
@@ -174,20 +181,12 @@ def _read_app_version(out_dir: Path) -> str:
     return version.strip()
 
 
-def _build_env(out_dir: Path, docs_url: str | None) -> dict[str, str]:
-    """Return the environment for ``npm run build``: the process environment plus the seam.
-
-    ``MICRO_OTTER_WEBAPP_DOCS_URL`` is *removed* when no ``--docs-url`` was passed, so a leftover
-    value in the caller's shell can never leak a stale documentation link into the bundle.
-    """
+def _build_env(out_dir: Path) -> dict[str, str]:
+    """Return the environment for ``npm run build``: the process environment plus the seam."""
 
     env = dict(os.environ)
     env[WEBAPP_HOSTED_ENV] = "1"
     env[WEBAPP_OUT_ENV] = str(out_dir)
-    if docs_url:
-        env[WEBAPP_DOCS_URL_ENV] = docs_url
-    else:
-        env.pop(WEBAPP_DOCS_URL_ENV, None)
     return env
 
 
@@ -206,9 +205,6 @@ def run_webapp_build(
     *,
     workspace: Path,
     out_dir: Path,
-    docs_url: str | None = None,
-    firmware_index: Path | None = None,
-    public_url: str | None = None,
     skip_build: bool = False,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> WebappBuildResult:
@@ -217,18 +213,14 @@ def run_webapp_build(
     Args:
         workspace: Micro-Otter source checkout holding ``package.json`` and ``vite.config.js``.
         out_dir: Publication directory; relative paths are resolved against the process directory.
-        docs_url: Absolute documentation URL for the hosted notice, or ``None``.
-        firmware_index: Release ``index.json`` to render ``firmware/index.html`` from, or ``None``.
-        public_url: Root URL the bundle will be served from; recorded, never guessed.
-        skip_build: Reuse an existing ``out_dir`` and only re-render the page and the manifest.
+        skip_build: Reuse an existing ``out_dir`` and only re-write the manifest.
         run: ``subprocess.run``-compatible callable, injected by tests.
 
     Returns:
         A :class:`WebappBuildResult` describing the finished tree.
 
     Raises:
-        WebappError: Any ``webapp-build-*`` failure from the guard table, plus
-            ``webapp-firmware-index-invalid`` for an unusable release index.
+        WebappError: Any ``webapp-build-*`` failure from the guard table.
     """
 
     workspace = workspace.resolve()
@@ -239,16 +231,13 @@ def run_webapp_build(
         _require_available_npm()
         _require_dependencies(workspace)
     _require_safe_out_dir(workspace, target)
-    # Validated before the build, so an index typo does not cost a full rebuild; rendered after it,
-    # because `vite build` empties the output directory.
-    index = load_firmware_index(firmware_index) if firmware_index is not None else None
 
     npm_output = ""
     if not skip_build:
         completed = run(
             list(NPM_BUILD_COMMAND),
             cwd=workspace,
-            env=_build_env(target, docs_url),
+            env=_build_env(target),
             capture_output=True,
             text=True,
             check=False,
@@ -260,29 +249,14 @@ def run_webapp_build(
                 f"npm run build exited with code {completed.returncode}",
                 "fix the reported error and re-run `mo webapp build`",
             )
+        _require_bundle(target, after_build=True)
     else:
-        _require_output(target)
+        _require_bundle(target, after_build=False)
 
     app_version = _read_app_version(target)
 
-    firmware_page: dict[str, Any] | None = None
-    page_path: Path | None = None
-    if index is not None and firmware_index is not None:
-        page_path = write_firmware_page(target, index, public_url=public_url)
-        firmware_page = {
-            "path": page_path.relative_to(target).as_posix(),
-            "entryCount": len(index["firmware"]),
-            "indexSha256": webapp_manifest.sha256_file(firmware_index),
-        }
-
     files = webapp_manifest.collect_files(target)
-    document = webapp_manifest.payload(
-        app_version,
-        hosted=True,
-        public_url=public_url,
-        firmware_page=firmware_page,
-        files=files,
-    )
+    document = webapp_manifest.payload(app_version, hosted=True, files=files)
     webapp_manifest.validate_manifest(document, code="webapp-build-manifest-invalid")
     manifest_path = webapp_manifest.write_manifest(target, document)
 
@@ -291,14 +265,12 @@ def run_webapp_build(
         manifest_path=manifest_path,
         app_version=app_version,
         file_count=len(files),
-        firmware_page=page_path,
         npm_output=npm_output,
     )
 
 
 __all__ = [
     "NPM_BUILD_COMMAND",
-    "WEBAPP_DOCS_URL_ENV",
     "WEBAPP_HOSTED_ENV",
     "WEBAPP_OUT_ENV",
     "WHEEL_PAYLOAD_DIR",

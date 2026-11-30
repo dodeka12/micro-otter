@@ -654,6 +654,32 @@ class NodePaletteView extends ViewBase {
 - **t(key, params)**: Translate key (delegates to i18nService)
 - **_subscribeToLanguageChanges(handler)**: Subscribe to locale changes (auto cleanup)
 
+## Standalone Documents
+
+`privacy.html` is not part of the JSON translation pipeline. It is a self-contained legal document
+copied verbatim into every bundle, so it keeps its own `<style>` and must load no script, stylesheet,
+image, or network resource.
+
+Its languages are `<article>` elements addressed by URL fragment (`#en`, `#de`). CSS shows the
+targeted article; when no article matches, the article marked `privacy-notice--default` (English)
+stays visible. The app passes its active locale through `privacyNoticeUrl()` in
+`src/micro_otter/nodes/html/js/core/privacy-notice-url.ts`, which the title-bar menu, the About dialog
+and the first-run notice all use. An unsupported app locale therefore opens the English notice rather
+than an empty page.
+
+To add a notice language:
+
+1. Add an `<article id="<code>" class="privacy-notice" lang="<code>">` with the translated copy.
+2. Add a native-language link to the `.language-picker` navigation, with the app's flag from
+   `html/locales/icon-<code>.svg` copied inline into `.language-picker__flag`. The page cannot load
+   that file, so the flag is decorative inline SVG; keep the paths and colours identical to the app
+   icon.
+3. If the editor UI is translated too, add the code to `html/locales/locales.json` and
+   `html/locales/<code>.json`.
+
+The fragment contract is the only coupling: the notice needs no build step, no fetch, and no access
+to `I18nService`.
+
 ## Related Documentation
 
 - [View System Architecture](../view-system/view-system-architecture.md) - View lifecycle and integration

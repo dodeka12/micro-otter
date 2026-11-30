@@ -2,8 +2,7 @@
 
 Rendering and argument handling only: the build orchestration lives in
 :mod:`micro_otter.tools.webapp_build` (with the manifest in
-:mod:`micro_otter.tools.webapp_manifest` and the ``/firmware`` page in
-:mod:`micro_otter.tools.webapp_firmware_page`) and the publication in
+:mod:`micro_otter.tools.webapp_manifest`) and the publication in
 :mod:`micro_otter.tools.webapp_upload`, so the work stays usable without Typer or Rich.
 
 Every command resolves configuration through ``micro-otter.toml`` / ``--config`` /
@@ -21,7 +20,6 @@ import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import SplitResult, urlsplit
 
 import typer
 from rich import box
@@ -50,13 +48,6 @@ webapp_app = typer.Typer(
 DEFAULT_OUT_DIR = Path("_dist") / "webapp-hosted"
 """Default `--out`: never `_dist/webapp`, which is the wheel payload."""
 
-ROOT_HOSTING_HINT = (
-    "host the app at the root of a vhost or on its own subdomain: the bundle fetches "
-    "/html/version.json, /html/locales/*.json, /html/icons/*, /html/styles/*, /html/vendor/*, "
-    "/device/* and /firmware/* with root-absolute paths"
-)
-"""Why a public URL may not carry a path; also the follow-up (base-URL support) it names."""
-
 
 def _load(config_path: Path | None) -> Config:
     """Resolve the configuration, printing a configuration error and exiting ``2``."""
@@ -81,62 +72,6 @@ def _fail_webapp(error: WebappError, *, secret: str | None = None) -> None:
     raise typer.Exit(code=error.exit_code)
 
 
-def _parse_absolute_url(value: str, *, option: str, code: str) -> SplitResult:
-    """Return *value* parsed as an absolute ``http``/``https`` URL.
-
-    Raises:
-        WebappError: *code* when the scheme is not ``http(s)`` or the URL has no host.
-    """
-
-    try:
-        parsed = urlsplit(value.strip())
-    except ValueError as error:
-        raise WebappError(
-            code,
-            f"{option} {value!r} is not a valid URL",
-            hint="pass an absolute URL such as https://docs.example.invalid/install",
-        ) from error
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise WebappError(
-            code,
-            f"{option} {value!r} is not an absolute http(s) URL",
-            hint="pass an absolute URL such as https://docs.example.invalid/install",
-        )
-    return parsed
-
-
-def _validate_docs_url(value: str | None) -> str | None:
-    """Return the ``--docs-url`` value when it is an absolute http(s) URL."""
-
-    if value is None:
-        return None
-    _parse_absolute_url(
-        value, option="--docs-url", code="webapp-build-docs-url-invalid"
-    )
-    return value.strip()
-
-
-def _validate_public_url(value: str | None) -> str | None:
-    """Return the ``--public-url`` value when it names the root of a host.
-
-    A path would need base-URL support the bundle does not have: every runtime fetch is
-    root-absolute, so the app would 404 under ``/otter/``.
-    """
-
-    if value is None:
-        return None
-    parsed = _parse_absolute_url(
-        value, option="--public-url", code="webapp-build-public-url-invalid"
-    )
-    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
-        raise WebappError(
-            "webapp-build-public-url-invalid",
-            f"--public-url {value!r} must not carry a path, query or fragment",
-            hint=ROOT_HOSTING_HINT,
-        )
-    return value.strip()
-
-
 def _result_payload(result: WebappBuildResult) -> dict[str, object]:
     """Return the camelCase ``--json-output`` payload of one build."""
 
@@ -144,7 +79,6 @@ def _result_payload(result: WebappBuildResult) -> dict[str, object]:
         "outDir": str(result.out_dir),
         "appVersion": result.app_version,
         "fileCount": result.file_count,
-        "firmwarePage": str(result.firmware_page) if result.firmware_page else None,
         "manifestPath": str(result.manifest_path),
     }
 
@@ -158,10 +92,6 @@ def _build_table(result: WebappBuildResult) -> Table:
     table.add_row("Out dir", str(result.out_dir))
     table.add_row("App version", result.app_version)
     table.add_row("Files", str(result.file_count))
-    table.add_row(
-        "Firmware page",
-        str(result.firmware_page) if result.firmware_page is not None else "-",
-    )
     table.add_row("Manifest", str(result.manifest_path))
     return table
 
@@ -173,25 +103,10 @@ def build_command(
         "--out",
         help="Output directory; `_dist/webapp` (the wheel payload) is refused",
     ),
-    firmware_index: Path | None = typer.Option(
-        None,
-        "--firmware-index",
-        help="Release index.json to render firmware/index.html from",
-    ),
-    docs_url: str | None = typer.Option(
-        None,
-        "--docs-url",
-        help="Absolute documentation URL the hosted notice links to",
-    ),
-    public_url: str | None = typer.Option(
-        None,
-        "--public-url",
-        help="Absolute root URL the bundle will be served from; recorded in the manifest",
-    ),
     no_build: bool = typer.Option(
         False,
         "--no-build",
-        help="Skip npm and re-render the page and manifest of an existing --out",
+        help="Skip npm and re-write the manifest of an existing --out",
     ),
     json_output: bool = typer.Option(
         False,
@@ -211,8 +126,7 @@ def build_command(
     Firmware tab.
     `_dist/webapp` (the wheel payload) is refused; the default is `_dist/webapp-hosted`.
 
-    With --firmware-index the command also renders firmware/index.html from that release index.
-    In every case it writes webapp-build.json last: the file list, sizes and hashes
+    After the build the command writes webapp-build.json last: the file list, sizes and hashes
     `mo webapp upload` verifies against.
     Nothing about a destination host is stored.
     """
@@ -220,14 +134,9 @@ def build_command(
     config = _load(config_path)
 
     try:
-        resolved_docs_url = _validate_docs_url(docs_url)
-        resolved_public_url = _validate_public_url(public_url)
         result = run_webapp_build(
             workspace=config.workspace_root,
             out_dir=out,
-            docs_url=resolved_docs_url,
-            firmware_index=firmware_index,
-            public_url=resolved_public_url,
             skip_build=no_build,
         )
     except WebappError as error:
@@ -408,7 +317,7 @@ def upload_command(
     verify: bool = typer.Option(
         False,
         "--verify",
-        help="Compare the host and the public version with the manifest",
+        help="Compare the host with the manifest",
     ),
     dry_run: bool = typer.Option(
         False,

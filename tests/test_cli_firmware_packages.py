@@ -52,6 +52,34 @@ def test_package_writes_zip(tmp_path):
     assert output.is_file()
 
 
+def test_package_prints_the_notice_location(tmp_path):
+    image = _write_image(tmp_path / "source")
+    output = tmp_path / "out.firmware.zip"
+
+    result = runner.invoke(
+        app, ["firmware", "package", str(image), "-o", str(output)]
+    )
+
+    assert result.exit_code == 0
+    assert "Notices: NOTICES.md" in result.stdout
+
+
+def test_package_json_output_carries_the_notice_path(tmp_path):
+    image = _write_image(tmp_path / "source")
+    output = tmp_path / "out.firmware.zip"
+
+    result = runner.invoke(
+        app,
+        ["firmware", "package", str(image), "-o", str(output), "--json-output"],
+    )
+
+    payload = json.loads(result.stdout)
+    assert result.exit_code == 0
+    assert payload["packagePath"] == str(output)
+    assert payload["imagePath"] == str(image.resolve())
+    assert payload["noticesPath"] == "NOTICES.md"
+
+
 def test_fw_alias_invokes_package(tmp_path):
     image = _write_image(tmp_path / "source")
     output = tmp_path / "out.firmware.zip"
@@ -267,4 +295,43 @@ def test_import_file_url_is_invalid(tmp_path):
 
     assert result.exit_code == 1
     assert "archive-url-invalid" in result.output
+
+
+def test_export_json_output_carries_the_notice_path(tmp_path):
+    publish = tmp_path / "publish"
+    publish.mkdir()
+    package = package_firmware_image(_write_image(tmp_path / "source"))
+    runner.invoke(app, ["firmware", "import", str(package), "--firmware-dir", str(publish)])
+    output = tmp_path / "exported.firmware.zip"
+
+    result = runner.invoke(
+        app,
+        [
+            "firmware",
+            "export",
+            "1.0.1",
+            "--firmware-dir",
+            str(publish),
+            "-o",
+            str(output),
+            "--json-output",
+        ],
+    )
+
+    payload = json.loads(result.stdout)
+    assert result.exit_code == 0
+    assert payload["packagePath"] == str(output)
+    assert payload["noticesPath"] == "NOTICES.md"
+
+
+def test_import_prints_the_landed_notice_path(tmp_path):
+    package = package_firmware_image(_write_image(tmp_path / "source"))
+    publish = tmp_path / "publish"
+
+    result = runner.invoke(
+        app, ["firmware", "import", str(package), "--firmware-dir", str(publish)]
+    )
+
+    assert result.exit_code == 0
+    assert f"Notices: {(publish / 'NOTICES.md').resolve()}" in result.stdout
 

@@ -45,6 +45,8 @@ After a successful compile and artifact verification:
 4. Publish the `<stem>.manifest.json` sidecar (v2 or v3, see
    [backend-compile-interface-contract.md](backend-compile-interface-contract.md) and
    [firmware-identity.md](firmware-identity.md)).
+5. Publish `<stem>.NOTICES.md` beside the image, rendered from the same manifest and the
+   backend's provenance. See [firmware-notices.md](firmware-notices.md).
 
 Both import paths prepare the root through `local_firmware.ensure_publish_root()`, while
 `resolve_publish_root()` only *resolves* it: `ensure_publish_root` resolves, creates a missing folder

@@ -32,7 +32,7 @@ firmware-side statement of the same rule.
 
 - **[configuration.md](configuration.md)** - Configuration reference: precedence chain (`CLI flag > environment > micro-otter.toml > platform default`), TOML schema, platform defaults, state-directory location, and the `toolchain`/`doctor`/`serve` contracts with their JSON payloads and exit codes.
 
-- **[hosted-webapp.md](hosted-webapp.md)** - The browser-only hosted build: `mo webapp build` and its environment seam, the surfaces hosted mode turns off, the shipped CSP, the `/firmware/` page rendered from a release index, `webapp-build.json`, and `mo webapp upload` with its publication order, prune safety and verification.
+- **[hosted-webapp.md](hosted-webapp.md)** - The browser-only hosted build: `mo webapp build` and its environment seam, the surfaces hosted mode turns off, the project links, the shipped CSP and `privacy.html`, `webapp-build.json`, and `mo webapp upload` with its publication order, prune safety and verification.
 
 ## Environment Checks
 

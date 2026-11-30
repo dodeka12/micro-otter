@@ -1,24 +1,22 @@
 // Copyright (c) 2025 Christian Perwass; SPDX-License-Identifier: GPL-3.0-only
 //
-// Contract for the hosted build flag. `vite.config.js` `define` injects two globals; only the
+// Contract for the hosted build flag. `vite.config.js` `define` injects one global; only the
 // boolean `true` switches modes, and the app-meta cases pin the one request a hosted bundle must
-// never make.
+// never make. Project URLs are not build inputs, so this module exposes no docs-url reader.
 
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-    isHostedBuild,
-    getHostedDocsUrl,
-} from '../../src/micro_otter/nodes/html/js/core/build-mode.js';
+import * as buildMode from '../../src/micro_otter/nodes/html/js/core/build-mode.js';
 import { resolveAppVersion } from '../../src/micro_otter/nodes/html/js/core/app-meta.js';
+
+const { isHostedBuild } = buildMode;
 
 const originalFetch = globalThis.fetch;
 
 /** Restore the injected globals and `fetch` so one case cannot leak into the next. */
 afterEach(() => {
     delete globalThis.__MICRO_OTTER_HOSTED__;
-    delete globalThis.__MICRO_OTTER_DOCS_URL__;
     delete globalThis.__MICRO_OTTER_APP_VERSION__;
     if (originalFetch === undefined) {
         delete globalThis.fetch;
@@ -45,17 +43,10 @@ describe('isHostedBuild', () => {
     });
 });
 
-describe('getHostedDocsUrl', () => {
-    it('is null when the injected value is absent, blank or not a string', () => {
-        for (const value of [undefined, '', '   ', 42, null]) {
-            globalThis.__MICRO_OTTER_DOCS_URL__ = value;
-            assert.equal(getHostedDocsUrl(), null, `value ${JSON.stringify(value)} yields null`);
-        }
-    });
-
-    it('returns the trimmed url', () => {
-        globalThis.__MICRO_OTTER_DOCS_URL__ = '  https://example.invalid/install  ';
-        assert.equal(getHostedDocsUrl(), 'https://example.invalid/install');
+describe('build-mode exports', () => {
+    it('exposes no docs-url reader', () => {
+        assert.equal('getHostedDocsUrl' in buildMode, false);
+        assert.equal('__MICRO_OTTER_DOCS_URL__' in buildMode, false);
     });
 });
 

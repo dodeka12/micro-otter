@@ -9,7 +9,10 @@ delegates here.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
+import re
 import shutil
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -34,11 +37,53 @@ from ..build_profile import BuildProfile
 from ..build_toolchain import build_micropython_command, prepend_clean_target
 from ..process_stream import discard_log, run_streamed_process
 from ..staging_runner import run_staging
-from .base import BackendStatus, BuildEvent, BuildRequest, BuildResult, StreamCallback
+from .base import (
+    BackendStatus,
+    BuildEvent,
+    BuildRequest,
+    BuildResult,
+    PlatformComponent,
+    PlatformProvenance,
+    StreamCallback,
+)
 
 BACKEND_ID = "esp-idf"
 
 SUPPORTED_TARGETS: tuple[str, ...] = ("esp32", "esp32s2", "esp32s3")
+
+_COMPONENT_COVERS: dict[str, str] = {
+    "micropython": "The MicroPython runtime and the modules frozen into the image.",
+    "esp-idf": "The ESP-IDF platform, including components that ship no separate licence file.",
+    "freertos": "FreeRTOS-Kernel, the scheduler and task primitives linked into the image.",
+    "lwip": "lwIP, the network stack linked into the image.",
+    "mbedtls": "mbedTLS, the TLS and cryptography library linked into the image.",
+    "wpa_supplicant": "wpa_supplicant, the Wi-Fi authentication component linked into the image.",
+    "bt": "The Bluetooth controller and NimBLE host linked into the image.",
+    "nimble": "The NimBLE Bluetooth host linked into the image.",
+    "uzlib": "uzlib, the DEFLATE implementation linked by MicroPython.",
+    "littlefs": "LittleFS, the filesystem implementation linked into the image.",
+}
+"""One neutral sentence per component family, keyed by component name."""
+
+_FAMILY_FALLBACK_COMPONENTS: dict[str, tuple[str, ...]] = {
+    "esp32": ("esp-idf", "esp32", "freertos", "lwip", "mbedtls", "wpa_supplicant"),
+    "esp32s2": ("esp-idf", "esp32s2", "freertos", "lwip", "mbedtls", "wpa_supplicant"),
+    "esp32s3": ("esp-idf", "esp32s3", "freertos", "lwip", "mbedtls", "wpa_supplicant"),
+}
+"""Grounded fallback list per chip family when no build description exists."""
+
+_MODIFICATION_NOTES: dict[str, str] = {
+    "micropython": (
+        "Micro-Otter freezes its runtime files and node-package modules into the build; "
+        "upstream MicroPython sources are otherwise unchanged."
+    ),
+    "esp-idf": (
+        "Micro-Otter builds through the MicroPython esp32 port; ESP-IDF sources and "
+        "precompiled libraries are unchanged."
+    ),
+}
+"""Changes Micro-Otter makes, keyed by the component they apply to."""
+
 
 
 def _is_port_directory(candidate: Path) -> bool:
@@ -71,21 +116,39 @@ def _resolve_idf_py() -> str | None:
 
 
 def _detect_idf_version() -> str | None:
-    """Return the ESP-IDF version from ``<idf_path>/version.txt`` when readable.
+    """Return the ESP-IDF version from its public version header when readable.
 
-    Reading the pinned checkout avoids spawning ``idf.py --version`` (and the
-    Python environment it would initialise) from a status probe.
+    ESP-IDF 5.x ships no ``version.txt``; the authoritative local answer is
+    ``components/esp_common/include/esp_idf_version.h``, whose three integer
+    defines are parsed here. Reading the pinned checkout avoids spawning
+    ``idf.py --version`` (and the Python environment it would initialise) from a
+    status probe.
     """
 
     try:
         idf_path = get_config().idf_path
     except ConfigError:
         return None
+    header = idf_path / "components" / "esp_common" / "include" / "esp_idf_version.h"
     try:
-        version_text = (idf_path / "version.txt").read_text(encoding="utf-8").strip()
+        text = header.read_text(encoding="utf-8")
     except OSError:
         return None
-    return version_text or None
+
+    parts: dict[str, int] = {}
+    for name in ("MAJOR", "MINOR", "PATCH"):
+        match = re.search(
+            rf"#\s*define\s+ESP_IDF_VERSION_{name}\s+"
+            r"(0[xX][0-9A-Fa-f]+|\d+)",
+            text,
+        )
+        if match is None:
+            return None
+        try:
+            parts[name] = int(match.group(1), 0)
+        except ValueError:
+            return None
+    return f"{parts['MAJOR']}.{parts['MINOR']}.{parts['PATCH']}"
 
 
 def _emit(callback: StreamCallback | None, event: BuildEvent) -> None:
@@ -278,6 +341,280 @@ def _run_esp_idf_pipeline(
 
 
 
+def _idf_root() -> Path | None:
+    """Return the configured ESP-IDF tree, or ``None`` when it is absent.
+
+    ``get_config().idf_path`` is the only source of the toolchain path; no direct
+    ``$IDF_PATH`` read is allowed here.
+    """
+
+    try:
+        root = get_config().idf_path
+    except ConfigError:
+        return None
+    return root if root.is_dir() else None
+
+
+def _read_license(path: Path, root: Path) -> tuple[str | None, str | None, str | None]:
+    """Return ``(text, sha256, relative path)`` for a licence file, tolerating failure."""
+
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None, None, None
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    try:
+        relative = path.relative_to(root).as_posix()
+    except ValueError:
+        relative = path.name
+    return text, digest, relative
+
+
+def _license_files(component_dir: Path) -> tuple[Path, ...]:
+    """Return licence files under *component_dir*, walking at most three levels."""
+
+    if not component_dir.is_dir():
+        return ()
+    found: list[Path] = []
+    for directory, child_dirs, filenames in os.walk(component_dir):
+        depth = len(Path(directory).relative_to(component_dir).parts)
+        if depth >= 3:
+            child_dirs[:] = []
+        for filename in filenames:
+            if filename.startswith(("LICENSE", "COPYING", "NOTICE")):
+                found.append(Path(directory) / filename)
+    return tuple(sorted(found))
+
+
+def _copyright(text: str | None) -> str | None:
+    """Return the leading attribution lines of *text* up to the first blank line."""
+
+    if not text:
+        return None
+    leading: list[str] = []
+    for line in text.splitlines():
+        if not line.strip():
+            break
+        leading.append(line.strip())
+    copyright_line = "\n".join(leading).strip()
+    return copyright_line or None
+
+
+def _covers(name: str) -> str:
+    """Return the neutral coverage sentence for *name*."""
+
+    return _COMPONENT_COVERS.get(name.lower(), f"The {name} component of the platform image.")
+
+
+def _component(
+    *,
+    name: str,
+    version: str | None,
+    text: str | None,
+    digest: str | None,
+    license_file: str | None,
+    covers: str,
+    no_own_file: bool = False,
+) -> PlatformComponent:
+    """Return one component record with the facts read from the toolchain."""
+
+    coverage = covers
+    if no_own_file:
+        coverage = (
+            f"{coverage} This component ships no licence file of its own; the platform "
+            "root licence is quoted instead."
+        )
+    return PlatformComponent(
+        name=name,
+        version=version,
+        covers=coverage,
+        copyright=_copyright(text),
+        license_file=license_file,
+        license_text=text,
+        license_sha256=digest,
+        modification_note=_MODIFICATION_NOTES.get(name.lower()),
+    )
+
+def _root_license(root: Path, warnings: list[str]) -> tuple[str | None, str | None, str | None]:
+    """Return the platform root licence, or record why it could not be read."""
+
+    root_license = root / "LICENSE"
+    text, digest, relative = _read_license(root_license, root)
+    if text is None:
+        warnings.append(f"platform root licence {root_license} could not be read")
+    return text, digest, relative
+
+
+def _component_from_directory(
+    *,
+    name: str,
+    version: str | None,
+    root: Path,
+    warnings: list[str],
+) -> PlatformComponent:
+    """Return one component from the licence files under its own directory."""
+
+    component_dir = root / "components" / name
+    files = () if name == "esp-idf" else _license_files(component_dir)
+    if files:
+        texts: list[str] = []
+        relatives: list[str] = []
+        for path in files:
+            text, _digest, relative = _read_license(path, root)
+            if text is None:
+                warnings.append(f"licence file {path} could not be read")
+                continue
+            texts.append(text.rstrip())
+            if relative is not None:
+                relatives.append(relative)
+        if texts:
+            combined = "\n\n".join(texts)
+            digest = hashlib.sha256(combined.encode("utf-8")).hexdigest()
+            return _component(
+                name=name,
+                version=version,
+                text=combined,
+                digest=digest,
+                license_file=", ".join(relatives),
+                covers=_covers(name),
+            )
+
+    if name != "esp-idf":
+        warnings.append(f"component {name} has no licence file of its own")
+    text, digest, relative = _root_license(root, warnings)
+    return _component(
+        name=name,
+        version=version,
+        text=text,
+        digest=digest,
+        license_file=relative,
+        covers=_covers(name),
+        no_own_file=True,
+    )
+
+
+def _micropython_component(
+    request: BuildRequest, warnings: list[str]
+) -> PlatformComponent | None:
+    """Return the MicroPython component from its own licence file, when readable."""
+
+    root = request.micropython_root
+    license_path = root / "LICENSE"
+    text, digest, relative = _read_license(license_path, root)
+    if text is None:
+        warnings.append(f"MicroPython licence {license_path} could not be read")
+        return None
+    versions = request.constituent_versions
+    version = versions.micropython_version if versions is not None else None
+    return _component(
+        name="micropython",
+        version=version,
+        text=text,
+        digest=digest,
+        license_file=relative,
+        covers=_covers("micropython"),
+    )
+
+def _build_components(request: BuildRequest, warnings: list[str]) -> tuple[str, ...] | None:
+    """Return the linked component names from the build's project description.
+
+    ``project_description.json`` is the build system's own account of what the
+    image linked, which is the only answer that is not a guess. A missing
+    description is not an error: the caller uses the grounded family fallback.
+    """
+
+    try:
+        artifact = _discover_artifact(request)
+    except Exception as error:  # noqa: BLE001 - metadata must not fail a build
+        warnings.append(f"build artifact could not be located for provenance: {error}")
+        return None
+    if artifact is None:
+        warnings.append("no successful build directory was found for provenance")
+        return None
+    description = artifact.parent / "project_description.json"
+    try:
+        payload = json.loads(description.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        warnings.append(f"build description {description} could not be read: {error}")
+        return None
+    raw = payload.get("build_components") if isinstance(payload, dict) else None
+    if not isinstance(raw, list):
+        warnings.append(f"build description {description} has no build_components list")
+        return None
+    return tuple(item for item in raw if isinstance(item, str) and item)
+
+
+def _family_fallback(request: BuildRequest, warnings: list[str]) -> tuple[str, ...]:
+    """Return a grounded per-family component list when no description exists."""
+
+    candidates = (
+        getattr(request.target, "chip", None),
+        request.target.build_params.get("port"),
+        request.target.name.lower(),
+    )
+    for candidate in candidates:
+        if isinstance(candidate, str):
+            family = _FAMILY_FALLBACK_COMPONENTS.get(candidate.lower())
+            if family is not None:
+                return family
+    warnings.append(
+        "no build description or known chip family was available; only the platform "
+        "root components are recorded"
+    )
+    return ("esp-idf",)
+
+
+def _esp_idf_provenance(request: BuildRequest) -> PlatformProvenance:
+    """Build the ESP-IDF provenance without raising or spawning a process."""
+
+    warnings: list[str] = []
+    root = _idf_root()
+    platform_version = _detect_idf_version()
+    components: list[PlatformComponent] = []
+
+    micropython = _micropython_component(request, warnings)
+    if micropython is not None:
+        components.append(micropython)
+
+    if root is None:
+        warnings.append("ESP-IDF toolchain tree is not available; no platform components recorded")
+        return PlatformProvenance(
+            backend_id=BACKEND_ID,
+            platform_name="ESP-IDF",
+            platform_version=platform_version,
+            components=tuple(components),
+            warnings=tuple(dict.fromkeys(warnings)),
+        )
+
+    names = _build_components(request, warnings)
+    if names is None:
+        names = _family_fallback(request, warnings)
+
+    version_by_name = {"esp-idf": platform_version}
+    if request.constituent_versions is not None:
+        version_by_name["micropython"] = request.constituent_versions.micropython_version
+
+    for name in ("esp-idf", *names):
+        if any(component.name == name for component in components):
+            continue
+        components.append(
+            _component_from_directory(
+                name=name,
+                version=version_by_name.get(name),
+                root=root,
+                warnings=warnings,
+            )
+        )
+
+    return PlatformProvenance(
+        backend_id=BACKEND_ID,
+        platform_name="ESP-IDF",
+        platform_version=platform_version,
+        components=tuple(components),
+        warnings=tuple(dict.fromkeys(warnings)),
+    )
+
+
 class EspIdfBackend:
     """Build backend adapter over the MicroPython/ESP-IDF make pipeline."""
 
@@ -370,4 +707,16 @@ class EspIdfBackend:
             artifact_path=orchestration.artifact_path,
             orchestration=orchestration,
         )
+
+    def provenance(self, request: BuildRequest) -> PlatformProvenance:
+        """Return the ESP-IDF licence facts for the built image.
+
+        The version comes from the toolchain's version header, the component list
+        from ``project_description.json``, and each component's licence from the
+        file that ships beside its code. Every gap is a warning; this method
+        raises in none of those cases and never spawns a process.
+        """
+
+        return _esp_idf_provenance(request)
+
 

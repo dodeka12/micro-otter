@@ -156,6 +156,7 @@ def build_firmware_manifest(
     git_source: Mapping[str, Any] | None = None,
     finished_at: str | None = None,
     package_variants: Mapping[str, str] | None = None,
+    provenance: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the sidecar ``firmware-manifest.json`` payload for one image.
 
@@ -170,6 +171,11 @@ def build_firmware_manifest(
     Passing *package_variants* records the effective ``packageId → variantId`` map
     at the top level behind ``schemaVersion: 3``; leaving it ``None`` keeps the v2
     sidecar byte-identical (no ``packageVariants`` key at all).
+
+    *provenance* is the backend's licence record, written as a top-level
+    ``provenance`` key only when supplied. It is deliberately outside
+    :func:`firmware_content_hash`, so an image's identity never moves when a
+    toolchain reports its components.
     """
 
     expected_hash = firmware_content_hash(
@@ -223,4 +229,6 @@ def build_firmware_manifest(
         manifest["optimizationLevel"] = optimization_level
     if file_hashes is not None:
         manifest["fileHashes"] = dict(file_hashes)
+    if provenance is not None:
+        manifest["provenance"] = dict(provenance)
     return manifest

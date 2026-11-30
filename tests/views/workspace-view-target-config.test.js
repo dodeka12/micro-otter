@@ -169,6 +169,35 @@ describe('WorkspaceView target config menu actions', () => {
         assert.equal(openCalls.length, 1);
         assert.deepEqual(openCalls[0], ['/privacy.html', '_blank', 'noopener,noreferrer']);
     });
+
+    it('opens the privacy notice in the editor language', () => {
+        const openCalls = [];
+        const originalWindow = global.window;
+        global.window = {
+            open: (...args) => {
+                openCalls.push(args);
+                return null;
+            },
+        };
+
+        try {
+            const view = new WorkspaceView({
+                workspace: {},
+                i18nService: {
+                    currentLocale: 'de',
+                    t: (key) => key,
+                    addEventListener: () => {},
+                    removeEventListener: () => {},
+                },
+            });
+            view._handleOpenPrivacyNotice();
+        } finally {
+            global.window = originalWindow;
+        }
+
+        assert.equal(openCalls.length, 1);
+        assert.deepEqual(openCalls[0], ['/privacy.html#de', '_blank', 'noopener,noreferrer']);
+    });
 });
 
 describe('WorkspaceView target config restore flow', () => {

@@ -66,6 +66,7 @@ def _fake_orchestration(
     build_exit_code: int | None = 0,
     sources_removed: int = 0,
     artifact_path: Path | None = None,
+    provenance=None,
 ):
     selected_cwd = command_cwd or (tmp_path / "src" / "micropython" / "ports" / "esp32")
     return mock.Mock(
@@ -79,6 +80,7 @@ def _fake_orchestration(
         ),
         build_exit_code=build_exit_code,
         artifact_path=artifact_path,
+        provenance=provenance,
     )
 
 
@@ -455,6 +457,52 @@ def test_execute_compile_runtime_request_success_payload(tmp_path: Path):
     assert result.payload["paths"]["firmwareHistory"] == str(tmp_path / "firmware_history.json")
     assert "latestVersionsRegistry" not in result.payload["paths"]
     assert "firmwareHistory" in result.payload["paths"]
+
+
+def test_execute_compile_runtime_request_publishes_a_notice(tmp_path: Path):
+    """The publish call receives the rendered notice for the same manifest."""
+
+    _write_target_mapping(tmp_path)
+    report = _fake_report(tmp_path)
+    request = CompileRuntimeRequest(runtime_id="general", board="esp32", workspace_root=tmp_path)
+    orchestration = _fake_orchestration(
+        tmp_path,
+        report,
+        artifact_path=tmp_path / "firmware.bin",
+    )
+
+    with (
+        mock.patch(
+            "micro_otter.tools.firmware_compile.compile_command.run_build_orchestration",
+            return_value=orchestration,
+        ),
+        mock.patch(
+            "micro_otter.tools.firmware_compile.compile_command.verify_firmware_artifact",
+            return_value=mock.Mock(
+                path=tmp_path / "firmware.bin", size_bytes=2, sha256="sha256:abc"
+            ),
+        ),
+        mock.patch(
+            "micro_otter.tools.firmware_compile.compile_command.publish_firmware_artifact",
+            return_value=mock.Mock(
+                path=tmp_path / "published" / "image.bin",
+                size_bytes=2,
+                sha256="sha256:abc",
+                created=True,
+            ),
+        ) as publish_mock,
+        mock.patch(
+            "micro_otter.tools.firmware_compile.compile_command.append_firmware_history",
+            return_value=tmp_path / "firmware_history.json",
+        ),
+    ):
+        result = execute_compile_runtime_request(request)
+
+    assert result.exit_code == 0
+    notice = publish_mock.call_args.kwargs["notices"]
+    assert "Firmware notice:" in notice
+    assert "Board: `esp32`" in notice
+    assert "did not record the platform components" in notice
 
 
 def _write_device_json(path: Path, payload: object) -> None:

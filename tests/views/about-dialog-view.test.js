@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { AboutDialogView } from '../../src/micro_otter/nodes/html/js/views/about-dialog-view.js';
 import { OPEN_SOURCE_PACKAGES } from '../../src/micro_otter/nodes/html/js/core/app-meta.js';
+import { PROJECT_LINKS } from '../../src/micro_otter/nodes/html/js/core/project-links.js';
 
-function createI18nService() {
+function createI18nService(currentLocale = 'en') {
     const translations = {
         'dialog.about.title': 'Micro-Otter',
         'dialog.about.subtitle': 'Visual Node Editor for Microprocessors',
@@ -24,6 +25,7 @@ function createI18nService() {
     };
 
     return {
+        currentLocale,
         t(key, params = {}) {
             const template = translations[key] || key;
             return template.replace(/\{\{\s*([\w]+)\s*\}\}/g, (_, token) => {
@@ -107,6 +109,69 @@ describe('AboutDialogView', () => {
             (entry) => entry.textContent === 'Privacy Notice'
         );
         assert.ok(privacyLink, 'Expected Privacy Notice link in About dialog');
-        assert.equal(privacyLink.getAttribute('href'), '/privacy.html');
+        assert.equal(privacyLink.getAttribute('href'), '/privacy.html#en');
+    });
+
+    it('resolves every footer link to a real destination', () => {
+        const dialog = new AboutDialogView({
+            appVersion: '1.2.3-test',
+            i18nService: createI18nService(),
+        });
+
+        dialog.attachTo(container);
+
+        const linkByLabel = (label) =>
+            Array.from(container.querySelectorAll('.about-dialog a')).find(
+                (entry) => entry.textContent === label
+            );
+
+        const expected = [
+            ['Documentation', PROJECT_LINKS.docs],
+            ['GitHub Repository', PROJECT_LINKS.repository],
+            ['Report Issue', PROJECT_LINKS.issues],
+            ['Privacy Notice', '/privacy.html#en'],
+        ];
+
+        for (const [label, href] of expected) {
+            const link = linkByLabel(label);
+            assert.ok(link, `Expected the ${label} link`);
+            assert.equal(link.getAttribute('href'), href, label);
+
+            const linkHref = link.getAttribute('href') || '';
+            assert.equal(
+                linkHref.startsWith('https://github.com/micro-otter'),
+                false,
+                `${label} does not point at the placeholder organisation`
+            );
+            if (label !== 'Privacy Notice') {
+                assert.ok(new URL(linkHref).host, `${label} names a host`);
+            }
+        }
+
+        for (const link of container.querySelectorAll('.about-dialog a')) {
+            const href = link.getAttribute('href') || '';
+            if (!href.startsWith('https://')) {
+                continue;
+            }
+            assert.equal(link.getAttribute('target'), '_blank', href);
+            const rel = link.getAttribute('rel') || '';
+            assert.ok(rel.includes('noopener'), `${href} carries noopener`);
+            assert.ok(rel.includes('noreferrer'), `${href} carries noreferrer`);
+        }
+    });
+
+    it('opens the privacy notice in the active language', () => {
+        const dialog = new AboutDialogView({
+            appVersion: '1.2.3-test',
+            i18nService: createI18nService('de'),
+        });
+
+        dialog.attachTo(container);
+
+        const privacyLink = Array.from(container.querySelectorAll('.about-dialog a')).find(
+            (entry) => entry.textContent === 'Privacy Notice'
+        );
+        assert.ok(privacyLink, 'Expected Privacy Notice link in About dialog');
+        assert.equal(privacyLink.getAttribute('href'), '/privacy.html#de');
     });
 });

@@ -3,8 +3,10 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { PROJECT_LINKS } from '../../../src/micro_otter/nodes/html/js/core/project-links.js';
 import { FirmwareBuildView } from '../../../src/micro_otter/nodes/html/js/views/firmware-build-view.js';
 import {
+    createFakeClient,
     createOptions,
     createRuntime,
     createStore,
@@ -85,9 +87,8 @@ describe('FirmwareBuildView capabilities', () => {
 
     afterEach(() => {
         teardownDom({ dom, container });
-        // The hosted cases below set these; `teardownDom` only clears the DOM globals.
+        // The hosted cases below set this; `teardownDom` only clears the DOM globals.
         delete globalThis.__MICRO_OTTER_HOSTED__;
-        delete globalThis.__MICRO_OTTER_DOCS_URL__;
     });
 
     /** The Build pane's icon-only Build control. */
@@ -289,7 +290,6 @@ describe('FirmwareBuildView capabilities', () => {
 
     it('explains the hosted editor instead of the server outage', async () => {
         globalThis.__MICRO_OTTER_HOSTED__ = true;
-        globalThis.__MICRO_OTTER_DOCS_URL__ = 'https://example.invalid/install';
         window.marked = autolinkMarked();
 
         const store = createStore(unavailableSnapshot('unreachable'));
@@ -306,13 +306,18 @@ describe('FirmwareBuildView capabilities', () => {
             0,
             'nothing to diagnose without a server'
         );
-        const anchors = host.querySelectorAll('a');
-        assert.equal(anchors.length, 1, 'one install link');
-        assert.equal(anchors[0].getAttribute('href'), 'https://example.invalid/install');
+        assert.ok(
+            host.textContent.includes(PROJECT_LINKS.docsInstall),
+            'the notice names the install page'
+        );
+        assert.ok(
+            host.textContent.includes(PROJECT_LINKS.releases),
+            'the notice names the published images'
+        );
         view.detach();
     });
 
-    it('invents no install link when the build carried no docs url', async () => {
+    it('links the frozen project pages without a build-time URL', async () => {
         globalThis.__MICRO_OTTER_HOSTED__ = true;
         window.marked = autolinkMarked();
 
@@ -323,7 +328,40 @@ describe('FirmwareBuildView capabilities', () => {
 
         const host = offline();
         assert.match(host.textContent, /firmwareBuild\.hosted\.body/);
-        assert.equal(host.querySelectorAll('a').length, 0, 'no default host anywhere');
+        assert.ok(host.textContent.includes(PROJECT_LINKS.docsInstall));
+        assert.ok(host.textContent.includes(PROJECT_LINKS.releases));
+        const hrefs = Array.from(
+            host.querySelectorAll('a'),
+            (anchor) => anchor.getAttribute('href')
+        );
+        assert.equal(
+            hrefs.some((href) => href.includes('/firmware')),
+            false,
+            'no link points at the retired firmware page'
+        );
+        view.detach();
+    });
+
+    it('opens no server channel in a hosted build', async () => {
+        globalThis.__MICRO_OTTER_HOSTED__ = true;
+        const fetchUrls = [];
+        global.fetch = async (url) => {
+            fetchUrls.push(String(url));
+            return { ok: true, status: 200, json: async () => ({ schemaVersion: 1, boards: [] }) };
+        };
+
+        const store = createStore(unavailableSnapshot('unreachable'));
+        const client = createFakeClient();
+        const view = new FirmwareBuildView(
+            createOptions({ store, runtime: createRuntime(), client })
+        );
+        view.attachTo(container);
+        await tick();
+
+        assert.deepEqual(fetchUrls, [], 'the static host is never asked for serial ports');
+        assert.equal(store.refreshCalls, 0, 'no capability probe reaches the host');
+        assert.equal(client.connectCalls, 0, 'no firmware WebSocket is opened');
+        assert.equal(offline().hidden, false, 'the hosted notice still renders');
         view.detach();
     });
 
@@ -336,6 +374,8 @@ describe('FirmwareBuildView capabilities', () => {
         const host = offline();
         assert.match(host.textContent, /firmwareBuild\.offline\.body/);
         assert.doesNotMatch(host.textContent, /firmwareBuild\.hosted\.body/);
+        assert.equal(host.textContent.includes(PROJECT_LINKS.docsInstall), false);
+        assert.equal(host.textContent.includes(PROJECT_LINKS.releases), false);
         view.detach();
     });
 });
