@@ -16,7 +16,7 @@
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="../graph-panel/">
+        <link rel="next" href="../demos/">
       
       
         
@@ -650,6 +650,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#wiring-tab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wiring tab
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Wiring tab">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wiring-diagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wiring diagram
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#collections" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -675,6 +703,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -4640,6 +4696,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#wiring-tab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wiring tab
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Wiring tab">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wiring-diagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wiring diagram
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#collections" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4745,6 +4829,67 @@ graph toolbar above it.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="wiring-tab">Wiring tab<a class="headerlink" href="#wiring-tab" title="Permanent link">&para;</a></h2>
+<p>The last tab of every collection is <strong>Wiring</strong>. It lists every pin the program uses, across all graphs
+of the collection, one row per pin slot in tab order — so it answers "what is on GPIO4?" without
+opening each graph.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Graph</td>
+<td>the graph the node lives in</td>
+</tr>
+<tr>
+<td>Node</td>
+<td>the name of the node</td>
+</tr>
+<tr>
+<td>Pin</td>
+<td>the pin the node is set to, or <code>not set</code></td>
+</tr>
+<tr>
+<td>Function</td>
+<td>what the slot is for, e.g. <code>pwm.output</code></td>
+</tr>
+<tr>
+<td>Note</td>
+<td>the text you type for that slot</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Note is the only cell you type in.</strong> It belongs to the node and its slot, not to the pin number:
+  choosing a different pin for that node keeps the text and the row simply shows the new pin.</li>
+<li><strong>The note is part of the collection</strong>, so it is exported, imported and backed up with the collection.</li>
+<li><strong>The tab cannot be closed, renamed or dragged.</strong> It is always there, last in the strip.</li>
+<li><strong>The table refreshes when you open the tab, when you edit a graph, and after a collection change.</strong> A
+  pin whose name comes from the target — <code>GPIO4</code> on one board, another number on the next — therefore
+  shows the new target's names on your next visit to the tab.</li>
+<li>A pin the selected target does not offer for that function stays in the row and is marked as a
+  warning, so a target change cannot silently hide a pin you wired.</li>
+</ul>
+<h3 id="wiring-diagram">Wiring diagram<a class="headerlink" href="#wiring-diagram" title="Permanent link">&para;</a></h3>
+<p>Under the table you can keep one picture of your setup, so the collection says not only which pin
+carries the LED but also where the LED, the resistor and the connector sit. The picture is stored
+<strong>inside</strong> the collection, so it travels with an export and a backup.</p>
+<ul>
+<li><strong>Add diagram</strong> (or <strong>Replace diagram</strong>) takes an SVG file from your machine. A file that is not an
+  SVG drawing, a broken file and a file larger than 256 KiB are refused with a message.</li>
+<li>The caption line under the toolbar is optional; it is the picture's name inside the collection.</li>
+<li><strong>Download diagram</strong> writes the stored picture back out as an <code>.svg</code> file.</li>
+<li>The mouse wheel zooms around the pointer, dragging pans, and <strong>Fit to view</strong> returns to the whole
+  picture.</li>
+<li>The table and the diagram each have a header that collapses them, so a wide table and a large drawing
+  share the tab without fighting.</li>
+<li>The picture is never sent to the device: deployment uploads the program, not the documentation.</li>
+<li>Zoom and pan are not remembered — reopening the collection shows the whole picture again.</li>
+</ul>
 <h2 id="collections">Collections<a class="headerlink" href="#collections" title="Permanent link">&para;</a></h2>
 <p>The collection selector in the title bar switches graphs, target, runtime and version together. Menu
 → Collection export/import moves a collection between browsers as JSON.</p>
@@ -4770,11 +4915,13 @@ graph toolbar above it.</p>
 </tr>
 </tbody>
 </table>
-<p>The collection's name, runtime, target, version and web asset format are edited in the Settings tab;
-see <a href="../settings-view/">Settings view</a>.</p>
+<p>The collection's name, runtime, target, version, description, tags and licence are edited in the
+Settings tab; see <a href="../settings-view/">Settings view</a>. To start from a finished program instead of an
+empty collection, open <strong>Collection → Browse Demos</strong>; see <a href="../demos/">Demo collections</a>.</p>
 <h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../graph-panel/">Graph panel</a> — editing the open graph.</li>
+<li><a href="../demos/">Demo collections</a> — starting from a shipped program.</li>
 <li><a href="../deploy-view/">Deploy view</a> — sending the collection to a device.</li>
 </ul>
 

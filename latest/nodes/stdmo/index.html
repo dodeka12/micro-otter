@@ -594,6 +594,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../app/demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../app/graph-panel/" class="md-nav__link">
         
   
@@ -4694,7 +4722,7 @@ angle becomes a sweep instead of a slam.</p>
 <tbody>
 <tr>
 <td>Pin</td>
-<td>a GPIO number, 0–40; the pin must support PWM</td>
+<td>picked from the PWM-capable GPIOs of the active target</td>
 </tr>
 <tr>
 <td>Pulse range</td>
@@ -4745,8 +4773,10 @@ angle becomes a sweep instead of a slam.</p>
   disabled servo still moves through your graph's logic.</li>
 <li>The pulse train is fixed at 50 Hz, the standard hobby-servo frame rate, and the node updates at most
   every 20 ms.</li>
-<li>The pin is a plain number, not a dropdown over the target's capabilities: a wrong pin is only
-  rejected by the device, not by the editor.</li>
+<li>The pin is a dropdown over the pins the active target advertises for PWM, so the editor rejects a
+  non-PWM pin before deployment instead of the device failing at boot.</li>
+<li>A pin that stops being offered after a target change is replaced by the first pin the new target
+  offers for PWM.</li>
 </ul>
 <h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
 <ul>

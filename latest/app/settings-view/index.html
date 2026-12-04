@@ -596,6 +596,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../graph-panel/" class="md-nav__link">
         
   
@@ -854,6 +882,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Collection Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verified-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -4677,6 +4722,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Collection Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#verified-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -4790,11 +4852,85 @@ all open by default.</p>
 <td>Collection Version</td>
 <td>read-only; the version the collection is currently at</td>
 </tr>
+<tr>
+<td>Description</td>
+<td>free text describing what the collection is for; shown on several lines</td>
+</tr>
+<tr>
+<td>Tags</td>
+<td>labels for the collection, separated by commas</td>
+</tr>
+<tr>
+<td>Author</td>
+<td>who built the collection</td>
+</tr>
+<tr>
+<td>Licence</td>
+<td>the licence the collection is under, such as <code>MIT</code> or <code>GPL-3.0-only</code></td>
+</tr>
+<tr>
+<td>Licence URL</td>
+<td>a web address holding the licence text; any other text is dropped</td>
+</tr>
+<tr>
+<td>Source</td>
+<td>where the collection came from, such as the demo it was based on</td>
+</tr>
 </tbody>
 </table>
+<p>The six descriptive fields are your own words: they are stored as written, they are not translated,
+and they never change the version number. An inserted demo fills them in from the demo; edit them
+freely.</p>
 <p>Changing the runtime rebuilds the target list. When the current target is not offered by the new
 runtime, the first target of that runtime is selected instead.</p>
 <p>The title bar shows the same runtime, target and version; see <a href="../">The app</a>.</p>
+<h4 id="verified-run">Verified run<a class="headerlink" href="#verified-run" title="Permanent link">&para;</a></h4>
+<p>Below the descriptive fields sits a read-only <strong>Verified Run</strong> group. It is empty until you record a
+run, and it holds what a run is worth remembering:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Date</td>
+<td>when you recorded the run</td>
+</tr>
+<tr>
+<td>App version</td>
+<td>the Micro-Otter version you recorded it with</td>
+</tr>
+<tr>
+<td>Runtime and target</td>
+<td>the runtime and the board, by the names in the target list</td>
+</tr>
+<tr>
+<td>Collection version</td>
+<td>the collection's version at the time of the run</td>
+</tr>
+<tr>
+<td>Packages</td>
+<td>the node packages the collection uses, with their versions</td>
+</tr>
+</tbody>
+</table>
+<p>Two buttons drive it:</p>
+<ul>
+<li><strong>Record successful run</strong> fills the group with the current date, app version, target, runtime,
+  collection version and package versions. Press it only after you have seen the program work on the
+  device.</li>
+<li><strong>Remove record</strong> deletes it. That is the undo — there is no edit path, because the record stands
+  for one run.</li>
+</ul>
+<p>The app cannot check any of it. It knows that a program was transferred, not that it worked, so the
+record is your own note about your own device, not a guarantee, and it does not say which firmware
+image was running. Any collection can carry one, including one built for the <em>Generic</em> target.</p>
+<p>If you change the collection after recording a run, the group says so and keeps showing the record:
+a note that the program has moved on is more useful than a record that disappears. Recording or
+removing a run does not change the collection version.</p>
 <h3 id="graph-settings">Graph Settings<a class="headerlink" href="#graph-settings" title="Permanent link">&para;</a></h3>
 <p>These apply to the graph in the active tab.</p>
 <table>
