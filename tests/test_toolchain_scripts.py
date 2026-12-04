@@ -144,6 +144,18 @@ def _write_executable(path: Path, body: str) -> Path:
     return path
 
 
+def _apt_packages(dockerfile_text: str) -> list[str]:
+    """Return the package names listed in the image's single ``apt-get install`` block."""
+
+    block = re.search(
+        r"apt-get install -y --no-install-recommends(.*?)\n\s*&&", dockerfile_text, re.DOTALL
+    )
+
+    assert block, "the Dockerfile must install its packages in one apt-get call"
+
+    return re.findall(r"[a-z0-9][a-z0-9.+-]*", block.group(1))
+
+
 def _write_fake_idf_checkout(checkout: Path, *, body: str | None = None) -> Path:
     """Create ``<checkout>/tools/idf.py`` executably echoing the launcher contract."""
 
@@ -689,11 +701,11 @@ def test_devcontainer_links_the_repository_launcher() -> None:
     text = LINK_LAUNCHER_SCRIPT.read_text(encoding="utf-8")
 
     assert "deploy/toolchain/esp-idf/idf.py" in text
-    assert "/usr/local/bin/idf.py" in text
+    assert '${MICRO_OTTER_TOOLCHAIN_DIR:-/opt}/bin/idf.py' in text
     assert "ln -sfn" in text, "the link must be idempotent"
     assert not re.search(
         r"^\s*sudo\s", text, re.MULTILINE
-    ), "the container runs as root; the link must not shell out to sudo"
+    ), "the link runs as the container account; it must not shell out to sudo"
 
     command = json.loads(DEVCONTAINER_JSON.read_text(encoding="utf-8"))["postCreateCommand"]
 
@@ -737,6 +749,49 @@ def test_devcontainer_link_script_fails_when_the_launcher_is_missing(tmp_path: P
     assert "deploy/toolchain/esp-idf/idf.py" in result.stderr
 
 
+def test_devcontainer_link_script_links_into_a_relocated_toolchain_root(tmp_path: Path) -> None:
+    """The link follows ``MICRO_OTTER_TOOLCHAIN_DIR`` instead of hard-coding ``/opt``."""
+
+    repo = tmp_path / "repo"
+    (repo / ".devcontainer").mkdir(parents=True)
+    copied = repo / ".devcontainer" / "link-idf-launcher.sh"
+    shutil.copy2(LINK_LAUNCHER_SCRIPT, copied)
+    launcher = _write_executable(
+        repo / "deploy" / "toolchain" / "esp-idf" / "idf.py", "#!/usr/bin/env bash\nexit 0\n"
+    )
+    toolchain_root = tmp_path / "toolchain"
+
+    result = _run_shell(copied, env=_script_env(MICRO_OTTER_TOOLCHAIN_DIR=str(toolchain_root)))
+
+    assert result.returncode == 0, result.stderr
+    linked = toolchain_root / "bin" / "idf.py"
+    assert linked.is_symlink(), result.stdout
+    assert linked.resolve() == launcher.resolve()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permissions")
+def test_devcontainer_link_script_reports_an_unwritable_toolchain_root(tmp_path: Path) -> None:
+    """A toolchain root the account cannot write fails with the host remedy, not a bare EACCES."""
+
+    repo = tmp_path / "repo"
+    (repo / ".devcontainer").mkdir(parents=True)
+    copied = repo / ".devcontainer" / "link-idf-launcher.sh"
+    shutil.copy2(LINK_LAUNCHER_SCRIPT, copied)
+    _write_executable(
+        repo / "deploy" / "toolchain" / "esp-idf" / "idf.py", "#!/usr/bin/env bash\nexit 0\n"
+    )
+    toolchain_root = tmp_path / "toolchain"
+    (toolchain_root / "bin").mkdir(parents=True)
+    (toolchain_root / "bin").chmod(0o555)
+
+    result = _run_shell(copied, env=_script_env(MICRO_OTTER_TOOLCHAIN_DIR=str(toolchain_root)))
+
+    assert result.returncode == 1, result.stdout
+    assert "error: cannot write into" in result.stderr
+    assert "chown -R $(id -u):$(id -g) ~/micro_otter/opt" in result.stderr
+    assert "Linked" not in result.stdout
+
+
 def test_post_create_script_does_not_install_toolchains() -> None:
     """``post-create.sh`` owns Python/Node/git setup only; the dispatcher owns toolchains."""
 
@@ -758,9 +813,9 @@ def test_post_create_script_does_not_install_toolchains() -> None:
 def test_post_create_script_registers_safe_directories_before_repository_git_commands() -> None:
     """Host-owned bind mounts must be marked safe before any repository-local git command runs.
 
-    The container runs as root while the workspace and the sibling public clone belong to the host
-    user; without a ``safe.directory`` entry git silently stops seeing the repository and the script
-    aborts at ``git config core.hooksPath`` with "fatal: not in a git directory".
+    The container runs as the host's own account, so git normally agrees the repository is usable;
+    the registration is the safety net for a create where the id rewrite did not take effect, and
+    the git commands abort with "fatal: not in a git directory" without it.
     """
 
     text = POST_CREATE_SCRIPT.read_text(encoding="utf-8")
@@ -796,3 +851,76 @@ def test_post_create_script_exports_gpg_tty_for_login_and_interactive_shells() -
     assert (
         "[ -t 0 ] || [ -t 1 ]" in text
     ), "the export must stay silent for shells without a terminal"
+
+
+def test_post_create_script_is_syntactically_valid() -> None:
+    """``post-create.sh`` must pass ``bash -n``."""
+
+    result = subprocess.run(
+        ["bash", "-n", str(POST_CREATE_SCRIPT)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, f"bash -n failed for {POST_CREATE_SCRIPT}: {result.stderr}"
+
+
+def test_post_create_script_reports_foreign_ownership_with_the_host_remedy() -> None:
+    """A tree the account cannot write stops the setup with the host command that hands it back.
+
+    The image installs no ``sudo``, so neither the checkout nor the keyring volume can be taken back
+    from inside the container. Without this check the setup dies in ``npm`` or ``uv`` with a bare
+    "Permission denied" that names neither the cause nor the fix.
+    """
+
+    text = POST_CREATE_SCRIPT.read_text(encoding="utf-8")
+
+    assert "report_foreign_ownership" in text, "post-create.sh must preflight the paths it writes"
+    assert (
+        "chown -R $(id -u):$(id -g) <checkout>" in text
+    ), "the checkout remedy is the host-side sweep from the devcontainer guide"
+    assert (
+        "docker run --rm -v micro-otter-gnupg:/k --entrypoint chown" in text
+    ), "a root-owned keyring volume is reclaimed from the host, where the imported key lives"
+    assert not re.search(
+        r"^\s*sudo\s", text, re.MULTILINE
+    ), "no sudo is installed in the image; the script must print the host command instead"
+
+
+def test_post_create_script_never_claims_the_container_runs_as_root() -> None:
+    """The rationales must describe the current arrangement, or they outlive the change."""
+
+    text = POST_CREATE_SCRIPT.read_text(encoding="utf-8").lower()
+
+    assert "container runs as root" not in text
+    assert "updateremoteuseruid" in text, "the header must name the id rewrite that makes it work"
+
+
+def test_post_create_script_tells_the_operator_to_reauthenticate_gh() -> None:
+    """``gh`` auth state is not baked into the image, so the skip has to name the fix."""
+
+    text = POST_CREATE_SCRIPT.read_text(encoding="utf-8")
+
+    assert "gh auth login' then 'gh auth setup-git'" in text
+
+
+def test_dockerfile_creates_the_keyring_directory_for_the_container_account() -> None:
+    """A fresh keyring volume inherits the mountpoint's ownership from the image.
+
+    The volume is mounted at the container home. Without a directory there that belongs to the
+    account, a recreated volume comes back owned by ``root`` and the account cannot write its own
+    keyring until someone reclaims it from the host.
+    """
+
+    text = DOCKERFILE.read_text(encoding="utf-8")
+
+    assert (
+        "install -d -m 0700 -o ubuntu -g ubuntu /home/ubuntu/.gnupg" in text
+    ), "the image must create the keyring mountpoint for the container account"
+
+
+def test_dockerfile_installs_no_package_that_grants_root() -> None:
+    """The account writes only into its home and the bind mounts, so root rights stay out."""
+
+    assert "sudo" not in _apt_packages(DOCKERFILE.read_text(encoding="utf-8"))

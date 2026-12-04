@@ -347,8 +347,9 @@ used the multi-channel mux must be rebuilt with one `select` per condition/value
 - Mixed-union representative and rejection messages: `tests/data/type-conversions.test.js` and
   `tests/data/node-graph-type-compatibility.test.js`.
 - Migration of saved select nodes: `tests/data/runtime-node-definition-migration.test.js`.
-- Shipped demo: `tests/proc/hass-example-collection.test.js` transpiles
-  `src/micro_otter/nodes/device/graphs/examples/mqtt-hass-demo.json` with the single-channel select.
+- hass nodes: `tests/proc/hass-transpiler-integration.test.js` and
+  `tests/proc/hass-generators.test.js`. Shipped demo documents are data, not fixtures, so no suite
+  reads them.
 - Device gates: `npm run check:device-syntax` (the generated code must stay MicroPython-parseable)
   and `tests/test_device_micropython_api_guard.py` (only builtins used, no new module API).
 

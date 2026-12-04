@@ -19,7 +19,7 @@ Sets the angle of a servo motor via PWM.
 
 | Control | Type | Default | Effect |
 |---|---|---|---|
-| `PWM Pin` | number | `0` | PWM pin driving the servo |
+| `PWM Pin` | dropdown | `0` | PWM pin driving the servo |
 | `Min µs` | number | `1000` | pulse width for the minimum angle, in µs |
 | `Max µs` | number | `2000` | pulse width for the maximum angle, in µs |
 | `Range Min` | number | `-90` | angle mapped to the minimum pulse width |
@@ -28,6 +28,9 @@ Sets the angle of a servo motor via PWM.
 
 ## Behaviour
 
+- `PWM Pin` lists the pins the active target advertises for PWM. The stored pin is kept while the
+  target still offers it, and a pin the target does not offer is reported by the editor's capability
+  check rather than by the device at boot.
 - The servo is constructed once at init, so a pin the board cannot drive fails at boot instead of
   doing nothing.
 - Runs every loop pass at a fixed 50 Hz frame rate and never writes more than once per 20 ms.
@@ -43,8 +46,8 @@ sweep the arm lags the output by design.
 
 ## Example
 
-1. Set `PWM Pin` to the GPIO carrying the signal wire, and feed the servo from its own supply with a
-   shared ground.
+1. Set `PWM Pin` — the picker only offers pins the active target advertises for PWM — and feed the
+   servo from its own supply with a shared ground.
 2. Feed `Angle` from `Math` or from a slider input, in degrees inside `Range Min`..`Range Max`.
 3. Lower `Max °/s` for a linkage that must not snap; raise it only once the supply can take the
    current.

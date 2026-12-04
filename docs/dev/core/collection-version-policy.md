@@ -86,6 +86,9 @@ When a collection is transpiled (to preview generated code or to deploy to a dev
 | `CollectionStore.saveCollection()` | Pure persistence — saves whatever state the collection is currently in, including dirty flags |
 | `Collection` constructor / deserialization | Bump happens in the **caller** (the load methods), not during construction |
 | `Workspace.saveActiveCollection()` / `Workspace.saveCollection()` | These are persistence helpers — bump must be explicit at the call site |
+| Editing the collection's `metadata` block | The text describes the collection; it never changes what the graphs build into |
+| The silent `metadata` upgrade on load | A block a newer app added is a shape upgrade, not a change the user made |
+| Recording or removing a `verifiedRun` | The record is the user's note about a run, not part of the program |
 
 ### Additive graph fields do not need a schema bump
 

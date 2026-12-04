@@ -93,6 +93,8 @@ function createCollectionStub(graphs) {
         },
         getUniqueGraphName: () => 'Graph 1',
         getUniqueGraphId: () => 'graph-1',
+        getWiring: () => ({ version: 1, notes: {} }),
+        setWiringNote: () => {},
         on: (_eventName, listener) => {
             listeners.add(listener);
             return () => listeners.delete(listener);
@@ -273,7 +275,8 @@ describe('CollectionView graph deletion', () => {
         );
 
         const tabIds = view.views.map((entry) => entry.id);
-        assert.deepEqual(tabIds, ['graph-1']);
+        // The pinned wiring tab is expected to survive a graph removal.
+        assert.deepEqual(tabIds, ['graph-1', 'collection-wiring']);
         assert.ok(selectionCalls.length > 0, 'Expected the active graph to be republished');
         assert.equal(view.activeId, 'graph-1');
 

@@ -1,0 +1,3477 @@
+{
+  "id": "2aec8264-4cbf-45b0-9216-93828e852060",
+  "title": "Blink",
+  "targetId": "generic_micropython",
+  "deviceRuntimeId": "general",
+  "version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 1,
+    "dirty": {
+      "major": false,
+      "minor": false,
+      "patch": false
+    }
+  },
+  "webAssetGenerationMode": "compressed",
+  "metadata": {
+    "description": "Periodically sets a GPIO to high and low.",
+    "tags": [
+      "LED",
+      "blinking"
+    ],
+    "author": "Christian Perwass",
+    "licence": "GPL3.0",
+    "licenceUrl": "",
+    "source": ""
+  },
+  "verifiedRun": {
+    "verifiedAt": "2026-12-01T13:33:19.240Z",
+    "appVersion": "1.44.3.dev1+gbb05ead28.d20261128",
+    "deviceRuntimeId": "general",
+    "targetId": "generic_micropython",
+    "collectionVersion": "1.0.1",
+    "packages": [
+      {
+        "id": "core",
+        "version": "1.29.0"
+      }
+    ]
+  },
+  "graphs": [
+    {
+      "id": "init-graph",
+      "name": "Init",
+      "executionType": "startup",
+      "enabled": true,
+      "triggerName": "",
+      "signalNames": [],
+      "signalMode": "any",
+      "runOnStart": true,
+      "triggerIntervalMs": 500,
+      "highlightColor": "#5b7fc7",
+      "nodes": [],
+      "connections": [],
+      "documentationAreas": [],
+      "viewportConfig": {
+        "translateX": 0,
+        "translateY": 0,
+        "scale": 1
+      }
+    },
+    {
+      "id": "graph-1",
+      "name": "Graph 1",
+      "executionType": "continuous",
+      "enabled": true,
+      "triggerName": "",
+      "signalNames": [],
+      "signalMode": "any",
+      "runOnStart": true,
+      "triggerIntervalMs": 500,
+      "highlightColor": "#5b7fc7",
+      "nodes": [
+        {
+          "id": "1",
+          "type": "core.time",
+          "typeName": {
+            "en": "Time",
+            "de": "Zeit"
+          },
+          "userName": null,
+          "title": "Time",
+          "icon": "/device/node_pkgs/core/icons/time_24dp.svg",
+          "color": "#5b7fc7",
+          "x": 10080,
+          "y": 4864,
+          "width": 154,
+          "height": 111,
+          "inputs": [],
+          "outputs": [
+            {
+              "id": "out0",
+              "name": {
+                "en": "Now",
+                "de": "Jetzt"
+              },
+              "outputType": "float"
+            },
+            {
+              "id": "out1",
+              "name": {
+                "en": "Delta",
+                "de": "Delta"
+              },
+              "outputType": "float"
+            }
+          ],
+          "controls": [
+            {
+              "id": "unit",
+              "type": "dropdown",
+              "layout": "inline",
+              "label": {
+                "en": "Unit",
+                "de": "Einheit"
+              },
+              "default": "seconds",
+              "options": [
+                {
+                  "value": "seconds",
+                  "label": {
+                    "en": "Seconds",
+                    "de": "Sekunden"
+                  },
+                  "activeInputs": [],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "milliseconds",
+                  "label": {
+                    "en": "Milliseconds",
+                    "de": "Millisekunden"
+                  },
+                  "activeInputs": [],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "microseconds",
+                  "label": {
+                    "en": "Microseconds",
+                    "de": "Mikrosekunden"
+                  },
+                  "activeInputs": [],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                }
+              ],
+              "affectsControls": false,
+              "affectsInputs": false,
+              "affectsOutputs": false
+            }
+          ],
+          "controlValues": {
+            "unit": "seconds"
+          },
+          "inputDefaults": {},
+          "collapsed": false
+        },
+        {
+          "id": "2",
+          "type": "core.range-adapt",
+          "typeName": {
+            "en": "Range Adapt",
+            "de": "Bereich anpassen"
+          },
+          "userName": null,
+          "title": "Range Adapt",
+          "icon": "/device/node_pkgs/core/icons/linear_scale_24dp.svg",
+          "color": "#6b8b9e",
+          "x": 10304,
+          "y": 4864,
+          "width": 162,
+          "height": 153,
+          "inputs": [
+            {
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "defaultControl": {
+                "type": "number",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                },
+                "min": -100000,
+                "max": 100000,
+                "step": 1,
+                "default": 0,
+                "layout": "inline"
+              }
+            },
+            {
+              "id": "default",
+              "name": {
+                "en": "Default",
+                "de": "Standard"
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "defaultControl": {
+                "type": "number",
+                "label": {
+                  "en": "Default",
+                  "de": "Standard"
+                },
+                "min": -100000,
+                "max": 100000,
+                "step": 1,
+                "default": 0,
+                "layout": "inline"
+              }
+            },
+            {
+              "id": "min",
+              "name": {
+                "en": "Minimum",
+                "de": "Minimum"
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "defaultControl": {
+                "type": "number",
+                "label": {
+                  "en": "Minimum",
+                  "de": "Minimum"
+                },
+                "min": -100000,
+                "max": 100000,
+                "step": 1,
+                "default": 0,
+                "layout": "inline"
+              }
+            },
+            {
+              "id": "max",
+              "name": {
+                "en": "Maximum",
+                "de": "Maximum"
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "defaultControl": {
+                "type": "number",
+                "label": {
+                  "en": "Maximum",
+                  "de": "Maximum"
+                },
+                "min": -100000,
+                "max": 100000,
+                "step": 1,
+                "default": 100,
+                "layout": "inline"
+              }
+            },
+            {
+              "id": "invert",
+              "name": {
+                "en": "Invert",
+                "de": "Invertieren"
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "defaultControl": {
+                "type": "checkbox",
+                "label": {
+                  "en": "Invert",
+                  "de": "Invertieren"
+                },
+                "default": false,
+                "layout": "inline"
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "outputType": "float",
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "typeInputSources": [
+                "value",
+                "default"
+              ]
+            }
+          ],
+          "controls": [
+            {
+              "id": "mode",
+              "type": "dropdown",
+              "layout": "inline",
+              "label": {
+                "en": "Mode",
+                "de": "Modus"
+              },
+              "default": "clamp",
+              "options": [
+                {
+                  "value": "clamp",
+                  "label": {
+                    "en": "Clamp",
+                    "de": "Begrenzen"
+                  },
+                  "activeInputs": [
+                    "value",
+                    "min",
+                    "max",
+                    "invert"
+                  ],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "wrap",
+                  "label": {
+                    "en": "Wrap",
+                    "de": "Umlaufen"
+                  },
+                  "activeInputs": [
+                    "value",
+                    "min",
+                    "max",
+                    "invert"
+                  ],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "ping-pong",
+                  "label": {
+                    "en": "Ping-Pong",
+                    "de": "Ping-Pong"
+                  },
+                  "activeInputs": [
+                    "value",
+                    "min",
+                    "max",
+                    "invert"
+                  ],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "to-default",
+                  "label": {
+                    "en": "To Default",
+                    "de": "Auf Standard"
+                  },
+                  "activeInputs": [
+                    "value",
+                    "default",
+                    "min",
+                    "max",
+                    "invert"
+                  ],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                }
+              ],
+              "affectsControls": false,
+              "affectsInputs": true,
+              "affectsOutputs": false
+            }
+          ],
+          "controlValues": {
+            "mode": "wrap"
+          },
+          "inputDefaults": {
+            "value": 0,
+            "default": 0,
+            "min": 0,
+            "max": 2,
+            "invert": false
+          },
+          "collapsed": false
+        },
+        {
+          "id": "4",
+          "type": "core.compare",
+          "typeName": {
+            "en": "Compare",
+            "de": "Vergleich"
+          },
+          "userName": null,
+          "title": "Compare",
+          "icon": "/device/node_pkgs/core/icons/compare_arrows_24dp.svg",
+          "color": "#7ba3d6",
+          "x": 10528,
+          "y": 4864,
+          "width": 171,
+          "height": 134,
+          "inputs": [
+            {
+              "id": "in0",
+              "name": {
+                "en": "A",
+                "de": "A"
+              },
+              "allowedTypes": [
+                "int",
+                "float",
+                "double"
+              ],
+              "defaultControl": {
+                "type": "number",
+                "label": {
+                  "en": "A",
+                  "de": "A"
+                },
+                "min": -1000,
+                "max": 1000,
+                "step": 1,
+                "default": 0,
+                "layout": "inline"
+              }
+            },
+            {
+              "id": "in1",
+              "name": {
+                "en": "B",
+                "de": "B"
+              },
+              "allowedTypes": [
+                "int",
+                "float",
+                "double"
+              ],
+              "defaultControl": {
+                "type": "number",
+                "label": {
+                  "en": "B",
+                  "de": "B"
+                },
+                "min": -1000,
+                "max": 1000,
+                "step": 1,
+                "default": 0,
+                "layout": "inline"
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "id": "out0",
+              "name": {
+                "en": "Result",
+                "de": "Ergebnis"
+              },
+              "outputType": "bool"
+            }
+          ],
+          "controls": [
+            {
+              "id": "operation",
+              "type": "dropdown",
+              "layout": "inline",
+              "label": {
+                "en": "Op.",
+                "de": "Op."
+              },
+              "default": "equal",
+              "options": [
+                {
+                  "value": "less_than",
+                  "label": {
+                    "en": "Less Than",
+                    "de": "Kleiner als"
+                  },
+                  "activeInputs": [],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "less_than_equal",
+                  "label": {
+                    "en": "Less Than Equal",
+                    "de": "Kleiner gleich"
+                  },
+                  "activeInputs": [],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "equal",
+                  "label": {
+                    "en": "Equal",
+                    "de": "Gleich"
+                  },
+                  "activeInputs": [],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "greater_than",
+                  "label": {
+                    "en": "Greater Than",
+                    "de": "Größer als"
+                  },
+                  "activeInputs": [],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                },
+                {
+                  "value": "greater_than_equal",
+                  "label": {
+                    "en": "Greater Than Equal",
+                    "de": "Größer gleich"
+                  },
+                  "activeInputs": [],
+                  "activeOutputs": [],
+                  "activeControls": [],
+                  "inputTypes": {},
+                  "outputTypes": {}
+                }
+              ],
+              "affectsControls": false,
+              "affectsInputs": false,
+              "affectsOutputs": false
+            },
+            {
+              "id": "epsilon",
+              "type": "number",
+              "layout": "inline",
+              "label": {
+                "en": "Epsilon",
+                "de": "Epsilon"
+              },
+              "default": 0,
+              "min": 0,
+              "max": 100000,
+              "step": 0.0001
+            }
+          ],
+          "controlValues": {
+            "operation": "greater_than",
+            "epsilon": 0
+          },
+          "inputDefaults": {
+            "in0": 0,
+            "in1": 1
+          },
+          "collapsed": false
+        },
+        {
+          "id": "5",
+          "type": "core.digital-output",
+          "typeName": {
+            "en": "Digital Output",
+            "de": "Digital-Ausgang"
+          },
+          "userName": null,
+          "title": "Digital Output",
+          "icon": "/device/node_pkgs/core/icons/digital_output_24dp.svg",
+          "color": "#5b7fc7",
+          "x": 10528,
+          "y": 5056,
+          "width": 150,
+          "height": 111,
+          "inputs": [
+            {
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "defaultControl": {
+                "type": "checkbox",
+                "label": {
+                  "en": "Enabled",
+                  "de": "Aktiviert"
+                },
+                "default": true,
+                "layout": "inline"
+              }
+            },
+            {
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "defaultControl": {
+                "type": "checkbox",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                },
+                "default": false,
+                "layout": "inline"
+              }
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "layout": "inline",
+              "label": {
+                "en": "Pin",
+                "de": "Pin"
+              },
+              "default": 2,
+              "options": [],
+              "affectsControls": false,
+              "affectsInputs": false,
+              "affectsOutputs": false,
+              "dynamicOptions": {
+                "source": "targetPinsForCapability",
+                "capabilityKey": "digital.output"
+              }
+            }
+          ],
+          "controlValues": {
+            "pin": 2
+          },
+          "inputDefaults": {
+            "enabled": true,
+            "value": false
+          },
+          "collapsed": false
+        },
+        {
+          "id": "6",
+          "type": "core.print",
+          "typeName": {
+            "en": "Print",
+            "de": "Ausgabe"
+          },
+          "userName": null,
+          "title": "Print",
+          "icon": "/device/node_pkgs/core/icons/output_24dp.svg",
+          "color": "#a56c6f",
+          "x": 10528,
+          "y": 5216,
+          "width": 150,
+          "height": 97,
+          "inputs": [
+            {
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "defaultControl": {
+                "type": "checkbox",
+                "label": {
+                  "en": "Enabled",
+                  "de": "Aktiviert"
+                },
+                "default": true,
+                "layout": "inline"
+              }
+            },
+            {
+              "id": "title",
+              "name": {
+                "en": "Title",
+                "de": "Titel"
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "defaultControl": {
+                "id": "title",
+                "type": "text",
+                "label": {
+                  "en": "Title",
+                  "de": "Titel"
+                },
+                "default": "Value",
+                "layout": "inline"
+              }
+            },
+            {
+              "id": "in0",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ]
+            }
+          ],
+          "outputs": [],
+          "controls": [],
+          "controlValues": {},
+          "inputDefaults": {
+            "enabled": true,
+            "title": "Pin Output"
+          },
+          "collapsed": false
+        }
+      ],
+      "connections": [
+        {
+          "fromNode": "1",
+          "fromIndex": 0,
+          "toNode": "2",
+          "toIndex": 0
+        },
+        {
+          "fromNode": "2",
+          "fromIndex": 0,
+          "toNode": "4",
+          "toIndex": 0
+        },
+        {
+          "fromNode": "4",
+          "fromIndex": 0,
+          "toNode": "5",
+          "toIndex": 1
+        },
+        {
+          "fromNode": "4",
+          "fromIndex": 0,
+          "toNode": "6",
+          "toIndex": 2
+        }
+      ],
+      "documentationAreas": [
+        {
+          "id": "2",
+          "title": "Blinking LED",
+          "markdown": "This is a basic example that shows how to set a digital output periodically to high and low. If you connect an LED with a resistor to the corresponding GPIO, it will blink in second intervals.",
+          "color": "#4a90d9",
+          "contentAlign": "top",
+          "fontSize": "large",
+          "bounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          }
+        }
+      ],
+      "viewportConfig": {
+        "translateX": -7817.989837664393,
+        "translateY": -3606.6385917261828,
+        "scale": 0.7835261664684587
+      }
+    }
+  ],
+  "activeGraphIdx": 1,
+  "history": {
+    "version": 1,
+    "maxDepth": 50,
+    "currentIndex": 49,
+    "operations": [
+      {
+        "id": "d578bdcc-f665-4a8e-bbf6-604cab3a9e75",
+        "type": "node-added",
+        "timestamp": 1796130552084,
+        "description": "Add core.time",
+        "forward": {
+          "nodeId": "1",
+          "nodeData": {
+            "id": "1",
+            "type": "core.time",
+            "typeName": {
+              "en": "Time",
+              "de": "Zeit"
+            },
+            "userName": null,
+            "title": "Time",
+            "icon": "/device/node_pkgs/core/icons/time_24dp.svg",
+            "color": "#5b7fc7",
+            "x": 10080,
+            "y": 4864,
+            "width": 150,
+            "height": 90,
+            "inputs": [],
+            "outputs": [
+              {
+                "id": "out0",
+                "name": {
+                  "en": "Now",
+                  "de": "Jetzt"
+                },
+                "outputType": "float"
+              },
+              {
+                "id": "out1",
+                "name": {
+                  "en": "Delta",
+                  "de": "Delta"
+                },
+                "outputType": "float"
+              }
+            ],
+            "controls": [
+              {
+                "id": "unit",
+                "type": "dropdown",
+                "layout": "inline",
+                "label": {
+                  "en": "Unit",
+                  "de": "Einheit"
+                },
+                "default": "seconds",
+                "options": [
+                  {
+                    "value": "seconds",
+                    "label": {
+                      "en": "Seconds",
+                      "de": "Sekunden"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "milliseconds",
+                    "label": {
+                      "en": "Milliseconds",
+                      "de": "Millisekunden"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "microseconds",
+                    "label": {
+                      "en": "Microseconds",
+                      "de": "Mikrosekunden"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  }
+                ],
+                "affectsControls": false,
+                "affectsInputs": false,
+                "affectsOutputs": false
+              }
+            ],
+            "controlValues": {
+              "unit": "seconds"
+            },
+            "inputDefaults": {},
+            "collapsed": false
+          }
+        },
+        "inverse": {
+          "nodeId": "1"
+        }
+      },
+      {
+        "id": "384daa06-add3-4ad4-9310-3f09b429bce0",
+        "type": "node-width-changed",
+        "timestamp": 1796130552085,
+        "description": "Resize node \"Time\"",
+        "forward": {
+          "nodeId": "1",
+          "patch": {
+            "width": 154
+          }
+        },
+        "inverse": {
+          "nodeId": "1",
+          "patch": {
+            "width": 150
+          }
+        }
+      },
+      {
+        "id": "63430d76-8203-4067-bc58-0f64b0d024d7",
+        "type": "node-added",
+        "timestamp": 1796130556581,
+        "description": "Add core.range-adapt",
+        "forward": {
+          "nodeId": "2",
+          "nodeData": {
+            "id": "2",
+            "type": "core.range-adapt",
+            "typeName": {
+              "en": "Range Adapt",
+              "de": "Bereich anpassen"
+            },
+            "userName": null,
+            "title": "Range Adapt",
+            "icon": "/device/node_pkgs/core/icons/linear_scale_24dp.svg",
+            "color": "#6b8b9e",
+            "x": 10400,
+            "y": 4928,
+            "width": 150,
+            "height": 90,
+            "inputs": [
+              {
+                "id": "value",
+                "name": {
+                  "en": "Value",
+                  "de": "Wert"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Value",
+                    "de": "Wert"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 0,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "default",
+                "name": {
+                  "en": "Default",
+                  "de": "Standard"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Default",
+                    "de": "Standard"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 0,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "min",
+                "name": {
+                  "en": "Minimum",
+                  "de": "Minimum"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Minimum",
+                    "de": "Minimum"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 0,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "max",
+                "name": {
+                  "en": "Maximum",
+                  "de": "Maximum"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Maximum",
+                    "de": "Maximum"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 100,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "invert",
+                "name": {
+                  "en": "Invert",
+                  "de": "Invertieren"
+                },
+                "allowedTypes": [
+                  "bool"
+                ],
+                "defaultControl": {
+                  "type": "checkbox",
+                  "label": {
+                    "en": "Invert",
+                    "de": "Invertieren"
+                  },
+                  "default": false,
+                  "layout": "inline"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "id": "value",
+                "name": {
+                  "en": "Value",
+                  "de": "Wert"
+                },
+                "outputType": "float",
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "typeInputSources": [
+                  "value",
+                  "default"
+                ]
+              }
+            ],
+            "controls": [
+              {
+                "id": "mode",
+                "type": "dropdown",
+                "layout": "inline",
+                "label": {
+                  "en": "Mode",
+                  "de": "Modus"
+                },
+                "default": "clamp",
+                "options": [
+                  {
+                    "value": "clamp",
+                    "label": {
+                      "en": "Clamp",
+                      "de": "Begrenzen"
+                    },
+                    "activeInputs": [
+                      "value",
+                      "min",
+                      "max",
+                      "invert"
+                    ],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "wrap",
+                    "label": {
+                      "en": "Wrap",
+                      "de": "Umlaufen"
+                    },
+                    "activeInputs": [
+                      "value",
+                      "min",
+                      "max",
+                      "invert"
+                    ],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "ping-pong",
+                    "label": {
+                      "en": "Ping-Pong",
+                      "de": "Ping-Pong"
+                    },
+                    "activeInputs": [
+                      "value",
+                      "min",
+                      "max",
+                      "invert"
+                    ],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "to-default",
+                    "label": {
+                      "en": "To Default",
+                      "de": "Auf Standard"
+                    },
+                    "activeInputs": [
+                      "value",
+                      "default",
+                      "min",
+                      "max",
+                      "invert"
+                    ],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  }
+                ],
+                "affectsControls": false,
+                "affectsInputs": true,
+                "affectsOutputs": false
+              }
+            ],
+            "controlValues": {
+              "mode": "clamp"
+            },
+            "inputDefaults": {
+              "value": 0,
+              "default": 0,
+              "min": 0,
+              "max": 100,
+              "invert": false
+            },
+            "collapsed": false
+          }
+        },
+        "inverse": {
+          "nodeId": "2"
+        }
+      },
+      {
+        "id": "6d4ba8ce-c3d9-404f-b7f8-2c85b8d2282b",
+        "type": "node-width-changed",
+        "timestamp": 1796130556582,
+        "description": "Resize node \"Range Adapt\"",
+        "forward": {
+          "nodeId": "2",
+          "patch": {
+            "width": 162
+          }
+        },
+        "inverse": {
+          "nodeId": "2",
+          "patch": {
+            "width": 150
+          }
+        }
+      },
+      {
+        "id": "a6985402-5b20-4c97-b48a-3daccb70d745",
+        "type": "node-width-changed",
+        "timestamp": 1796130558561,
+        "description": "Resize node \"Time\"",
+        "forward": {
+          "nodeId": "1",
+          "patch": {
+            "width": 154
+          }
+        },
+        "inverse": {
+          "nodeId": "1",
+          "patch": {
+            "width": 112
+          }
+        }
+      },
+      {
+        "id": "73753fdc-1c58-4c1b-83f1-d6ac81a9d251",
+        "type": "node-width-changed",
+        "timestamp": 1796130559117,
+        "description": "Resize node \"Time\"",
+        "forward": {
+          "nodeId": "1",
+          "patch": {
+            "width": 89,
+            "x": 10080
+          }
+        },
+        "inverse": {
+          "nodeId": "1",
+          "patch": {
+            "width": 154,
+            "x": 10080
+          }
+        }
+      },
+      {
+        "id": "2f3a2332-e51f-4c5f-b991-d0b088319457",
+        "type": "node-width-changed",
+        "timestamp": 1796130559118,
+        "description": "Resize node \"Time\"",
+        "forward": {
+          "nodeId": "1",
+          "patch": {
+            "width": 154
+          }
+        },
+        "inverse": {
+          "nodeId": "1",
+          "patch": {
+            "width": 89
+          }
+        }
+      },
+      {
+        "id": "1c73cc41-7e5d-4ccb-ac69-a54de842e4be",
+        "type": "connection-added",
+        "timestamp": 1796130560789,
+        "description": "Connect nodes",
+        "forward": {
+          "fromNode": "1",
+          "fromIndex": 0,
+          "toNode": "2",
+          "toIndex": 0
+        },
+        "inverse": {
+          "fromNode": "1",
+          "fromIndex": 0,
+          "toNode": "2",
+          "toIndex": 0
+        }
+      },
+      {
+        "id": "3c5c66ce-f548-4675-8d99-2ebb6e913d20",
+        "type": "selection-changed",
+        "timestamp": 1796130561402,
+        "description": "Select node",
+        "forward": {
+          "selectedNodeIds": [
+            "2"
+          ]
+        },
+        "inverse": {
+          "selectedNodeIds": []
+        }
+      },
+      {
+        "id": "c2a34d19-615d-43d8-98f0-34ea6ddda54d",
+        "type": "node-pos-changed",
+        "timestamp": 1796130562084,
+        "description": "Move node",
+        "forward": {
+          "nodeId": "2",
+          "oldPosition": {
+            "x": 10400,
+            "y": 4928
+          },
+          "newPosition": {
+            "x": 10304,
+            "y": 4864
+          }
+        },
+        "inverse": {
+          "nodeId": "2",
+          "oldPosition": {
+            "x": 10400,
+            "y": 4928
+          },
+          "newPosition": {
+            "x": 10304,
+            "y": 4864
+          }
+        }
+      },
+      {
+        "id": "e2a15565-7c68-4c21-8176-5e64a65f3c29",
+        "type": "control-value-changed",
+        "timestamp": 1796130563861,
+        "description": "Edit control on \"Range Adapt\"",
+        "forward": {
+          "nodeId": "2",
+          "controlValues": {
+            "mode": "wrap"
+          },
+          "connections": [
+            {
+              "fromNode": "1",
+              "fromIndex": 0,
+              "toNode": "2",
+              "toIndex": 0
+            }
+          ]
+        },
+        "inverse": {
+          "nodeId": "2",
+          "controlValues": {
+            "mode": "clamp"
+          },
+          "connections": [
+            {
+              "fromNode": "1",
+              "fromIndex": 0,
+              "toNode": "2",
+              "toIndex": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "2797e0c5-b5f7-49f0-a631-c6009885dc68",
+        "type": "selection-changed",
+        "timestamp": 1796130568296,
+        "description": "Clear selection",
+        "forward": {
+          "selectedNodeIds": []
+        },
+        "inverse": {
+          "selectedNodeIds": [
+            "2"
+          ]
+        }
+      },
+      {
+        "id": "c70749b6-3880-4ee0-beb1-86a58e6447b2",
+        "type": "node-width-changed",
+        "timestamp": 1796130573512,
+        "description": "Resize node \"Range Convert\"",
+        "forward": {
+          "nodeId": "3",
+          "patch": {
+            "width": 192
+          }
+        },
+        "inverse": {
+          "nodeId": "3",
+          "patch": {
+            "width": 150
+          }
+        }
+      },
+      {
+        "id": "282dfe2e-dc3d-4765-b96c-8424933eac27",
+        "type": "node-added",
+        "timestamp": 1796130573512,
+        "description": "Add core.range-convert",
+        "forward": {
+          "nodeId": "3",
+          "nodeData": {
+            "id": "3",
+            "type": "core.range-convert",
+            "typeName": {
+              "en": "Range Convert",
+              "de": "Bereich umrechnen"
+            },
+            "userName": null,
+            "title": "Range Convert",
+            "icon": "/device/node_pkgs/core/icons/fit_page_width_24dp.svg",
+            "color": "#6b8b9e",
+            "x": 10560,
+            "y": 4864,
+            "width": 192,
+            "height": 174,
+            "inputs": [
+              {
+                "id": "value",
+                "name": {
+                  "en": "Value",
+                  "de": "Wert"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Value",
+                    "de": "Wert"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 0,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "inMin",
+                "name": {
+                  "en": "In Min",
+                  "de": "Eingang Min"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "In Min",
+                    "de": "Eingang Min"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 0,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "inMax",
+                "name": {
+                  "en": "In Max",
+                  "de": "Eingang Max"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "In Max",
+                    "de": "Eingang Max"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 100,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "outMin",
+                "name": {
+                  "en": "Out Min",
+                  "de": "Ausgang Min"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Out Min",
+                    "de": "Ausgang Min"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 0,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "outMax",
+                "name": {
+                  "en": "Out Max",
+                  "de": "Ausgang Max"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Out Max",
+                    "de": "Ausgang Max"
+                  },
+                  "min": -100000,
+                  "max": 100000,
+                  "step": 1,
+                  "default": 100,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "power",
+                "name": {
+                  "en": "Exponent",
+                  "de": "Exponent"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Exponent",
+                    "de": "Exponent"
+                  },
+                  "min": 0.1,
+                  "max": 16,
+                  "step": 0.1,
+                  "default": 2,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "sigma",
+                "name": {
+                  "en": "Sigma",
+                  "de": "Sigma"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Sigma",
+                    "de": "Sigma"
+                  },
+                  "min": 0.01,
+                  "max": 100,
+                  "step": 0.05,
+                  "default": 0.51,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "steps",
+                "name": {
+                  "en": "Steps",
+                  "de": "Stufen"
+                },
+                "allowedTypes": [
+                  "float",
+                  "int"
+                ],
+                "initialTypes": [
+                  "float",
+                  "int"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "Steps",
+                    "de": "Stufen"
+                  },
+                  "min": 1,
+                  "max": 1000,
+                  "step": 1,
+                  "default": 4,
+                  "layout": "inline"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "id": "value",
+                "name": {
+                  "en": "Value",
+                  "de": "Wert"
+                },
+                "outputType": "float",
+                "initialTypes": [
+                  "float"
+                ],
+                "allowedTypes": [
+                  "float"
+                ]
+              }
+            ],
+            "controls": [
+              {
+                "id": "conversion",
+                "type": "dropdown",
+                "layout": "inline",
+                "label": {
+                  "en": "Conversion",
+                  "de": "Umrechnung"
+                },
+                "default": "linear",
+                "options": [
+                  {
+                    "value": "linear",
+                    "label": {
+                      "en": "Linear",
+                      "de": "Linear"
+                    },
+                    "activeInputs": [
+                      "value",
+                      "inMin",
+                      "inMax",
+                      "outMin",
+                      "outMax"
+                    ],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "power",
+                    "label": {
+                      "en": "Power",
+                      "de": "Potenz"
+                    },
+                    "activeInputs": [
+                      "value",
+                      "inMin",
+                      "inMax",
+                      "outMin",
+                      "outMax",
+                      "power"
+                    ],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "exponential",
+                    "label": {
+                      "en": "Exponential",
+                      "de": "Exponentiell"
+                    },
+                    "activeInputs": [
+                      "value",
+                      "inMin",
+                      "inMax",
+                      "outMin",
+                      "outMax",
+                      "sigma"
+                    ],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "stepped",
+                    "label": {
+                      "en": "Stepped",
+                      "de": "Stufen"
+                    },
+                    "activeInputs": [
+                      "value",
+                      "inMin",
+                      "inMax",
+                      "outMin",
+                      "outMax",
+                      "steps"
+                    ],
+                    "activeOutputs": [],
+                    "activeControls": [
+                      "quantization"
+                    ],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  }
+                ],
+                "affectsControls": true,
+                "affectsInputs": true,
+                "affectsOutputs": false
+              },
+              {
+                "id": "quantization",
+                "type": "dropdown",
+                "layout": "inline",
+                "label": {
+                  "en": "Quantization",
+                  "de": "Quantisierung"
+                },
+                "default": "floor",
+                "options": [
+                  {
+                    "value": "floor",
+                    "label": {
+                      "en": "Floor",
+                      "de": "Abrunden"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "nearest",
+                    "label": {
+                      "en": "Nearest",
+                      "de": "Nächster Wert"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "ceil",
+                    "label": {
+                      "en": "Ceiling",
+                      "de": "Aufrunden"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  }
+                ],
+                "affectsControls": false,
+                "affectsInputs": false,
+                "affectsOutputs": false
+              }
+            ],
+            "controlValues": {
+              "conversion": "linear",
+              "quantization": "floor"
+            },
+            "inputDefaults": {
+              "value": 0,
+              "inMin": 0,
+              "inMax": 100,
+              "outMin": 0,
+              "outMax": 100,
+              "power": 2,
+              "sigma": 0.51,
+              "steps": 4
+            },
+            "collapsed": false
+          }
+        },
+        "inverse": {
+          "nodeId": "3"
+        }
+      },
+      {
+        "id": "2809ee11-b86d-4788-99c9-dc0b3a02012f",
+        "type": "connection-added",
+        "timestamp": 1796130576915,
+        "description": "Connect nodes",
+        "forward": {
+          "fromNode": "2",
+          "fromIndex": 0,
+          "toNode": "3",
+          "toIndex": 0
+        },
+        "inverse": {
+          "fromNode": "2",
+          "fromIndex": 0,
+          "toNode": "3",
+          "toIndex": 0
+        }
+      },
+      {
+        "id": "a7d8a975-6e04-42b3-abf1-b32cbac3074f",
+        "type": "selection-changed",
+        "timestamp": 1796130583145,
+        "description": "Select node",
+        "forward": {
+          "selectedNodeIds": [
+            "3"
+          ]
+        },
+        "inverse": {
+          "selectedNodeIds": []
+        }
+      },
+      {
+        "id": "3512c7a2-33d7-4797-8b7a-b11b0ea55508",
+        "type": "operation-group",
+        "timestamp": 1796130584068,
+        "description": "Delete node",
+        "operations": [
+          {
+            "id": "0a821ae7-b8a9-4f4f-b5b9-3bbec4cbde0a",
+            "type": "selection-changed",
+            "timestamp": 1796130584068,
+            "description": "Clear selection",
+            "forward": {
+              "selectedNodeIds": []
+            },
+            "inverse": {
+              "selectedNodeIds": [
+                "3"
+              ]
+            }
+          },
+          {
+            "id": "fadae070-1fd6-4a05-ba8a-7307892a69e4",
+            "type": "node-removed",
+            "timestamp": 1796130584069,
+            "description": "Delete core.range-convert",
+            "forward": {
+              "nodeId": "3"
+            },
+            "inverse": {
+              "nodeData": {
+                "id": "3",
+                "type": "core.range-convert",
+                "typeName": {
+                  "en": "Range Convert",
+                  "de": "Bereich umrechnen"
+                },
+                "userName": null,
+                "title": "Range Convert",
+                "icon": "/device/node_pkgs/core/icons/fit_page_width_24dp.svg",
+                "color": "#6b8b9e",
+                "x": 10560,
+                "y": 4864,
+                "width": 192,
+                "height": 174,
+                "inputs": [
+                  {
+                    "id": "value",
+                    "name": {
+                      "en": "Value",
+                      "de": "Wert"
+                    },
+                    "allowedTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "initialTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "defaultControl": {
+                      "type": "number",
+                      "label": {
+                        "en": "Value",
+                        "de": "Wert"
+                      },
+                      "min": -100000,
+                      "max": 100000,
+                      "step": 1,
+                      "default": 0,
+                      "layout": "inline"
+                    }
+                  },
+                  {
+                    "id": "inMin",
+                    "name": {
+                      "en": "In Min",
+                      "de": "Eingang Min"
+                    },
+                    "allowedTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "initialTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "defaultControl": {
+                      "type": "number",
+                      "label": {
+                        "en": "In Min",
+                        "de": "Eingang Min"
+                      },
+                      "min": -100000,
+                      "max": 100000,
+                      "step": 1,
+                      "default": 0,
+                      "layout": "inline"
+                    }
+                  },
+                  {
+                    "id": "inMax",
+                    "name": {
+                      "en": "In Max",
+                      "de": "Eingang Max"
+                    },
+                    "allowedTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "initialTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "defaultControl": {
+                      "type": "number",
+                      "label": {
+                        "en": "In Max",
+                        "de": "Eingang Max"
+                      },
+                      "min": -100000,
+                      "max": 100000,
+                      "step": 1,
+                      "default": 100,
+                      "layout": "inline"
+                    }
+                  },
+                  {
+                    "id": "outMin",
+                    "name": {
+                      "en": "Out Min",
+                      "de": "Ausgang Min"
+                    },
+                    "allowedTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "initialTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "defaultControl": {
+                      "type": "number",
+                      "label": {
+                        "en": "Out Min",
+                        "de": "Ausgang Min"
+                      },
+                      "min": -100000,
+                      "max": 100000,
+                      "step": 1,
+                      "default": 0,
+                      "layout": "inline"
+                    }
+                  },
+                  {
+                    "id": "outMax",
+                    "name": {
+                      "en": "Out Max",
+                      "de": "Ausgang Max"
+                    },
+                    "allowedTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "initialTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "defaultControl": {
+                      "type": "number",
+                      "label": {
+                        "en": "Out Max",
+                        "de": "Ausgang Max"
+                      },
+                      "min": -100000,
+                      "max": 100000,
+                      "step": 1,
+                      "default": 100,
+                      "layout": "inline"
+                    }
+                  },
+                  {
+                    "id": "power",
+                    "name": {
+                      "en": "Exponent",
+                      "de": "Exponent"
+                    },
+                    "allowedTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "initialTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "defaultControl": {
+                      "type": "number",
+                      "label": {
+                        "en": "Exponent",
+                        "de": "Exponent"
+                      },
+                      "min": 0.1,
+                      "max": 16,
+                      "step": 0.1,
+                      "default": 2,
+                      "layout": "inline"
+                    }
+                  },
+                  {
+                    "id": "sigma",
+                    "name": {
+                      "en": "Sigma",
+                      "de": "Sigma"
+                    },
+                    "allowedTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "initialTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "defaultControl": {
+                      "type": "number",
+                      "label": {
+                        "en": "Sigma",
+                        "de": "Sigma"
+                      },
+                      "min": 0.01,
+                      "max": 100,
+                      "step": 0.05,
+                      "default": 0.51,
+                      "layout": "inline"
+                    }
+                  },
+                  {
+                    "id": "steps",
+                    "name": {
+                      "en": "Steps",
+                      "de": "Stufen"
+                    },
+                    "allowedTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "initialTypes": [
+                      "float",
+                      "int"
+                    ],
+                    "defaultControl": {
+                      "type": "number",
+                      "label": {
+                        "en": "Steps",
+                        "de": "Stufen"
+                      },
+                      "min": 1,
+                      "max": 1000,
+                      "step": 1,
+                      "default": 4,
+                      "layout": "inline"
+                    }
+                  }
+                ],
+                "outputs": [
+                  {
+                    "id": "value",
+                    "name": {
+                      "en": "Value",
+                      "de": "Wert"
+                    },
+                    "outputType": "float",
+                    "initialTypes": [
+                      "float"
+                    ],
+                    "allowedTypes": [
+                      "float"
+                    ]
+                  }
+                ],
+                "controls": [
+                  {
+                    "id": "conversion",
+                    "type": "dropdown",
+                    "layout": "inline",
+                    "label": {
+                      "en": "Conversion",
+                      "de": "Umrechnung"
+                    },
+                    "default": "linear",
+                    "options": [
+                      {
+                        "value": "linear",
+                        "label": {
+                          "en": "Linear",
+                          "de": "Linear"
+                        },
+                        "activeInputs": [
+                          "value",
+                          "inMin",
+                          "inMax",
+                          "outMin",
+                          "outMax"
+                        ],
+                        "activeOutputs": [],
+                        "activeControls": [],
+                        "inputTypes": {},
+                        "outputTypes": {}
+                      },
+                      {
+                        "value": "power",
+                        "label": {
+                          "en": "Power",
+                          "de": "Potenz"
+                        },
+                        "activeInputs": [
+                          "value",
+                          "inMin",
+                          "inMax",
+                          "outMin",
+                          "outMax",
+                          "power"
+                        ],
+                        "activeOutputs": [],
+                        "activeControls": [],
+                        "inputTypes": {},
+                        "outputTypes": {}
+                      },
+                      {
+                        "value": "exponential",
+                        "label": {
+                          "en": "Exponential",
+                          "de": "Exponentiell"
+                        },
+                        "activeInputs": [
+                          "value",
+                          "inMin",
+                          "inMax",
+                          "outMin",
+                          "outMax",
+                          "sigma"
+                        ],
+                        "activeOutputs": [],
+                        "activeControls": [],
+                        "inputTypes": {},
+                        "outputTypes": {}
+                      },
+                      {
+                        "value": "stepped",
+                        "label": {
+                          "en": "Stepped",
+                          "de": "Stufen"
+                        },
+                        "activeInputs": [
+                          "value",
+                          "inMin",
+                          "inMax",
+                          "outMin",
+                          "outMax",
+                          "steps"
+                        ],
+                        "activeOutputs": [],
+                        "activeControls": [
+                          "quantization"
+                        ],
+                        "inputTypes": {},
+                        "outputTypes": {}
+                      }
+                    ],
+                    "affectsControls": true,
+                    "affectsInputs": true,
+                    "affectsOutputs": false
+                  },
+                  {
+                    "id": "quantization",
+                    "type": "dropdown",
+                    "layout": "inline",
+                    "label": {
+                      "en": "Quantization",
+                      "de": "Quantisierung"
+                    },
+                    "default": "floor",
+                    "options": [
+                      {
+                        "value": "floor",
+                        "label": {
+                          "en": "Floor",
+                          "de": "Abrunden"
+                        },
+                        "activeInputs": [],
+                        "activeOutputs": [],
+                        "activeControls": [],
+                        "inputTypes": {},
+                        "outputTypes": {}
+                      },
+                      {
+                        "value": "nearest",
+                        "label": {
+                          "en": "Nearest",
+                          "de": "Nächster Wert"
+                        },
+                        "activeInputs": [],
+                        "activeOutputs": [],
+                        "activeControls": [],
+                        "inputTypes": {},
+                        "outputTypes": {}
+                      },
+                      {
+                        "value": "ceil",
+                        "label": {
+                          "en": "Ceiling",
+                          "de": "Aufrunden"
+                        },
+                        "activeInputs": [],
+                        "activeOutputs": [],
+                        "activeControls": [],
+                        "inputTypes": {},
+                        "outputTypes": {}
+                      }
+                    ],
+                    "affectsControls": false,
+                    "affectsInputs": false,
+                    "affectsOutputs": false
+                  }
+                ],
+                "controlValues": {
+                  "conversion": "linear",
+                  "quantization": "floor"
+                },
+                "inputDefaults": {
+                  "value": 0,
+                  "inMin": 0,
+                  "inMax": 100,
+                  "outMin": 0,
+                  "outMax": 100,
+                  "power": 2,
+                  "sigma": 0.51,
+                  "steps": 4
+                },
+                "collapsed": false
+              },
+              "connections": [
+                {
+                  "fromNode": "2",
+                  "fromIndex": 0,
+                  "toNode": "3",
+                  "toIndex": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "5d3008ae-99d3-4091-9a7d-2158c2fc458c",
+        "type": "node-added",
+        "timestamp": 1796130595238,
+        "description": "Add core.compare",
+        "forward": {
+          "nodeId": "4",
+          "nodeData": {
+            "id": "4",
+            "type": "core.compare",
+            "typeName": {
+              "en": "Compare",
+              "de": "Vergleich"
+            },
+            "userName": null,
+            "title": "Compare",
+            "icon": "/device/node_pkgs/core/icons/compare_arrows_24dp.svg",
+            "color": "#7ba3d6",
+            "x": 10592,
+            "y": 4896,
+            "width": 150,
+            "height": 90,
+            "inputs": [
+              {
+                "id": "in0",
+                "name": {
+                  "en": "A",
+                  "de": "A"
+                },
+                "allowedTypes": [
+                  "int",
+                  "float",
+                  "double"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "A",
+                    "de": "A"
+                  },
+                  "min": -1000,
+                  "max": 1000,
+                  "step": 1,
+                  "default": 0,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "in1",
+                "name": {
+                  "en": "B",
+                  "de": "B"
+                },
+                "allowedTypes": [
+                  "int",
+                  "float",
+                  "double"
+                ],
+                "defaultControl": {
+                  "type": "number",
+                  "label": {
+                    "en": "B",
+                    "de": "B"
+                  },
+                  "min": -1000,
+                  "max": 1000,
+                  "step": 1,
+                  "default": 0,
+                  "layout": "inline"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "id": "out0",
+                "name": {
+                  "en": "Result",
+                  "de": "Ergebnis"
+                },
+                "outputType": "bool"
+              }
+            ],
+            "controls": [
+              {
+                "id": "operation",
+                "type": "dropdown",
+                "layout": "inline",
+                "label": {
+                  "en": "Op.",
+                  "de": "Op."
+                },
+                "default": "equal",
+                "options": [
+                  {
+                    "value": "less_than",
+                    "label": {
+                      "en": "Less Than",
+                      "de": "Kleiner als"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "less_than_equal",
+                    "label": {
+                      "en": "Less Than Equal",
+                      "de": "Kleiner gleich"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "equal",
+                    "label": {
+                      "en": "Equal",
+                      "de": "Gleich"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "greater_than",
+                    "label": {
+                      "en": "Greater Than",
+                      "de": "Größer als"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  },
+                  {
+                    "value": "greater_than_equal",
+                    "label": {
+                      "en": "Greater Than Equal",
+                      "de": "Größer gleich"
+                    },
+                    "activeInputs": [],
+                    "activeOutputs": [],
+                    "activeControls": [],
+                    "inputTypes": {},
+                    "outputTypes": {}
+                  }
+                ],
+                "affectsControls": false,
+                "affectsInputs": false,
+                "affectsOutputs": false
+              },
+              {
+                "id": "epsilon",
+                "type": "number",
+                "layout": "inline",
+                "label": {
+                  "en": "Epsilon",
+                  "de": "Epsilon"
+                },
+                "default": 0,
+                "min": 0,
+                "max": 100000,
+                "step": 0.0001
+              }
+            ],
+            "controlValues": {
+              "operation": "equal",
+              "epsilon": 0
+            },
+            "inputDefaults": {
+              "in0": 0,
+              "in1": 0
+            },
+            "collapsed": false
+          }
+        },
+        "inverse": {
+          "nodeId": "4"
+        }
+      },
+      {
+        "id": "e128867f-44b4-43e4-8780-6c0e3a689cd7",
+        "type": "node-width-changed",
+        "timestamp": 1796130595240,
+        "description": "Resize node \"Compare\"",
+        "forward": {
+          "nodeId": "4",
+          "patch": {
+            "width": 171
+          }
+        },
+        "inverse": {
+          "nodeId": "4",
+          "patch": {
+            "width": 150
+          }
+        }
+      },
+      {
+        "id": "76d88000-31b7-4072-aef5-8a78b25abc53",
+        "type": "selection-changed",
+        "timestamp": 1796130596027,
+        "description": "Select node",
+        "forward": {
+          "selectedNodeIds": [
+            "4"
+          ]
+        },
+        "inverse": {
+          "selectedNodeIds": []
+        }
+      },
+      {
+        "id": "4023c06e-d78d-4e8f-aa05-bfd7582af7a9",
+        "type": "node-pos-changed",
+        "timestamp": 1796130596629,
+        "description": "Move node",
+        "forward": {
+          "nodeId": "4",
+          "oldPosition": {
+            "x": 10592,
+            "y": 4896
+          },
+          "newPosition": {
+            "x": 10560,
+            "y": 4864
+          }
+        },
+        "inverse": {
+          "nodeId": "4",
+          "oldPosition": {
+            "x": 10592,
+            "y": 4896
+          },
+          "newPosition": {
+            "x": 10560,
+            "y": 4864
+          }
+        }
+      },
+      {
+        "id": "6a42a66e-566b-45ad-a9bb-f23bc25f62d3",
+        "type": "connection-added",
+        "timestamp": 1796130598624,
+        "description": "Connect nodes",
+        "forward": {
+          "fromNode": "2",
+          "fromIndex": 0,
+          "toNode": "4",
+          "toIndex": 0
+        },
+        "inverse": {
+          "fromNode": "2",
+          "fromIndex": 0,
+          "toNode": "4",
+          "toIndex": 0
+        }
+      },
+      {
+        "id": "fc8ed328-77bf-4e53-bbe3-8444f6408470",
+        "type": "control-value-changed",
+        "timestamp": 1796130601923,
+        "description": "Edit control on \"Compare\"",
+        "forward": {
+          "nodeId": "4",
+          "controlValues": {
+            "operation": "greater_than",
+            "epsilon": 0
+          },
+          "connections": [
+            {
+              "fromNode": "2",
+              "fromIndex": 0,
+              "toNode": "4",
+              "toIndex": 0
+            }
+          ]
+        },
+        "inverse": {
+          "nodeId": "4",
+          "controlValues": {
+            "operation": "equal",
+            "epsilon": 0
+          },
+          "connections": [
+            {
+              "fromNode": "2",
+              "fromIndex": 0,
+              "toNode": "4",
+              "toIndex": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "7b82c282-b500-4724-832b-c79eb664c85f",
+        "type": "selection-changed",
+        "timestamp": 1796130605747,
+        "description": "Clear selection",
+        "forward": {
+          "selectedNodeIds": []
+        },
+        "inverse": {
+          "selectedNodeIds": [
+            "4"
+          ]
+        }
+      },
+      {
+        "id": "b7437360-6a6a-411e-91e8-483810ca26bc",
+        "type": "selection-changed",
+        "timestamp": 1796130607576,
+        "description": "Select node",
+        "forward": {
+          "selectedNodeIds": [
+            "4"
+          ]
+        },
+        "inverse": {
+          "selectedNodeIds": []
+        }
+      },
+      {
+        "id": "2318a496-7d65-42e2-9526-eb6709a06310",
+        "type": "node-pos-changed",
+        "timestamp": 1796130608477,
+        "description": "Move node",
+        "forward": {
+          "nodeId": "4",
+          "oldPosition": {
+            "x": 10560,
+            "y": 4864
+          },
+          "newPosition": {
+            "x": 10528,
+            "y": 4864
+          }
+        },
+        "inverse": {
+          "nodeId": "4",
+          "oldPosition": {
+            "x": 10560,
+            "y": 4864
+          },
+          "newPosition": {
+            "x": 10528,
+            "y": 4864
+          }
+        }
+      },
+      {
+        "id": "a65e6eb8-cc2b-4ae1-b594-071a72988761",
+        "type": "node-added",
+        "timestamp": 1796130614761,
+        "description": "Add core.digital-output",
+        "forward": {
+          "nodeId": "5",
+          "nodeData": {
+            "id": "5",
+            "type": "core.digital-output",
+            "typeName": {
+              "en": "Digital Output",
+              "de": "Digital-Ausgang"
+            },
+            "userName": null,
+            "title": "Digital Output",
+            "icon": "/device/node_pkgs/core/icons/digital_output_24dp.svg",
+            "color": "#5b7fc7",
+            "x": 10528,
+            "y": 5152,
+            "width": 150,
+            "height": 90,
+            "inputs": [
+              {
+                "id": "enabled",
+                "name": {
+                  "en": "Enabled",
+                  "de": "Aktiviert"
+                },
+                "allowedTypes": [
+                  "bool"
+                ],
+                "initialTypes": [
+                  "bool"
+                ],
+                "defaultControl": {
+                  "type": "checkbox",
+                  "label": {
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                  },
+                  "default": true,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "value",
+                "name": {
+                  "en": "Value",
+                  "de": "Wert"
+                },
+                "allowedTypes": [
+                  "bool"
+                ],
+                "defaultControl": {
+                  "type": "checkbox",
+                  "label": {
+                    "en": "Value",
+                    "de": "Wert"
+                  },
+                  "default": false,
+                  "layout": "inline"
+                }
+              }
+            ],
+            "outputs": [],
+            "controls": [
+              {
+                "id": "pin",
+                "type": "dropdown",
+                "layout": "inline",
+                "label": {
+                  "en": "Pin",
+                  "de": "Pin"
+                },
+                "default": 2,
+                "options": [],
+                "affectsControls": false,
+                "affectsInputs": false,
+                "affectsOutputs": false,
+                "dynamicOptions": {
+                  "source": "targetPinsForCapability",
+                  "capabilityKey": "digital.output"
+                }
+              }
+            ],
+            "controlValues": {
+              "pin": 2
+            },
+            "inputDefaults": {
+              "enabled": true,
+              "value": false
+            },
+            "collapsed": false
+          }
+        },
+        "inverse": {
+          "nodeId": "5"
+        }
+      },
+      {
+        "id": "9202e0a1-3aff-4771-b8cc-3e25af21bd89",
+        "type": "connection-added",
+        "timestamp": 1796130621174,
+        "description": "Connect nodes",
+        "forward": {
+          "fromNode": "4",
+          "fromIndex": 0,
+          "toNode": "5",
+          "toIndex": 1
+        },
+        "inverse": {
+          "fromNode": "4",
+          "fromIndex": 0,
+          "toNode": "5",
+          "toIndex": 1
+        }
+      },
+      {
+        "id": "7d8a0333-763b-464d-a0c9-f9dd9e08cac9",
+        "type": "selection-changed",
+        "timestamp": 1796130622088,
+        "description": "Select node",
+        "forward": {
+          "selectedNodeIds": [
+            "5"
+          ]
+        },
+        "inverse": {
+          "selectedNodeIds": [
+            "4"
+          ]
+        }
+      },
+      {
+        "id": "8fcb6893-7e63-4159-9a02-af91f32b23c0",
+        "type": "node-pos-changed",
+        "timestamp": 1796130624981,
+        "description": "Move node",
+        "forward": {
+          "nodeId": "5",
+          "oldPosition": {
+            "x": 10528,
+            "y": 5152
+          },
+          "newPosition": {
+            "x": 10528,
+            "y": 5056
+          }
+        },
+        "inverse": {
+          "nodeId": "5",
+          "oldPosition": {
+            "x": 10528,
+            "y": 5152
+          },
+          "newPosition": {
+            "x": 10528,
+            "y": 5056
+          }
+        }
+      },
+      {
+        "id": "5c69043c-4c3c-4045-97fe-402e6143719a",
+        "type": "node-added",
+        "timestamp": 1796130628970,
+        "description": "Add core.print",
+        "forward": {
+          "nodeId": "6",
+          "nodeData": {
+            "id": "6",
+            "type": "core.print",
+            "typeName": {
+              "en": "Print",
+              "de": "Ausgabe"
+            },
+            "userName": null,
+            "title": "Print",
+            "icon": "/device/node_pkgs/core/icons/output_24dp.svg",
+            "color": "#a56c6f",
+            "x": 10592,
+            "y": 5248,
+            "width": 150,
+            "height": 90,
+            "inputs": [
+              {
+                "id": "enabled",
+                "name": {
+                  "en": "Enabled",
+                  "de": "Aktiviert"
+                },
+                "allowedTypes": [
+                  "bool"
+                ],
+                "initialTypes": [
+                  "bool"
+                ],
+                "defaultControl": {
+                  "type": "checkbox",
+                  "label": {
+                    "en": "Enabled",
+                    "de": "Aktiviert"
+                  },
+                  "default": true,
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "title",
+                "name": {
+                  "en": "Title",
+                  "de": "Titel"
+                },
+                "allowedTypes": [
+                  "string"
+                ],
+                "initialTypes": [
+                  "string"
+                ],
+                "defaultControl": {
+                  "id": "title",
+                  "type": "text",
+                  "label": {
+                    "en": "Title",
+                    "de": "Titel"
+                  },
+                  "default": "Value",
+                  "layout": "inline"
+                }
+              },
+              {
+                "id": "in0",
+                "name": {
+                  "en": "Value",
+                  "de": "Wert"
+                },
+                "allowedTypes": [
+                  "any"
+                ],
+                "initialTypes": [
+                  "any"
+                ]
+              }
+            ],
+            "outputs": [],
+            "controls": [],
+            "controlValues": {},
+            "inputDefaults": {
+              "enabled": true,
+              "title": "Value"
+            },
+            "collapsed": false
+          }
+        },
+        "inverse": {
+          "nodeId": "6"
+        }
+      },
+      {
+        "id": "3dcca236-604f-40e6-a5fa-e149e4f612d5",
+        "type": "selection-changed",
+        "timestamp": 1796130631238,
+        "description": "Select node",
+        "forward": {
+          "selectedNodeIds": [
+            "6"
+          ]
+        },
+        "inverse": {
+          "selectedNodeIds": [
+            "5"
+          ]
+        }
+      },
+      {
+        "id": "9137333e-9eba-475b-a7e7-d6e6b6b3a9a7",
+        "type": "node-pos-changed",
+        "timestamp": 1796130631891,
+        "description": "Move node",
+        "forward": {
+          "nodeId": "6",
+          "oldPosition": {
+            "x": 10592,
+            "y": 5248
+          },
+          "newPosition": {
+            "x": 10528,
+            "y": 5216
+          }
+        },
+        "inverse": {
+          "nodeId": "6",
+          "oldPosition": {
+            "x": 10592,
+            "y": 5248
+          },
+          "newPosition": {
+            "x": 10528,
+            "y": 5216
+          }
+        }
+      },
+      {
+        "id": "a91dc036-7ec3-44f8-a8ad-3a95d4e9b72d",
+        "type": "connection-added",
+        "timestamp": 1796130635270,
+        "description": "Connect nodes",
+        "forward": {
+          "fromNode": "4",
+          "fromIndex": 0,
+          "toNode": "6",
+          "toIndex": 2
+        },
+        "inverse": {
+          "fromNode": "4",
+          "fromIndex": 0,
+          "toNode": "6",
+          "toIndex": 2
+        }
+      },
+      {
+        "id": "ae5188de-ee21-4891-8d33-3593696c923d",
+        "type": "selection-changed",
+        "timestamp": 1796130643819,
+        "description": "Clear selection",
+        "forward": {
+          "selectedNodeIds": []
+        },
+        "inverse": {
+          "selectedNodeIds": [
+            "6"
+          ]
+        }
+      },
+      {
+        "id": "5bb1a59a-29ba-46cc-94f4-2ae7b6a60ded",
+        "type": "documentation-area-added",
+        "timestamp": 1796131699473,
+        "description": "Create documentation area",
+        "forward": {
+          "areaData": {
+            "id": "1",
+            "title": "",
+            "markdown": "",
+            "color": "#4a90d9",
+            "contentAlign": "top",
+            "fontSize": "normal",
+            "bounds": {
+              "x": 10113.54309537672,
+              "y": 4671.555503471094,
+              "width": 320,
+              "height": 200
+            }
+          }
+        },
+        "inverse": {
+          "areaId": "1"
+        }
+      },
+      {
+        "id": "30382cbc-2734-409a-ac90-cff7a1bf3c33",
+        "type": "documentation-area-removed",
+        "timestamp": 1796131701437,
+        "description": "Delete documentation area",
+        "forward": {
+          "areaId": "1"
+        },
+        "inverse": {
+          "areaData": {
+            "id": "1",
+            "title": "",
+            "markdown": "",
+            "color": "#4a90d9",
+            "contentAlign": "top",
+            "fontSize": "normal",
+            "bounds": {
+              "x": 10113.54309537672,
+              "y": 4671.555503471094,
+              "width": 320,
+              "height": 200
+            }
+          },
+          "index": 0
+        }
+      },
+      {
+        "id": "36c4fa03-3938-43d4-bc53-c6b7b1cec9b9",
+        "type": "documentation-area-added",
+        "timestamp": 1796131707444,
+        "description": "Create documentation area",
+        "forward": {
+          "areaData": {
+            "id": "2",
+            "title": "",
+            "markdown": "",
+            "color": "#4a90d9",
+            "contentAlign": "top",
+            "fontSize": "normal",
+            "bounds": {
+              "x": 10067.596959126722,
+              "y": 4670.279221908594,
+              "width": 320,
+              "height": 200
+            }
+          }
+        },
+        "inverse": {
+          "areaId": "2"
+        }
+      },
+      {
+        "id": "c926703d-f4e8-45cb-b3ab-f8814ffeb948",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131709885,
+        "description": "Move documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10067.596959126722,
+            "y": 4670.279221908594,
+            "width": 320,
+            "height": 200
+          },
+          "newBounds": {
+            "x": 10048,
+            "y": 4800,
+            "width": 320,
+            "height": 200
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10067.596959126722,
+            "y": 4670.279221908594,
+            "width": 320,
+            "height": 200
+          },
+          "newBounds": {
+            "x": 10048,
+            "y": 4800,
+            "width": 320,
+            "height": 200
+          }
+        }
+      },
+      {
+        "id": "f76e4f6c-2e6d-44e7-9da4-de842c5a5fbd",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131712387,
+        "description": "Move documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10048,
+            "y": 4800,
+            "width": 320,
+            "height": 200
+          },
+          "newBounds": {
+            "x": 9984,
+            "y": 4832,
+            "width": 320,
+            "height": 200
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10048,
+            "y": 4800,
+            "width": 320,
+            "height": 200
+          },
+          "newBounds": {
+            "x": 9984,
+            "y": 4832,
+            "width": 320,
+            "height": 200
+          }
+        }
+      },
+      {
+        "id": "f45d3487-eba3-4456-aca9-434094645114",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131715091,
+        "description": "Resize documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9984,
+            "y": 4832,
+            "width": 320,
+            "height": 200
+          },
+          "newBounds": {
+            "x": 9984,
+            "y": 4832,
+            "width": 768,
+            "height": 544
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9984,
+            "y": 4832,
+            "width": 320,
+            "height": 200
+          },
+          "newBounds": {
+            "x": 9984,
+            "y": 4832,
+            "width": 768,
+            "height": 544
+          }
+        }
+      },
+      {
+        "id": "c1ba1127-3388-474d-aa14-f0d5d914daa6",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131718288,
+        "description": "Move documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9984,
+            "y": 4832,
+            "width": 768,
+            "height": 544
+          },
+          "newBounds": {
+            "x": 9984,
+            "y": 4800,
+            "width": 768,
+            "height": 544
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9984,
+            "y": 4832,
+            "width": 768,
+            "height": 544
+          },
+          "newBounds": {
+            "x": 9984,
+            "y": 4800,
+            "width": 768,
+            "height": 544
+          }
+        }
+      },
+      {
+        "id": "edc36e84-fd32-41ec-9e5b-763ea1880290",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131723412,
+        "description": "Move documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9984,
+            "y": 4800,
+            "width": 768,
+            "height": 544
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4672,
+            "width": 768,
+            "height": 544
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9984,
+            "y": 4800,
+            "width": 768,
+            "height": 544
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4672,
+            "width": 768,
+            "height": 544
+          }
+        }
+      },
+      {
+        "id": "a5a1bae6-9c51-488a-a55d-94ea0e8d2149",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131725722,
+        "description": "Resize documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10016,
+            "y": 4672,
+            "width": 768,
+            "height": 544
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4672,
+            "width": 768,
+            "height": 736
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10016,
+            "y": 4672,
+            "width": 768,
+            "height": 544
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4672,
+            "width": 768,
+            "height": 736
+          }
+        }
+      },
+      {
+        "id": "0344de57-83f8-4c2c-8444-0f21ae41ea72",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131730045,
+        "description": "Move documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10016,
+            "y": 4672,
+            "width": 768,
+            "height": 736
+          },
+          "newBounds": {
+            "x": 9984,
+            "y": 4640,
+            "width": 768,
+            "height": 736
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10016,
+            "y": 4672,
+            "width": 768,
+            "height": 736
+          },
+          "newBounds": {
+            "x": 9984,
+            "y": 4640,
+            "width": 768,
+            "height": 736
+          }
+        }
+      },
+      {
+        "id": "f11ab69e-6817-427b-b3cf-116a14a1a5f3",
+        "type": "documentation-area-updated",
+        "timestamp": 1796131739191,
+        "description": "Edit documentation area",
+        "forward": {
+          "areaId": "2",
+          "patch": {
+            "title": "Blinking LED"
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "patch": {
+            "title": ""
+          }
+        }
+      },
+      {
+        "id": "23df5e6c-5738-4a90-b741-043e6292fd0a",
+        "type": "documentation-area-updated",
+        "timestamp": 1796131816917,
+        "description": "Edit documentation area",
+        "forward": {
+          "areaId": "2",
+          "patch": {
+            "markdown": "This is a basic example that shows how to set a digital output periodically to high and low. If you connect an LED with a resistor to the corresponding GPIO, it will blink in second intervals."
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "patch": {
+            "markdown": ""
+          }
+        }
+      },
+      {
+        "id": "8244865e-d030-4682-b1ee-0be00002e45c",
+        "type": "documentation-area-updated",
+        "timestamp": 1796131821248,
+        "description": "Edit documentation area",
+        "forward": {
+          "areaId": "2",
+          "patch": {
+            "fontSize": "large"
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "patch": {
+            "fontSize": "normal"
+          }
+        }
+      },
+      {
+        "id": "939bfbda-850a-4e12-8bb6-cad111ffa978",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131825628,
+        "description": "Move documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9984,
+            "y": 4640,
+            "width": 768,
+            "height": 736
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 768,
+            "height": 736
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9984,
+            "y": 4640,
+            "width": 768,
+            "height": 736
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 768,
+            "height": 736
+          }
+        }
+      },
+      {
+        "id": "ebb7c382-abf0-4697-9f4d-876157743456",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796131829606,
+        "description": "Resize documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 768,
+            "height": 736
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 768,
+            "height": 736
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          }
+        }
+      }
+    ]
+  }
+}

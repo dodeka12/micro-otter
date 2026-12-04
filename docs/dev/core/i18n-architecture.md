@@ -654,6 +654,20 @@ class NodePaletteView extends ViewBase {
 - **t(key, params)**: Translate key (delegates to i18nService)
 - **_subscribeToLanguageChanges(handler)**: Subscribe to locale changes (auto cleanup)
 
+## What Is Not Translated
+
+Two kinds of text travel with the user's data rather than with the interface, and neither goes through
+the locale files:
+
+- **Collection metadata** — the description, tags, author, licence and source of a collection are
+  free text the user (or a demo's author) wrote. They are stored verbatim and shown verbatim in the
+  current language, because translating them would mean translating the user's own words. See
+  [collection-metadata.md](collection-metadata.md).
+- **Shipped demo collections** — a demo's title, description and tags are its own Collection Settings,
+  so they read the same in every language. The catalogue carries file names only; the app translates
+  the demo *chrome* (column headers, status reasons, buttons) and nothing else. A demo author who wants
+  readable German tags writes German tags. See [demo-collections.md](demo-collections.md).
+
 ## Standalone Documents
 
 `privacy.html` is not part of the JSON translation pipeline. It is a self-contained legal document

@@ -128,6 +128,8 @@ function createCollectionStub(graphs, { uniqueId = 'graph-1', uniqueName = 'Grap
         },
         getUniqueGraphName: () => uniqueName,
         getUniqueGraphId: () => uniqueId,
+        getWiring: () => ({ version: 1, notes: {} }),
+        setWiringNote: () => {},
         on: (_eventName, listener) => {
             listeners.add(listener);
             return () => listeners.delete(listener);

@@ -32,6 +32,7 @@ interface CollapsibleViewSerialized {
     collapsible: boolean;
     headerHeight: number;
     sizeToContent?: boolean;
+    minExpandedHeight?: number;
     nested: boolean;
     contentGuide?: boolean;
     contentView?: unknown;
@@ -44,6 +45,7 @@ interface CollapsibleViewDeserializeData {
     collapsible?: boolean;
     headerHeight?: number;
     sizeToContent?: boolean;
+    minExpandedHeight?: number;
     nested?: boolean;
     contentGuide?: boolean;
     title?: string;
@@ -68,6 +70,16 @@ export interface CollapsibleViewOptions {
      */
     headerHeight?: number;
     sizeToContent?: boolean;
+    /**
+     * Lower bound in pixels for the section's height while it is expanded. The
+     * minimum published to a parent `SplitView` rises from the header height to
+     * this value, so a section that is unfolded cannot be squeezed down to its
+     * header and show nothing. Clamped to the section's own cap, so a section that
+     * is shorter than the floor keeps its content height instead of claiming space
+     * it cannot fill. `0` (the default) leaves the header height as the only
+     * minimum.
+     */
+    minExpandedHeight?: number;
     /**
      * Render the sub-section variant: a header one surface step lighter than a
      * top-level section's (see phase 2 of M4k).
@@ -105,6 +117,12 @@ export class CollapsibleView extends ViewBase {
     private _headerHeight: number;
     private _sizeToContent: boolean;
     /**
+     * Lower bound for the height published while the section is expanded, in
+     * pixels. Written by the constructor; read by `refreshSize()` through
+     * `_expandedMinHeight()`. `0` means the header height is the only minimum.
+     */
+    private _minExpandedHeight: number;
+    /**
      * Whether the sub-section header variant is active. Written by the constructor
      * and the `nested` setter; read by `render()`, `serialize()`, and the `nested` getter.
      */
@@ -133,6 +151,7 @@ export class CollapsibleView extends ViewBase {
         contentView = null,
         headerHeight = 28,
         sizeToContent = false,
+        minExpandedHeight = 0,
         nested = false,
         contentGuide = false,
         title = 'Collapsible',
@@ -149,6 +168,7 @@ export class CollapsibleView extends ViewBase {
         this._contentView = contentView;
         this._headerHeight = Math.max(24, Number(headerHeight) || 28);
         this._sizeToContent = Boolean(sizeToContent);
+        this._minExpandedHeight = Math.max(0, Number(minExpandedHeight) || 0);
         this._nested = Boolean(nested);
         this._contentGuide = Boolean(contentGuide);
         this._heightBeforeCollapse = null;
@@ -167,6 +187,7 @@ export class CollapsibleView extends ViewBase {
             collapsible: this._collapsible,
             headerHeight: this._headerHeight,
             sizeToContent: this._sizeToContent,
+            minExpandedHeight: this._minExpandedHeight,
             nested: this._nested,
             contentGuide: this._contentGuide,
             hasContentView: Boolean(this._contentView),
@@ -495,24 +516,37 @@ export class CollapsibleView extends ViewBase {
                 maxHeight = null;
             }
 
-            this._setHeightConstraintsIfChanged(this._headerHeight, maxHeight);
+            this._setHeightConstraintsIfChanged(this._expandedMinHeight(maxHeight), maxHeight);
             return;
         }
 
         if (contentMaxHeight !== null && contentMaxHeight > 0) {
             // Fixed-height content (e.g. ToolbarView declares min == max): cap the
             // expanded pane at the content's own maximum.
-            this._setHeightConstraintsIfChanged(
-                this._headerHeight,
-                this._headerHeight + Math.max(contentMinHeight ?? 0, contentMaxHeight)
-            );
+            const maxHeight =
+                this._headerHeight + Math.max(contentMinHeight ?? 0, contentMaxHeight);
+            this._setHeightConstraintsIfChanged(this._expandedMinHeight(maxHeight), maxHeight);
         } else {
             // Free-form / scrollable content: a declared minimum is not a fixed
             // height. CustomRuntimeView, for example, declares only a minimum and
             // must fill the pane; treating that minimum as a cap would clip the
             // whole hosted view to header + minimum.
-            this._setHeightConstraintsIfChanged(this._headerHeight, null);
+            this._setHeightConstraintsIfChanged(this._expandedMinHeight(null), null);
         }
+    }
+
+    /**
+     * Resolve the minimum height to publish for the expanded pane: the header
+     * height, raised to `minExpandedHeight` and clamped to the section's own cap so
+     * a section that is shorter than its floor still reports its content height
+     * instead of claiming space it cannot fill.
+     *
+     * @param {number|null} maxHeight Cap the minimum must stay under, `null` when uncapped.
+     * @returns {number} Minimum height in pixels for the expanded pane.
+     */
+    private _expandedMinHeight(maxHeight: number | null): number {
+        const floor = Math.max(this._headerHeight, this._minExpandedHeight);
+        return maxHeight === null ? floor : Math.min(floor, maxHeight);
     }
 
     /**
@@ -783,6 +817,7 @@ export class CollapsibleView extends ViewBase {
             collapsible: this._collapsible,
             headerHeight: this._headerHeight,
             sizeToContent: this._sizeToContent,
+            minExpandedHeight: this._minExpandedHeight,
             nested: this._nested,
             contentGuide: this._contentGuide,
         };
@@ -805,6 +840,7 @@ export class CollapsibleView extends ViewBase {
             collapsible = true,
             headerHeight = 28,
             sizeToContent = false,
+            minExpandedHeight = 0,
             nested = false,
             contentGuide = false,
             title = 'Collapsible',
@@ -852,6 +888,7 @@ export class CollapsibleView extends ViewBase {
             contentView,
             headerHeight,
             sizeToContent,
+            minExpandedHeight,
             nested,
             contentGuide,
             title,

@@ -41,8 +41,49 @@
     white-space: nowrap;
 }
 
+/* Sortable headers report a request; the host applies the order. */
+.data-table-view__header--sortable {
+    padding: 0;
+}
+
+.data-table-view__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 2px 6px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+}
+
+.data-table-view__sort:hover {
+    color: var(--mo-text, #e5eaf3);
+}
+
+.data-table-view__sort-arrow {
+    font-size: 9px;
+    opacity: 0.5;
+}
+
+.data-table-view__sort-arrow--active {
+    opacity: 1;
+}
+
 .data-table-view--dense th,
 .data-table-view--dense td {
+    padding: 1px 6px;
+}
+
+.data-table-view--dense .data-table-view__header--sortable {
+    padding: 0;
+}
+
+.data-table-view--dense .data-table-view__sort {
     padding: 1px 6px;
 }
 

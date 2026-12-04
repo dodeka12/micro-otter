@@ -116,6 +116,7 @@
             "deleteGraph": "Graph löschen",
             "downloadJSON": "Sammlung als JSON exportieren",
             "uploadJSON": "Sammlung-JSON importieren",
+            "browseDemos": "Demos durchsuchen",
             "uploadTargetConfig": "Target-Konfiguration hochladen",
             "downloadTargetConfigTemplate": "Target-Konfigurationsvorlage herunterladen",
             "downloadCurrentTargetConfig": "Aktuelle Target-Konfiguration herunterladen",
@@ -728,6 +729,39 @@
             },
             "version": {
                 "label": "Sammlungsversion"
+            },
+            "metadata": {
+                "description": {
+                    "label": "Beschreibung"
+                },
+                "tags": {
+                    "label": "Schlagwörter"
+                },
+                "author": {
+                    "label": "Autor"
+                },
+                "licence": {
+                    "label": "Lizenz"
+                },
+                "licenceUrl": {
+                    "label": "Lizenz-URL"
+                },
+                "source": {
+                    "label": "Quelle"
+                }
+            },
+            "verifiedRun": {
+                "label": "Bestätigter Lauf",
+                "empty": "Noch kein erfolgreicher Lauf erfasst.",
+                "summary": "Erfasst mit App {{appVersion}} für Sammlungsversion {{collectionVersion}}, mit {{count}} Paketen.",
+                "target": "Runtime {{runtime}}, Ziel {{target}}",
+                "hint": "Sie bestätigen den Lauf: Die App erfasst diese Versionen, kann aber nicht prüfen, ob das Programm auf dem Gerät funktioniert hat.",
+                "stale": "Die Sammlung hat sich seit diesem Lauf geändert.",
+                "noPackages": "Keine Pakete erfasst.",
+                "record": "Erfolgreichen Lauf erfassen",
+                "remove": "Eintrag entfernen",
+                "needsRuntime": "Die Geräte-Runtime wird noch geladen.",
+                "unknown": "Unbekannt"
             }
         },
         "graph": {
@@ -844,6 +878,40 @@
         "error": {
             "renameTitle": "Umbenennen fehlgeschlagen",
             "duplicateName": "Ein Graph mit dem Namen \"{{name}}\" existiert bereits."
+        },
+        "wiring": {
+            "tabTitle": "Verdrahtung",
+            "column": {
+                "graph": "Graph",
+                "node": "Knoten",
+                "pin": "Pin",
+                "capability": "Funktion",
+                "note": "Notiz"
+            },
+            "unassigned": "nicht gesetzt",
+            "optional": "Optionaler Pin",
+            "offTargetPin": "Pin {{pin}} hat auf dem gewählten Ziel kein {{capability}}",
+            "notePlaceholder": "Was ist hier angeschlossen?",
+            "empty": "Diese Sammlung verwendet noch keine Pins.",
+            "diagram": {
+                "title": "Schaltplan",
+                "empty": "Noch kein Schaltplan. Füge eine SVG-Zeichnung deines Aufbaus hinzu.",
+                "add": "Schaltplan hinzufügen",
+                "replace": "Schaltplan ersetzen",
+                "download": "Schaltplan herunterladen",
+                "remove": "Schaltplan entfernen",
+                "fit": "Ganz anzeigen",
+                "captionPlaceholder": "Beschriftung (optional)",
+                "importTitle": "Schaltplan importieren",
+                "confirmRemoveTitle": "Schaltplan entfernen",
+                "confirmRemoveMessage": "Den Schaltplan aus dieser Sammlung entfernen?",
+                "confirmRemoveDetail": "Das Bild wird aus dieser Sammlung gelöscht. Eine heruntergeladene Kopie bleibt auf deinem Rechner.",
+                "confirmRemoveLabel": "Entfernen",
+                "errorEmpty": "Die gewählte Datei ist leer.",
+                "errorTooLarge": "Die gewählte Datei ist größer als 256 KiB.",
+                "errorNotSvg": "Die gewählte Datei ist keine SVG-Zeichnung.",
+                "errorParseError": "Die gewählte Datei konnte nicht als SVG gelesen werden."
+            }
         }
     },
     "deviceConnection": {
@@ -1261,6 +1329,46 @@
         "executionError": "Funktionsausführung fehlgeschlagen",
         "functionFailed": "Funktion konnte nicht ausgeführt werden",
         "validationFailed": "Validierung fehlgeschlagen"
+    },
+    "demo": {
+        "inserted": {
+            "sourceNote": "Basiert auf der mit Micro-Otter ausgelieferten Demo {{title}}"
+        },
+        "insert": {
+            "errorTitle": "Demo konnte nicht hinzugefügt werden"
+        },
+        "issue": {
+            "document-invalid": "Die Demo-Datei kann nicht gelesen werden: {{detail}}",
+            "runtime-missing": "Die Laufzeit '{{detail}}' ist nicht geladen",
+            "target-missing": "Das Target '{{detail}}' gibt es in dieser Laufzeit nicht",
+            "node-type-missing": "Unbekannte Knotentypen: {{types}}"
+        },
+        "picker": {
+            "title": "Demo-Sammlungen",
+            "confirm": "Demo einfügen",
+            "cancel": "Abbrechen",
+            "search": "Demos filtern",
+            "empty": "Dieser Build enthält keine Demo-Sammlungen.",
+            "noMatch": "Keine Demo passt zum Filter.",
+            "selectAria": "{{title}} auswählen",
+            "column": {
+                "title": "Titel",
+                "tags": "Schlagwörter",
+                "author": "Autor",
+                "status": "Status"
+            }
+        },
+        "welcome": {
+            "title": "Willkommen bei Micro-Otter",
+            "intro": "Sammlungen sind die Programme, die du baust. Starte mit einer Demo und ändere sie, oder entwirf deine eigene Sammlung.",
+            "pointerMenu": "- **Sammlung → Demos durchsuchen** listet jede mitgelieferte Demo mit Titel, Schlagwörtern und Autor.",
+            "pointerSettings": "- In den Einstellungen findest du Sprache, Theme und die Optionen für Sammlung und Graph; ein Gerät verbindest du über das Kabel-Symbol in der Titelleiste.",
+            "pointerDocs": "- Die [Dokumentation]({{url}}) erklärt die Knotenpalette, die Graph-Typen und wie eine Sammlung auf das Gerät kommt.",
+            "browse": "Demos durchsuchen",
+            "openStarter": "{{title}} öffnen",
+            "notNow": "Später",
+            "start": "Loslegen"
+        }
     },
     "deployment": {
         "title": "Bereitstellung",

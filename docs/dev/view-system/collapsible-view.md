@@ -76,6 +76,7 @@ split.attachTo(document.getElementById('container'));
 | `contentView` | `ViewBase\|null` | `null` | Child view for content panel |
 | `headerHeight` | `number` | `28` | Height of header in pixels (min: 24) |
 | `sizeToContent` | `boolean` | `false` | Measure the content view and cap the expanded pane to its natural height |
+| `minExpandedHeight` | `number` | `0` | Lower bound for the pane height while expanded, in pixels, clamped to the section's own cap (see [`minExpandedHeight`](#minexpandedheight-number)) |
 | `nested` | `boolean` | `false` | Render the sub-section variant: the header uses `var(--mo-surface-3, #1c2a40)` and the title a lighter weight, so a collapsible nested inside another collapsible reads as one level below it |
 | `contentGuide` | `boolean` | `false` | Draw a vertical guide line down the inline-start edge of the content panel (spanning the content height) so the expanded content reads as a child of the header; the inset width is the `--collapsible-guide-inset` CSS variable |
 | `title` | `string` | `'Collapsible'` | View title for metadata |
@@ -123,6 +124,28 @@ instead of staying empty below the split (see
 
 ```ts
 collapsible.sizeToContent = true;
+```
+
+### `minExpandedHeight` (number)
+
+Lower bound for the height published while the section is expanded. A `sizeToContent` section
+publishes its header height as the pane minimum, so a pane can be squeezed — by a sibling that
+grew, by a splitter drag, or by the ratio it held while collapsed — until only the section header
+is visible. Raising the minimum makes the section hold its ground: the pane can no longer be smaller
+than this value while it is expanded.
+
+The floor is clamped to the section's own cap, so a section that is shorter than the floor keeps its
+content height instead of claiming space it cannot fill. Collapsing is unaffected: a collapsed
+section stays at its header height, which is what makes it collapsible. The option is opt-in and
+`0` (the default) leaves the header height as the only minimum.
+
+```ts
+const tableSection = new CollapsibleView({
+    headerTitle: 'Wiring',
+    contentView: tableStack,
+    sizeToContent: true,
+    minExpandedHeight: 120, // a header plus about two rows, never a title alone
+});
 ```
 
 ### `nested` (boolean)
@@ -224,7 +247,8 @@ When collapsed:
 - Notifies parent SplitView to fix splitter at header height
 
 When expanded without `sizeToContent`:
-- Sets `minHeight` = `headerHeight`
+- Sets `minHeight` = `max(headerHeight, minExpandedHeight)`, clamped to the cap below so a section
+  shorter than its floor keeps its content height
 - If `contentView.maxHeight` is a positive finite value, sets
   `maxHeight` = `headerHeight + max(contentView.minHeight ?? 0, contentView.maxHeight)` so a
   genuinely fixed-height content view (for example `ToolbarView`, which declares `min == max`) keeps
@@ -238,7 +262,7 @@ When expanded without `sizeToContent`:
   height.
 
 When expanded with `sizeToContent`:
-- Sets `minHeight` = `headerHeight`
+- Sets `minHeight` = `max(headerHeight, minExpandedHeight)`, clamped to the measured cap below
 - Measures the rendered header (falling back to `headerHeight` when the measurement is unavailable)
   and the content view's rendered root
 - With a content measurement, sets
@@ -267,6 +291,7 @@ const data = collapsible.serialize();
 //   collapsed: false,
 //   headerHeight: 28,
 //   sizeToContent: false,
+//   minExpandedHeight: 0,
 //   nested: false,
 //   contentGuide: false,
 //   contentView: { type: 'TextView', text: '...' }
@@ -280,7 +305,8 @@ const restored = CollapsibleView.deserialize(data, {
 ```
 
 A serialized payload without a `nested` (or `contentGuide`) key restores `false`, so workspaces
-written before either option existed keep the default header/content variants.
+written before either option existed keep the default header/content variants. A payload without
+`minExpandedHeight` restores `0`, i.e. the header height as the only minimum.
 
 ## Styling
 

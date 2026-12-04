@@ -12,7 +12,7 @@ General development guides including architecture overview, build system, and co
 
 - **[build-and-deployment.md](guides/build-and-deployment.md)** - Build system configuration, development workflows, dependency management, and production deployment strategies.
 
-- **[devcontainer.md](guides/devcontainer.md)** - The VS Code dev container: bundled tooling, Windows USB forwarding, in-container GPG commit signing, Cline history persistence, and troubleshooting.
+- **[devcontainer.md](guides/devcontainer.md)** - The VS Code dev container: bundled tooling, the container account and file ownership, Windows USB forwarding, in-container GPG commit signing, Cline history persistence, and troubleshooting.
 
 - **[git-hooks.md](guides/git-hooks.md)** - The `hooks/` directory: `core.hooksPath`, the commit-msg device manifest bump rules, the pre-commit generated-file refresh, and the pre-push `check:ci-local` gate.
 

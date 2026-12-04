@@ -20,6 +20,24 @@ export interface DataTableColumn {
     headerClassName?: string;
     cellClassName?: string;
     align?: 'start' | 'end' | 'center';
+    /**
+     * Render the header as a sort button that only *reports* a request.
+     *
+     * The view never reorders `rows`: it cannot know the comparator, so the host applies the
+     * returned `{ key, direction }` and hands back new rows.
+     */
+    sortable?: boolean;
+}
+
+/** Direction a sortable header reports. */
+export type DataTableSortDirection = 'asc' | 'desc';
+
+/** A sort request reported by a sortable header. */
+export interface DataTableSortRequest {
+    /** The active column's `key`, or its column index as a string when it declares none. */
+    key: string;
+    /** Direction the host should apply. */
+    direction: DataTableSortDirection;
 }
 
 export interface DataTableRow {
@@ -36,6 +54,12 @@ export interface DataTableViewOptions {
     dense?: boolean;
     striped?: boolean;
     fixed?: boolean;
+    /** Key of the currently sorted column; `null` (the default) sorts nothing. */
+    sortKey?: string | null;
+    /** Direction of the currently sorted column. */
+    sortDirection?: DataTableSortDirection;
+    /** Receives every click on a sortable header. The view itself only updates its header. */
+    onSortChange?: (sort: DataTableSortRequest) => void;
     title?: string;
     icon?: string | null;
     id?: string | null;
@@ -47,6 +71,10 @@ export interface DataTableViewOptions {
  *
  * It supports key/value tables (two columns, no header) and multi-column tables
  * (header row). The first column is styled as a muted label column by default.
+ *
+ * Sorting is presentational only: a `sortable` header reports a request through
+ * `onSortChange` and re-renders its own `aria-sort` state, but the view never touches the order
+ * of `rows` — only the host knows the comparator.
  */
 export class DataTableView extends ViewBase {
     columns: DataTableColumn[];
@@ -56,6 +84,9 @@ export class DataTableView extends ViewBase {
     dense: boolean;
     striped: boolean;
     fixed: boolean;
+    sortKey: string | null;
+    sortDirection: DataTableSortDirection;
+    onSortChange: ((sort: DataTableSortRequest) => void) | null;
 
     constructor({
         columns = [],
@@ -65,6 +96,9 @@ export class DataTableView extends ViewBase {
         dense = true,
         striped = false,
         fixed = false,
+        sortKey = null,
+        sortDirection = 'asc',
+        onSortChange = null,
         title = 'Table',
         icon = null,
         id = null,
@@ -78,6 +112,9 @@ export class DataTableView extends ViewBase {
         this.dense = dense;
         this.striped = striped;
         this.fixed = fixed;
+        this.sortKey = typeof sortKey === 'string' && sortKey ? sortKey : null;
+        this.sortDirection = sortDirection === 'desc' ? 'desc' : 'asc';
+        this.onSortChange = typeof onSortChange === 'function' ? onSortChange : null;
     }
 
     setColumns(columns: DataTableColumn[]): void {
@@ -163,20 +200,102 @@ export class DataTableView extends ViewBase {
         const head = document.createElement('thead');
         const row = document.createElement('tr');
 
-        for (const column of this.columns) {
-            const th = document.createElement('th');
-            th.textContent = this._stringify(column.label);
-            if (column.headerClassName) {
-                th.className = column.headerClassName;
-            }
-            if (column.align) {
-                th.style.textAlign = column.align;
-            }
-            row.appendChild(th);
-        }
+        this.columns.forEach((column, index) => {
+            row.appendChild(this._renderHeaderCell(column, index));
+        });
 
         head.appendChild(row);
         return head;
+    }
+
+    /**
+     * Render one header cell.
+     *
+     * A non-sortable column keeps the plain `th` markup every existing host already renders; a
+     * sortable one wraps its label in a `button` and carries `aria-sort`.
+     *
+     * @param column - Column definition.
+     * @param index - Column index, used as the sort key when the column declares none.
+     * @returns The header cell.
+     */
+    private _renderHeaderCell(column: DataTableColumn, index: number): HTMLTableCellElement {
+        const th = document.createElement('th');
+        if (column.headerClassName) {
+            th.className = column.headerClassName;
+        }
+        if (column.align) {
+            th.style.textAlign = column.align;
+        }
+
+        if (!column.sortable) {
+            th.textContent = this._stringify(column.label);
+            return th;
+        }
+
+        const key = this._sortKeyOf(column, index);
+        const active = this.sortKey === key;
+        const direction = active ? this.sortDirection : null;
+
+        th.classList.add('data-table-view__header--sortable');
+        th.setAttribute(
+            'aria-sort',
+            direction === 'desc' ? 'descending' : direction === 'asc' ? 'ascending' : 'none'
+        );
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'data-table-view__sort';
+        button.dataset.sortKey = key;
+        button.addEventListener('click', () => this._requestSort(key));
+
+        const label = document.createElement('span');
+        label.className = 'data-table-view__sort-label';
+        label.textContent = this._stringify(column.label);
+
+        const arrow = document.createElement('span');
+        arrow.className = 'data-table-view__sort-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = direction === 'desc' ? '▼' : direction === 'asc' ? '▲' : '↕';
+        if (direction) {
+            arrow.classList.add('data-table-view__sort-arrow--active');
+        }
+
+        button.appendChild(label);
+        button.appendChild(arrow);
+        th.appendChild(button);
+        return th;
+    }
+
+    /**
+     * Sort key a column reports: its `key`, or its index as a string.
+     *
+     * @param column - Column definition.
+     * @param index - Column index.
+     * @returns The key reported through `onSortChange`.
+     */
+    private _sortKeyOf(column: DataTableColumn, index: number): string {
+        return column.key || String(index);
+    }
+
+    /**
+     * Report a sort request and update the header state.
+     *
+     * The active column flips direction; any other column starts at `asc`. `rows` stay untouched.
+     *
+     * @param key - Sort key of the clicked header.
+     */
+    private _requestSort(key: string): void {
+        const direction: DataTableSortDirection =
+            this.sortKey === key && this.sortDirection === 'asc' ? 'desc' : 'asc';
+
+        this.sortKey = key;
+        this.sortDirection = direction;
+
+        if (this.onSortChange) {
+            this.onSortChange({ key, direction });
+        }
+
+        this._rerender();
     }
 
     private _renderRow(data: DataTableRow): HTMLTableRowElement {

@@ -1,5 +1,8 @@
 import { TabbedView } from './tabbed-view.js';
 import { GraphPanelView } from './graph-panel-view.js';
+import { CollectionWiringView } from './collection-wiring-view.js';
+import type { WiringWorkspaceLike } from './collection-wiring-view.js';
+import type { DiagramViewManagerLike } from './collection-diagram-view.js';
 import { ConfirmationDialogView } from './confirmation-dialog-view.js';
 import { MenuWindow } from './menu-window.js';
 import { IconProvider } from './icon-provider.js';
@@ -15,10 +18,19 @@ import {
 } from '../core/graph-clipboard.js';
 import { resolveFunctionGraphId } from '../data/function-node-definition.js';
 import { normalizeExecutionType } from '../data/graph-execution-settings.js';
+import type { CollectionWiring } from '../data/collection-wiring.js';
 
 type Unsubscribe = (() => void) | null;
 type TabbedViewBaseCtor = new (options?: unknown) => any;
 const TabbedViewBase = TabbedView as unknown as TabbedViewBaseCtor;
+
+/**
+ * Tab id of the pinned wiring tab.
+ *
+ * Deliberately not a graph id and never persisted: the tab is rebuilt from code on every attach,
+ * so nothing has to record that it exists or which collection it describes.
+ */
+const WIRING_VIEW_ID = 'collection-wiring';
 
 type GraphLike = {
     getId: () => string;
@@ -56,6 +68,10 @@ interface CollectionLike {
     getUniqueGraphName: (baseName?: string) => string;
     getUniqueGraphId: () => string;
     on: (eventName: string, listener: (event: AppEventLike) => void) => Unsubscribe;
+    /** The collection's wiring note block; the pinned tab reads it. */
+    getWiring: () => CollectionWiring;
+    /** Set or clear one wiring note; the pinned tab writes through it. */
+    setWiringNote: (graphId: string, nodeId: string, controlId: string, text: string) => void;
 }
 
 interface CollectionManagerLike {
@@ -205,6 +221,8 @@ export class CollectionView extends TabbedViewBase {
     maxGraphs: number;
     _workspace: WorkspaceLike | null;
     _workspaceChangeListener: Unsubscribe;
+    /** The pinned wiring tab, or `null` before it was created and after a collection switch. */
+    _wiringView: CollectionWiringView | null;
 
     addGraphControl: unknown;
 
@@ -247,6 +265,7 @@ export class CollectionView extends TabbedViewBase {
         this.viewManager = viewManager;
 
         this.graphPanelViews = new Map();
+        this._wiringView = null;
 
         this.maxGraphs = workspace?.config?.collection?.maxGraphs || 64;
         this._workspace = workspace || null;
@@ -286,6 +305,8 @@ export class CollectionView extends TabbedViewBase {
         this._loadGraphs();
 
         this._createAddGraphControl();
+
+        this._ensureWiringTab();
 
         this.on('tab-changed', (event: unknown) => {
             const typedEvent = event as AppEventLike<TabChangedDetail>;
@@ -448,6 +469,53 @@ export class CollectionView extends TabbedViewBase {
         return graphPanelView;
     }
 
+    /**
+     * Create the pinned wiring tab, once, as the last tab of the strip.
+     *
+     * Idempotent: a second call finds the tab already present and returns. The tab is added with
+     * `makeActive: false`, `closable: false` and `movable: false`, which is the whole
+     * implementation of "pinned" — `TabbedView` hides the close affordance and refuses the drag,
+     * and `_createTabPlaceholder()` inserts every graph tab before the first immovable tab, so
+     * graph tabs keep forming a contiguous leading block without a second rule.
+     *
+     * No icon is passed: the graph tabs beside it carry none either, and `TabbedView` draws a
+     * metadata icon only when it is an image source — an icon *name* such as `cable` falls through
+     * to its text-glyph branch and is printed in the tab. A glyph here would have to be the
+     * resolved `IconProvider` value.
+     *
+     * Called only from `_initialize()` and `_switchCollection()`, the two places that build the
+     * strip; a call from anywhere else could place the tab inside the graph block.
+     */
+    _ensureWiringTab(): void {
+        const present = this.views.some((entry: CollectionTabEntry) => entry.id === WIRING_VIEW_ID);
+        if (this._wiringView && present) {
+            return;
+        }
+
+        const view = new CollectionWiringView({
+            id: WIRING_VIEW_ID,
+            title: this.t('collection.wiring.tabTitle'),
+            collection: this.collection,
+            // The real workspace provides `runtimeCollection`; `WorkspaceLike` does not declare it,
+            // so the narrow runtime-lookup shape is asserted here.
+            workspace: this.workspace as unknown as WiringWorkspaceLike,
+            // The diagram pane inside the tab shows the file picker and the confirmation through
+            // the same modal layer this view uses.
+            viewManager: this.viewManager as unknown as DiagramViewManagerLike,
+            i18nService: this._i18nService,
+            logger: this._logger,
+        });
+
+        this.addView(
+            view as unknown as CollectionTabEntry,
+            this.views.length,
+            false,
+            false,
+            false
+        );
+        this._wiringView = view;
+    }
+
     _createAddGraphControl(): void {
         if (this._addGraphControlHandler) {
             this.off('control', this._addGraphControlHandler);
@@ -517,6 +585,25 @@ export class CollectionView extends TabbedViewBase {
         this.selectView(newGraph.getId());
 
         this._log('graph-added', { graphId: newGraph.getId(), name });
+    }
+
+    /**
+     * Refuse inline renaming for the pinned wiring tab.
+     *
+     * The double-click handler and every context-menu rename funnel through this one method, so the
+     * early return closes every rename path without a new `TabbedView` flag. The inherited method is
+     * reached through the prototype, matching how this class calls the other inherited members it
+     * overrides deliberately.
+     *
+     * @param viewId Tab id the user tried to rename.
+     * @returns False for the wiring tab, otherwise the inherited result.
+     */
+    beginTabRename(viewId: string): boolean {
+        if (viewId === WIRING_VIEW_ID) {
+            this._log('wiring-tab-rename-refused', { viewId });
+            return false;
+        }
+        return TabbedView.prototype.beginTabRename.call(this, viewId);
     }
 
     _onTabRenamed(event: TabRenamedDetail): void {
@@ -888,6 +975,14 @@ export class CollectionView extends TabbedViewBase {
         ) as unknown as AppEventLike<TabContextMenuDetail>;
 
         const { viewId, clientX, clientY } = typedEvent.detail;
+
+        // The pinned wiring tab has no graph actions, and the missing-graph warning below would be
+        // noise on a tab the user is entitled to right-click.
+        if (viewId === WIRING_VIEW_ID) {
+            this._log('wiring-tab-context-menu-ignored', { viewId });
+            return;
+        }
+
         const graph = this.collection.getGraphById(viewId);
         if (!graph) {
             this._log('graph-tab-context-menu-missing-graph', 'warn', { viewId });
@@ -1202,6 +1297,16 @@ export class CollectionView extends TabbedViewBase {
                 const viewIndex = this.views.findIndex((v: CollectionTabEntry) => v.id === graphId);
                 const viewOrPlaceholder = viewIndex >= 0 ? this.views[viewIndex] : null;
 
+                // Pick the surviving graph tab before the removed one goes away. TabbedView's
+                // removal fallback takes whatever tab slid into the freed index, which is the
+                // pinned wiring tab whenever the removed graph was the last of the graph block;
+                // selecting the graph first keeps the strip on a graph and never mounts the pinned
+                // tab as a stand-in for the active graph.
+                const survivingGraphId = this.collection.getActiveGraph()?.getId() ?? null;
+                if (survivingGraphId && survivingGraphId !== graphId) {
+                    this.selectView(survivingGraphId);
+                }
+
                 if (viewOrPlaceholder) {
                     TabbedView.prototype.removeView.call(this, viewOrPlaceholder);
                 }
@@ -1341,6 +1446,11 @@ export class CollectionView extends TabbedViewBase {
         this._graphChangeListeners.clear();
 
         this.graphPanelViews.clear();
+
+        // `setViews([])` detaches DOM wrappers only, so the previous collection's wiring view has
+        // to release its subscriptions explicitly before the strip is rebuilt.
+        this._wiringView?.detach();
+        this._wiringView = null;
         this.setViews([]);
         this.setControls([]);
 
@@ -1352,17 +1462,45 @@ export class CollectionView extends TabbedViewBase {
 
         this._loadGraphs();
         this._createAddGraphControl();
+        this._ensureWiringTab();
     }
 
     serialize(): CollectionViewSerialized {
         const parentData = super.serialize();
+        const views = Array.isArray(parentData.views)
+            ? parentData.views.filter(
+                  (entry: unknown) => (entry as { id?: string } | null)?.id !== WIRING_VIEW_ID
+              )
+            : parentData.views;
+
         return {
             ...parentData,
+            // The pinned wiring tab is rebuilt from code on every attach, so it never enters a
+            // saved layout — restoring it would be a second, divergent creation path.
+            views,
             type: 'CollectionView',
             collectionId: this.collection.getId(),
-            activeGraphId: this.getActiveView()?.id || null,
+            activeGraphId: this._getActiveGraphIdForSerialization(),
             reorderable: this.reorderable,
         };
+    }
+
+    /**
+     * Report the collection's active graph id for a saved layout.
+     *
+     * The wiring tab can be the visible tab, and its id is not a graph id; a saved layout that
+     * recorded it would ask a later `deserialize()` for a graph that cannot exist. The active tab is
+     * therefore used only when it resolves to a graph, and the collection's own selection otherwise.
+     *
+     * @returns The active graph id, or `null` when the collection has no graph.
+     */
+    _getActiveGraphIdForSerialization(): string | null {
+        const activeTabId = this.getActiveView()?.id ?? '';
+        const selection = activeTabId ? this._getSelectionState(activeTabId) : null;
+        if (selection) {
+            return selection.activeGraphId;
+        }
+        return this.collection.getActiveGraph()?.getId() ?? null;
     }
 
     static deserialize(

@@ -830,11 +830,13 @@ export class SplitView extends ViewBase {
         // Recalculate ratios now that we have constraints and potentially have size
         const available = this._availableSpan();
         if (available > 0 && this._panes?.length) {
-            if (wasFixed && !this._isPaneFixed(paneIndex) && !this._hasAnyConstrainedPane()) {
-                // The last fixed/constrained pane was just released (e.g. an
-                // initially-collapsed section expanded). Rebalance the flexible
-                // panes so the released pane regains a share instead of keeping
-                // the tiny ratio it held while fixed to its header height.
+            if (wasFixed && !this._isPaneFixed(paneIndex)) {
+                // A fixed pane was just released (a collapsed section expanded). Rebalance the
+                // flexible panes so the released pane regains a share instead of keeping the tiny
+                // ratio it held while fixed to its header height. A sibling that only carries a
+                // maximum (a `sizeToContent` section) is no reason to keep that ratio: the maximum
+                // is enforced by the pane style, and `_normalizeRatios` still gives a pane that is
+                // fixed its exact size, so the equal layout is correct next to both.
                 this._rebalanceFlexiblePanes(view?.id ?? null);
             } else {
                 this._recalculateRatiosWithSpace();
@@ -1112,11 +1114,14 @@ export class SplitView extends ViewBase {
     }
 
     /**
-     * Re-equalize the panes after the last constrained pane became flexible.
+     * Re-equalize the panes after a fixed pane was released.
      *
      * `_normalizeRatios` with an empty ratio array returns equal shares when no
      * pane is fixed, and the fixed-aware shares when some panes still are, so a
-     * pane released from a fixed (collapsed) height regains a fair share.
+     * pane released from a fixed (collapsed) height regains a fair share. Panes
+     * that only carry a maximum (a `sizeToContent` section) keep it: the cap is a
+     * pane style, so the equal layout is capped for them and the released pane
+     * stays visible instead of holding its header-height share.
      *
      * @param viewId The released pane's view id, used only for the layout-change log.
      */

@@ -6,6 +6,10 @@ This folder contains documentation about core system architectures including dat
 
 - **[data-backbone-architecture.md](data-backbone-architecture.md)** - Hierarchical data model with Workspace, Collection, NodeGraph, NodeData, and NodeControl, featuring event-driven updates and IndexedDB persistence.
 
+- **[collection-metadata.md](collection-metadata.md)** - The `metadata` block and the `verifiedRun` record: their fields, the single normaliser, the repair-versus-normalisation rule, how both survive export/import/backup, and why they never bump the collection version.
+
+- **[demo-collections.md](demo-collections.md)** - The shipped demo collections: the generated `catalog.json`, the "adding a demo" recipe, the document contract, what an insert replaces, the compatibility gate, and the authored-language limitation.
+
 - **[markdown-and-math-rendering.md](markdown-and-math-rendering.md)** - Allowlisted Markdown renderer for documentation areas, math sentinel extraction, KaTeX CDN loader with offline fallback, and the `renderAreaMarkdown()` facade.
 
 - **[app-event-envelope.md](app-event-envelope.md)** - Internal emitter event envelope standard using `name`, `detailType`, and dedicated payload class instances in `detail`.

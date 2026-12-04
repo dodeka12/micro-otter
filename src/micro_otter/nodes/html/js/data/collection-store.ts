@@ -25,6 +25,7 @@ interface CollectionFromDataWithRepairResult {
     collection: Collection;
     repairedData: CollectionRecord;
     repairs: CollectionRepair[];
+    normalizations: CollectionRepair[];
 }
 
 interface IndexedStoreAdapter<TRecord> {
@@ -85,11 +86,19 @@ export class CollectionStore extends IndexedStore {
             return null;
         }
         const parsed = Collection.fromDataWithRepair(data) as CollectionFromDataWithRepairResult;
-        if (parsed.repairs.length > 0) {
+        if (parsed.repairs.length > 0 || parsed.normalizations.length > 0) {
             await adapter.put(parsed.repairedData);
+        }
+        if (parsed.repairs.length > 0) {
             getMicroOtterLogger()?.log?.('CollectionStore', 'repaired-record', 'warn', {
                 collectionId: parsed.repairedData.id,
                 repairs: parsed.repairs,
+            });
+        }
+        if (parsed.normalizations.length > 0) {
+            getMicroOtterLogger()?.log?.('CollectionStore', 'normalized-record', 'debug', {
+                collectionId: parsed.collection.getId(),
+                normalizations: parsed.normalizations,
             });
         }
         return parsed.collection;
@@ -110,8 +119,11 @@ export class CollectionStore extends IndexedStore {
                 ) as CollectionFromDataWithRepairResult;
                 collectionList.push(parsed.collection);
 
-                if (parsed.repairs.length > 0) {
+                if (parsed.repairs.length > 0 || parsed.normalizations.length > 0) {
                     await adapter.put(parsed.repairedData);
+                }
+
+                if (parsed.repairs.length > 0) {
                     const repairedCollectionId = parsed.collection.getId();
                     this._lastLoadRepairs.push({
                         collectionId: repairedCollectionId,
@@ -120,6 +132,16 @@ export class CollectionStore extends IndexedStore {
                     getMicroOtterLogger()?.log?.('CollectionStore', 'repaired-record', 'warn', {
                         collectionId: repairedCollectionId,
                         repairs: parsed.repairs,
+                    });
+                }
+
+                // Shape upgrades are written back without asking: they must never reach
+                // `_lastLoadRepairs`, or the startup dialog would report data the user
+                // never touched.
+                if (parsed.normalizations.length > 0) {
+                    getMicroOtterLogger()?.log?.('CollectionStore', 'normalized-record', 'debug', {
+                        collectionId: parsed.collection.getId(),
+                        normalizations: parsed.normalizations,
                     });
                 }
             } catch (error: unknown) {

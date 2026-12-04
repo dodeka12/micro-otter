@@ -7,7 +7,7 @@ angle becomes a sweep instead of a slam.
 
 | Requirement | Detail |
 |---|---|
-| Pin | a GPIO number, 0–40; the pin must support PWM |
+| Pin | picked from the PWM-capable GPIOs of the active target |
 | Pulse range | `Min µs` default 1000 and `Max µs` default 2000 for the full travel |
 | Angle range | `Range Min` default −90 and `Range Max` default 90 degrees, mapped onto the pulse range |
 | Speed | `Max °/s` default 180; the output never moves faster than this |
@@ -34,8 +34,10 @@ angle becomes a sweep instead of a slam.
   disabled servo still moves through your graph's logic.
 - The pulse train is fixed at 50 Hz, the standard hobby-servo frame rate, and the node updates at most
   every 20 ms.
-- The pin is a plain number, not a dropdown over the target's capabilities: a wrong pin is only
-  rejected by the device, not by the editor.
+- The pin is a dropdown over the pins the active target advertises for PWM, so the editor rejects a
+  non-PWM pin before deployment instead of the device failing at boot.
+- A pin that stops being offered after a target change is replaced by the first pin the new target
+  offers for PWM.
 
 ## Related
 

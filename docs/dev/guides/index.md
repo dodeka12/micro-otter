@@ -8,7 +8,7 @@ This folder contains general development guides including architecture overview,
 
 - **[build-and-deployment.md](build-and-deployment.md)** - Build system configuration, development workflows, dependency management, and production deployment strategies.
 
-- **[devcontainer.md](devcontainer.md)** - The VS Code dev container: first start, bundled tooling, Windows USB forwarding, in-container GPG commit signing, Cline history persistence, and troubleshooting.
+- **[devcontainer.md](devcontainer.md)** - The VS Code dev container: first start, bundled tooling, the container account and file ownership (including the one-time migration of a root-owned checkout), Windows USB forwarding, in-container GPG commit signing, Cline history persistence, and troubleshooting.
 
 - **[git-hooks.md](git-hooks.md)** - The `hooks/` directory: enabling `core.hooksPath`, the commit-msg device manifest bump rules, the pre-commit generated-file refresh, and the pre-push `check:ci-local` gate.
 

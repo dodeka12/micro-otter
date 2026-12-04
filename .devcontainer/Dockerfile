@@ -12,6 +12,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV ESP_IDF_VERSION=v5.5.2
 ENV MICROPYTHON_VERSION=v1.29.0
 
+# The ESP-IDF launcher is linked into the mounted toolchain root (/opt/bin) during postCreateCommand,
+# so that directory must be on PATH for the container account.
+ENV PATH="/opt/bin:${PATH}"
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         build-essential \
@@ -40,7 +44,13 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
-    && ln -sf /root/.local/bin/uv /usr/local/bin/uv
+    && install -m 0755 /root/.local/bin/uv /usr/local/bin/uv
+
+# The GPG keyring is the micro-otter-gnupg volume mounted at the container home. Docker fills a new
+# volume from the directory it replaces, ownership included, so that directory has to exist and
+# belong to the container account; otherwise the account cannot write its own keyring and only a
+# host-side reclaim fixes it (post-create.sh prints that command). No key is baked in.
+RUN install -d -m 0700 -o ubuntu -g ubuntu /home/ubuntu/.gnupg
 
 # The ESP-IDF launcher is not baked into the image: deploy/toolchain/esp-idf/idf.py is the single
 # implementation and .devcontainer/link-idf-launcher.sh links it onto PATH during postCreateCommand.

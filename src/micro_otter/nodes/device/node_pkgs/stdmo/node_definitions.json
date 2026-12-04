@@ -16,7 +16,6 @@
             "requiredCapabilities": [
                 "pwm.output"
             ],
-            "capabilityCheck": "NodeCapabilityChecks.servoNode",
             "inputs": [
                 {
                     "id": "enabled",
@@ -87,16 +86,17 @@
             ],
             "controls": [
                 {
-                    "type": "number",
+                    "type": "dropdown",
                     "id": "pin",
                     "label": {
                         "en": "PWM Pin",
                         "de": "PWM-Pin"
                     },
-                    "min": 0,
-                    "max": 40,
-                    "step": 1,
                     "default": 0,
+                    "dynamicOptions": {
+                        "source": "targetPinsForCapability",
+                        "capabilityKey": "pwm.output"
+                    },
                     "description": {
                         "en": "PWM pin driving the servo.",
                         "de": "PWM-Pin, der den Servo ansteuert."
@@ -181,6 +181,13 @@
                         "en": "Maximum rate of change in degrees per second.",
                         "de": "Maximale Änderungsrate in Grad pro Sekunde."
                     }
+                }
+            ],
+            "resourceUsage": [
+                {
+                    "kind": "pin",
+                    "controlId": "pin",
+                    "capability": "pwm.output"
                 }
             ],
             "implementations": {

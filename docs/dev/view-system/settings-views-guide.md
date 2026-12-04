@@ -165,6 +165,57 @@ new CollectionSettingsView({
 - **Purpose:** Show current version and dirty flag
 - **I18n Key:** `settings.collection.version.label`
 
+#### Metadata
+
+Six optional description fields sit below the version row, one `view-collection-settings__group` each, and
+every one of them writes through `collection.setMetadata(patch)` with a `Partial<CollectionMetadata>`
+containing only the field that changed — there is no per-field setter.
+
+| Field | Control | I18n key |
+|-------|---------|----------|
+| Description | `TextControl` with `multiline: true`, `rows: 3` | `settings.collection.metadata.description.label` |
+| Tags | `TextControl` | `settings.collection.metadata.tags.label` |
+| Author | `TextControl` | `settings.collection.metadata.author.label` |
+| Licence | `TextControl` | `settings.collection.metadata.licence.label` |
+| Licence URL | `TextControl` | `settings.collection.metadata.licenceUrl.label` |
+| Source | `TextControl` with `multiline: true`, `rows: 2` | `settings.collection.metadata.source.label` |
+
+- **Commit:** a row writes on `change`, i.e. when the user leaves the field; Escape or a reload
+  without leaving it keeps the stored value.
+- **Tags** are entered comma-separated. The view splits the text on `,` and `setMetadata()` normalises
+  the list — trimmed, empties dropped, duplicates removed case-insensitively — so `demo, LED , demo`
+  stores two tags, and the row then shows the stored list joined with `, `.
+- **Licence URL** keeps only an absolute `http(s)` URL; anything else normalises to `''`, so a typo is
+  dropped rather than stored, and the row shows the stored (empty) value after the commit.
+- **Refresh:** the rows follow `Collection.MetadataChanged.v1` (event name `metadata`) and read
+  `getMetadata()`, so an edit from another surface appears without a rebuild and a commit shows the
+  normalised value. A metadata edit changes no version flag.
+- **Layout:** the multiline rows add `view-collection-settings__group--multiline` so the label sits on
+  the first line of the taller box; their `<textarea>` carries `view-collection-settings__input` (the
+  shared look) plus `view-collection-settings__textarea` (height, resize).
+
+#### Verified run
+
+A read-only group sits below the metadata rows (`view-collection-settings__group--verified-run`): a
+label (`settings.collection.verifiedRun.label`), a `<time>` summary, a detail line naming the runtime
+and target by their display names, a hint that the user — not the app — vouches for the run, an
+optional "changed since" note, and two `ButtonControl`s.
+
+| Control | Label key | Effect |
+|---------|-----------|--------|
+| Record | `settings.collection.verifiedRun.record` | `collection.setVerifiedRun(buildCollectionVerifiedRun(...))` with the current date, app version, runtime, target, version string and used-package closure |
+| Remove | `settings.collection.verifiedRun.remove` | `collection.setVerifiedRun(null)`; hidden while no record exists |
+
+- **Write path:** these two buttons are the only writers. Nothing in the deployment path records a
+  run, because the app cannot tell whether the program worked on the device.
+- **Refresh:** the group follows `Collection.VerifiedRunChanged.v1` (event name `verifiedRun`) and
+  reads `getVerifiedRun()`, so a record set elsewhere appears without a rebuild.
+- **No version flag:** recording or removing a run touches neither the version string nor its dirty
+  flags. The stale note compares the record's stored `collectionVersion` with the current version
+  string; it is a note, never a gate.
+- **Empty and pending states:** `settings.collection.verifiedRun.empty` when nothing is recorded, and
+  `…needsRuntime` while the device runtime catalogue is still loading.
+
 ### Context Management
 
 **Setting Active Collection:**
@@ -781,6 +832,12 @@ settings.collection.runtime.description
 settings.collection.target.label
 settings.collection.target.description
 settings.collection.version.label
+settings.collection.metadata.description.label
+settings.collection.metadata.tags.label
+settings.collection.metadata.author.label
+settings.collection.metadata.licence.label
+settings.collection.metadata.licenceUrl.label
+settings.collection.metadata.source.label
 ```
 
 **Graph Settings:**
