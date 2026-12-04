@@ -105,6 +105,17 @@ ensure_clone_at_version() {
             echo "${name} already at ${version}; skipping clone"
             return 0
         fi
+        # A checkout created by the root-era container is not writable here, and git refuses to read
+        # it at all ("dubious ownership"), which is what makes the tag look unknown. Re-cloning would
+        # delete a tree this account cannot rewrite, so report the real cause and the host-side fix.
+        if [[ ! -w "${root}" ]]; then
+            printf 'error: %s at %s is not writable by %s (uid %s)\n' \
+                "${name}" "${root}" "$(id -un)" "$(id -u)" >&2
+            printf 'an earlier container ran as root and left it owned by root;\n' >&2
+            printf 'hand it back on the host:\n' >&2
+            printf '    chown -R $(id -u):$(id -g) ~/micro_otter/opt\n' >&2
+            exit 1
+        fi
         echo "${name} at ${root} is '${have:-unknown}', wanted ${version}; re-cloning"
         rm -rf "${root}"
     fi

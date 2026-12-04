@@ -56,7 +56,7 @@ describe('node validation docs/code consistency', () => {
         }
     });
 
-    it('allows only the three legacy capability-check globals', () => {
+    it('allows only the two legacy capability-check globals', () => {
         const globals = new Set();
         for (const file of packageModules) {
             const source = readText(file);
@@ -66,7 +66,7 @@ describe('node validation docs/code consistency', () => {
         }
         assert.deepEqual(
             [...globals].sort(),
-            ['digitalInput', 'mathNode', 'servoNode'],
+            ['digitalInput', 'mathNode'],
             'register through registerCapabilityChecks, not the global (see the architecture page)'
         );
     });

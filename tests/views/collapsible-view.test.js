@@ -714,6 +714,55 @@ describe('CollapsibleView', () => {
             assert.equal(view.maxHeight, null);
         });
 
+        it('should raise the expanded minimum to minExpandedHeight', () => {
+            const contentView = new TextView({ text: 'Tall content' });
+            const view = new CollapsibleView({
+                headerHeight: 32,
+                contentView,
+                sizeToContent: true,
+                minExpandedHeight: 120,
+            });
+            view.attachTo(container);
+
+            stubHeight(getContentRoot(contentView), 300);
+            view.refreshSize();
+
+            assert.equal(view.minHeight, 120, 'an unfolded section cannot shrink to its header');
+            assert.equal(view.maxHeight, 334);
+        });
+
+        it('should clamp minExpandedHeight to the measured content height', () => {
+            const contentView = new TextView({ text: 'Short content' });
+            const view = new CollapsibleView({
+                headerHeight: 32,
+                contentView,
+                sizeToContent: true,
+                minExpandedHeight: 120,
+            });
+            view.attachTo(container);
+
+            stubHeight(getContentRoot(contentView), 60);
+            view.refreshSize();
+
+            assert.equal(view.minHeight, 94, 'a short section keeps its content height, not more');
+            assert.equal(view.maxHeight, 94);
+        });
+
+        it('should keep the header height as the collapsed minimum when minExpandedHeight is set', () => {
+            const view = new CollapsibleView({ headerHeight: 32, minExpandedHeight: 120 });
+            view.attachTo(container);
+
+            view.collapse();
+
+            assert.equal(view.minHeight, 32);
+            assert.equal(view.maxHeight, 32);
+
+            view.expand();
+
+            assert.equal(view.minHeight, 120, 'the floor returns on expand');
+            assert.equal(view.maxHeight, null, 'free-form content stays uncapped');
+        });
+
         it('should include the content container padding in the cap', () => {
             const contentView = new TextView({ text: 'Padded content' });
             const view = new CollapsibleView({
@@ -1074,6 +1123,24 @@ describe('CollapsibleView', () => {
                 headerHeight: 32,
             });
             assert.equal(restored.contentGuide, false);
+        });
+
+        it('should round-trip the expanded minimum height', () => {
+            const view = new CollapsibleView({ minExpandedHeight: 120 });
+            assert.equal(view.serialize().minExpandedHeight, 120);
+
+            const restored = CollapsibleView.deserialize({ ...view.serialize() });
+            assert.equal(restored.serialize().minExpandedHeight, 120);
+        });
+
+        it('should default minExpandedHeight to zero for a legacy payload', () => {
+            const restored = CollapsibleView.deserialize({
+                type: 'CollapsibleView',
+                headerTitle: 'Legacy',
+                collapsed: false,
+                headerHeight: 32,
+            });
+            assert.equal(restored.serialize().minExpandedHeight, 0);
         });
 
         it('should round-trip header title, collapsed, sizeToContent, and nested', () => {

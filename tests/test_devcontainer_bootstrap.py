@@ -16,6 +16,8 @@ import stat
 import subprocess
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = REPO_ROOT / "deploy" / "toolchain" / "esp-idf" / "bootstrap.sh"
 DEVCONTAINER_JSON = REPO_ROOT / ".devcontainer" / "devcontainer.json"
@@ -29,6 +31,11 @@ ESLINT_EXTENSION = "dbaeumer.vscode-eslint"
 
 ESP_IDF_VERSION = "v5.5.2"
 MICROPYTHON_VERSION = "v1.29.0"
+
+# The container runs as the image's own account with its uid rewritten to the host user's, so files
+# created inside the container belong to the user on the host (see docs/dev/guides/devcontainer.md).
+CONTAINER_ACCOUNT = "ubuntu"
+CONTAINER_HOME = f"/home/{CONTAINER_ACCOUNT}"
 
 GIT_SHIM = """#!/usr/bin/env bash
 log="${FAKE_GIT_LOG:?}"
@@ -95,6 +102,7 @@ def _run_bootstrap(
     mpy: str | None = None,
     mpy_cross_version: str | None = None,
     idf_tag: str | None = ESP_IDF_VERSION,
+    readonly_idf: bool = False,
 ) -> dict:
     """Run the bootstrap script in an isolated temp tree.
 
@@ -102,6 +110,9 @@ def _run_bootstrap(
       - ``None``: no checkout exists (expect a clone)
       - ``""``: a ``.git`` dir exists but the checkout is unrecognized (describe fails)
       - ``"vX.Y.Z"``: a checkout at that exact tag
+
+    ``readonly_idf`` strips write permission from the ESP-IDF checkout, which is what a checkout
+    created by the root-era container looks like to the container account.
     """
 
     bin_dir = tmp_path / "bin"
@@ -133,6 +144,9 @@ def _run_bootstrap(
             mpy_dir / "mpy-cross" / "build" / "mpy-cross",
             MPY_CROSS_SHIM,
         )
+
+    if readonly_idf:
+        idf.chmod(0o555)
 
     env = os.environ.copy()
     env.update(
@@ -239,6 +253,30 @@ def test_idf_mismatched_tag_reclones(tmp_path: Path) -> None:
     assert "esp-idf.git" in result["git_log"]
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permissions")
+def test_unwritable_checkout_reports_the_host_remedy_instead_of_recloning(tmp_path: Path) -> None:
+    """A checkout owned by another account must not be deleted and re-cloned.
+
+    Git refuses to read a checkout owned by another user ("dubious ownership"), so the tag looks
+    unknown and the bootstrap re-clones - and the ``rm -rf`` then fails with a bare "Permission
+    denied" that names neither the cause nor the fix. The failure has to report the ownership and
+    the host command instead, because the container account has no elevated rights.
+    """
+
+    result = _run_bootstrap(
+        tmp_path,
+        mpy=MICROPYTHON_VERSION,
+        mpy_cross_version=MICROPYTHON_VERSION,
+        idf_tag="v5.5.1",
+        readonly_idf=True,
+    )
+
+    assert result["returncode"] == 1, result["stdout"]
+    assert "is not writable by" in result["stderr"]
+    assert "chown -R $(id -u):$(id -g) ~/micro_otter/opt" in result["stderr"]
+    assert "git clone" not in result["git_log"], "the checkout must not be deleted and re-cloned"
+
+
 # --- the container installs the editor extensions the settings rely on -----------------
 
 
@@ -277,6 +315,22 @@ def _strip_jsonc(source: str) -> str:
 def _devcontainer_extensions() -> list[str]:
     config = json.loads(DEVCONTAINER_JSON.read_text(encoding="utf-8"))
     return list(config["customizations"]["vscode"]["extensions"])
+
+
+def _devcontainer_config() -> dict[str, object]:
+    """Return the parsed dev container configuration."""
+
+    return dict(json.loads(DEVCONTAINER_JSON.read_text(encoding="utf-8")))
+
+
+def _mount_target(entry: str) -> str | None:
+    """Return the ``target`` field of a compose-style mount string, or ``None`` when it has none."""
+
+    for part in entry.split(","):
+        if part.startswith("target="):
+            return part.split("=", 1)[1]
+
+    return None
 
 
 def _vscode_settings() -> dict[str, object]:
@@ -334,6 +388,68 @@ def test_python_ruff_code_actions_stay_enabled() -> None:
             f"{action} must stay in [python].editor.codeActionsOnSave, otherwise import "
             f"sorting and ruff autofixes stop running on save: {actions}"
         )
+
+
+# --- the container runs as the host identity, not as root ------------------------
+
+
+def test_container_runs_as_the_host_identity_account() -> None:
+    """The container must run as the account whose uid is rewritten to the host user's.
+
+    The workspace is a bind mount of a tree that belongs to the host user. A container running as
+    root creates every file in it as root, so the user cannot overwrite or delete what they see on
+    the host. Naming the image's own account and letting ``updateRemoteUserUID`` match its uid keeps
+    both sides on the same owner.
+    """
+
+    config = _devcontainer_config()
+
+    assert config.get("remoteUser") == CONTAINER_ACCOUNT, (
+        "the VS Code server, its terminals and the create-time scripts must run as "
+        f"{CONTAINER_ACCOUNT!r}, got {config.get('remoteUser')!r}"
+    )
+    assert config.get("containerUser") == CONTAINER_ACCOUNT, (
+        f"a plain docker exec must agree with the remote user, got {config.get('containerUser')!r}"
+    )
+    assert config.get("updateRemoteUserUID") is True, (
+        "without the id rewrite the container user keeps the image's uid, which matches the host "
+        "user only by coincidence and is wrong on every other machine"
+    )
+    assert config.get("remoteUser") != "root", (
+        "a root container creates root-owned files in the host-owned workspace, which is the "
+        "breakage this configuration prevents"
+    )
+
+
+def test_every_container_mount_targets_the_container_home() -> None:
+    """No mount may live under ``/root``; the container user cannot write there."""
+
+    mounts = _devcontainer_config().get("mounts")
+
+    assert isinstance(mounts, list), mounts
+
+    targets: list[str] = []
+    for entry in mounts:
+        assert isinstance(entry, str), entry
+        target = _mount_target(entry)
+        assert target, f"mount entry without a target: {entry!r}"
+        targets.append(target)
+
+    offenders = [target for target in targets if target == "/root" or target.startswith("/root/")]
+
+    assert not offenders, (
+        "the container no longer runs as root, so a mount under /root is unreachable for its user; "
+        f"move it into {CONTAINER_HOME}: {offenders}"
+    )
+    assert f"{CONTAINER_HOME}/.gnupg" in targets, (
+        f"the signing keyring must live in the container home: {targets}"
+    )
+    assert f"{CONTAINER_HOME}/.cline" in targets, (
+        f"the assistant history must live in the container home: {targets}"
+    )
+    assert any("source=micro-otter-gnupg" in entry for entry in mounts), (
+        "the keyring keeps its volume name, so a key imported before the change survives the move"
+    )
 
 
 # --- the devcontainer signs only when GIT_SIGNING_ENABLED=1 ---------------------

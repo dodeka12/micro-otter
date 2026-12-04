@@ -318,8 +318,7 @@ Capabilities are validated before transpilation/deployment. See [Capability Syst
 
 Pin requirements are **not** declared here. A `kind: "pin"` entry in `resourceUsage` is the single
 declaration for a pin capability; the editor unions this list with the requirements derived from
-those entries (see [resourceUsage](#resourceusage-array)). The one exception is a package node whose
-pin need is not expressed as `resourceUsage`: `stdmo.servo` declares `["pwm.output"]` directly.
+those entries (see [resourceUsage](#resourceusage-array)).
 
 Packages can also declare `requiredCapabilities` in their manifest to gate firmware inclusion,
 and multiple packages may implement the same node type IDs for different capability sets — see
@@ -327,14 +326,13 @@ the [Target Capability Schema Reference](target-capability-schema-reference.md).
 
 #### `capabilityCheck` (string)
 
-**Legacy.** A string reference to a global capability-check function. The only three in the
-tree are `NodeCapabilityChecks.mathNode`, `NodeCapabilityChecks.digitalInput` and
-`NodeCapabilityChecks.servoNode`; do not add new ones. New per-node checks are registered as
-`registerCapabilityChecks` handlers — see
+**Legacy.** A string reference to a global capability-check function. The only two left in the
+tree are `NodeCapabilityChecks.mathNode` and `NodeCapabilityChecks.digitalInput`; do not add new
+ones. New per-node checks are registered as `registerCapabilityChecks` handlers — see
 [node-validation-architecture.md](node-validation-architecture.md).
 
 ```json
-"capabilityCheck": "NodeCapabilityChecks.servoNode"
+"capabilityCheck": "NodeCapabilityChecks.digitalInput"
 ```
 
 **Additive, not exclusive:** a `capabilityCheck` handler **adds** its own issues to the declarations.
@@ -1777,7 +1775,6 @@ return shapes, and the resolution order.
         "icon": "icons/servo_24dp.svg",
         "docs_url": "https://docs.micropython.org/en/latest/library/machine.PWM.html",
         "requiredCapabilities": ["pwm.output"],
-        "capabilityCheck": "NodeCapabilityChecks.servoNode",
         "inputs": [
             {
                 "id": "angle",
@@ -1799,12 +1796,14 @@ return shapes, and the resolution order.
         ],
         "controls": [
             {
-                "type": "number",
+                "type": "dropdown",
                 "id": "pin",
                 "label": "PWM Pin",
-                "min": 0,
-                "max": 40,
-                "default": 0
+                "default": 0,
+                "dynamicOptions": {
+                    "source": "targetPinsForCapability",
+                    "capabilityKey": "pwm.output"
+                }
             },
             {
                 "type": "number",
@@ -1823,6 +1822,7 @@ return shapes, and the resolution order.
                 "default": 2000
             }
         ],
+        "resourceUsage": [{ "kind": "pin", "controlId": "pin", "capability": "pwm.output" }],
         "implementations": {
             "python": {
                 "type": "function",
@@ -1934,12 +1934,11 @@ definitions only.
 }
 ```
 
-### 4. Use Capability Checks for Hardware
+### 4. Declare the Hardware a Node Claims
 
 ```json
-// ✅ Good - ensures PWM support
-"requiredCapabilities": ["pwm.output"],
-"capabilityCheck": "NodeCapabilityChecks.servoNode"
+// ✅ Good - declares the pin as a claim, so the duplicate-pin and open-pin checks see it
+"resourceUsage": [{ "kind": "pin", "controlId": "pin", "capability": "pwm.output" }]
 ```
 
 ### 5. Choose the Right Implementation Type

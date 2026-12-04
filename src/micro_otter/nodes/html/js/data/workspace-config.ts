@@ -5,6 +5,25 @@ export interface WorkspaceConfigData {
 	locale?: string | null;
 	theme?: string | null;
 	collectionManager?: Record<string, unknown> | null;
+	/** Version the demo welcome dialog was last shown for; additive, so no database bump. */
+	demoWelcomeVersion?: string | null;
+}
+
+/**
+ * Comparison key of the demo welcome dialog.
+ *
+ * The leading `major.minor` of a version string, so a patch release does not re-show the dialog
+ * (a `1.44.3.dev1+gbb05ead28.d20261128` build keys as `1.44`). A value that does not start with
+ * two dotted numbers is returned trimmed, which keeps a garbage record from matching anything
+ * sensible and from being erased.
+ *
+ * @param version - Version string, or anything a stored record held.
+ * @returns The comparison key; `''` for an empty or non-string value.
+ */
+export function demoWelcomeVersionKey(version: string): string {
+	const raw = typeof version === 'string' ? version.trim() : '';
+	const match = /^(\d+)\.(\d+)(?:\.|$)/.exec(raw);
+	return match ? `${match[1]}.${match[2]}` : raw;
 }
 
 function normalizeOptionalString(value: unknown): string | null {
@@ -35,6 +54,9 @@ export class WorkspaceConfig {
 
 	collectionManager: Record<string, unknown> | null;
 
+	/** Version the demo welcome dialog was last shown for, if any. */
+	demoWelcomeVersion: string | null;
+
 	constructor({
 		activeCollectionId = null,
 		selectedDeviceRuntimeId = null,
@@ -42,6 +64,7 @@ export class WorkspaceConfig {
 		locale = null,
 		theme = null,
 		collectionManager = null,
+		demoWelcomeVersion = null,
 	}: WorkspaceConfigData = {}) {
 		this.activeCollectionId = normalizeOptionalString(activeCollectionId);
 		this.selectedDeviceRuntimeId = normalizeOptionalString(selectedDeviceRuntimeId);
@@ -49,6 +72,7 @@ export class WorkspaceConfig {
 		this.locale = normalizeOptionalString(locale);
 		this.theme = normalizeOptionalString(theme);
 		this.collectionManager = normalizeOptionalObject(collectionManager);
+		this.demoWelcomeVersion = normalizeOptionalString(demoWelcomeVersion);
 	}
 
 	toData(): Required<WorkspaceConfigData> {
@@ -59,6 +83,7 @@ export class WorkspaceConfig {
 			locale: this.locale,
 			theme: this.theme,
 			collectionManager: this.collectionManager,
+			demoWelcomeVersion: this.demoWelcomeVersion,
 		};
 	}
 
@@ -70,6 +95,7 @@ export class WorkspaceConfig {
 			locale: normalizeOptionalString(data.locale),
 			theme: normalizeOptionalString(data.theme),
 			collectionManager: normalizeOptionalObject(data.collectionManager),
+			demoWelcomeVersion: normalizeOptionalString(data.demoWelcomeVersion),
 		});
 	}
 }

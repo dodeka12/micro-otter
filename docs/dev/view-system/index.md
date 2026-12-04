@@ -50,6 +50,8 @@ This folder contains documentation about the view system architecture and UI com
 
 - **[progress-detail-view.md](progress-detail-view.md)** - `ProgressDetailView`, the reusable two-tier determinate progress display (overall + detail) with owner-supplied labels and messages, its clamping contract, plain-content styling and the `ProgressBarView` boundary.
 
+- **[demo-collection-picker-dialog.md](demo-collection-picker-dialog.md)** - `DemoCollectionPickerDialogView`, the presentational demo shelf (filter, sortable columns, greyed-out rows with the reason), the `formatDemoIssues()` translation table, and the one picker flow `Workspace.openDemoPicker()` drives.
+
 ### ViewBase Features
 
 - **[viewbase-resize-observer-guide.md](viewbase-resize-observer-guide.md)** - ResizeObserver integration in ViewBase with onInitialSize() and onResized() hooks for size-dependent rendering logic.
@@ -67,6 +69,8 @@ This folder contains documentation about the view system architecture and UI com
 - **[tabbed-view-reordering.md](tabbed-view-reordering.md)** - Opt-in drag and `Alt+Arrow` tab reordering, pinned tabs, and persisted `Collection` graph order.
 
 - **[tabbed-view-tab-variants.md](tabbed-view-tab-variants.md)** - The opaque `tabVariant` entry hook, its `data-tab-variant` DOM contract, graph execution-type providers, and theme-token styling.
+
+- **[wiring-tab-architecture.md](wiring-tab-architecture.md)** - The pinned Wiring tab: the node-addressed `collection.wiring` note block, `deriveWiringPins()`, `CollectionWiringView` over `DataTableView`, the stored SVG wiring diagram with its sanitiser and `CollectionDiagramView` in a collapsible split, and why the tab cannot be closed, moved, renamed or persisted.
 
 ### Specialized Views
 

@@ -39,6 +39,11 @@
     gap: 8px;
 }
 
+/* A multiline field is taller than its label, so the label sits against its first line. */
+.view-collection-settings__group--multiline .custom-control {
+    align-items: flex-start;
+}
+
 .view-collection-settings__group--readonly {
     display: flex;
     flex-direction: row;
@@ -77,6 +82,43 @@
     min-height: 28px;
     display: flex;
     align-items: center;
+}
+
+/* The verified-run group stacks its summary, detail and actions beside the label. */
+.view-collection-settings__group--verified-run {
+    align-items: flex-start;
+}
+
+.view-collection-settings__group--verified-run .view-collection-settings__label {
+    padding-top: 6px;
+}
+
+.view-collection-settings__verified-run {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.view-collection-settings__verified-run .view-collection-settings__readonly {
+    min-height: 0;
+    padding: 4px 8px;
+    font-size: 11px;
+}
+
+.view-collection-settings__verified-run-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* The multiline metadata fields reuse the input look above; only the box itself differs. */
+.view-collection-settings__textarea {
+    min-height: 64px;
+    line-height: 1.4;
+    font-family: inherit;
+    resize: vertical;
 }
 
 .view-collection-settings__input:focus-visible,

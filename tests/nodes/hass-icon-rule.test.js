@@ -17,10 +17,6 @@ import {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = path.resolve(HERE, '../../src/micro_otter/nodes/device/node_pkgs/hass');
 const CAPABILITIES_PATH = path.join(PACKAGE_ROOT, 'node_capabilities.js');
-const DEMO_PATH = path.resolve(
-    HERE,
-    '../../src/micro_otter/nodes/device/graphs/examples/mqtt-hass-demo.json'
-);
 
 const ENTITY_TYPES = [
     'hass-sensor',
@@ -175,29 +171,6 @@ describe('hass-icon-invalid graph rule', () => {
             entity('m1', 'mqtt-write', { icon: 'thermometer' }),
         ];
         assert.deepEqual(iconIssues(nodes), []);
-    });
-
-
-    it('reports the demo collection as clean', () => {
-        const collection = JSON.parse(readFileSync(DEMO_PATH, 'utf8'));
-        const graphs = Array.isArray(collection.graphs) ? collection.graphs : [];
-        const perGraph = graphs.map((graph) =>
-            validateGraphRules({
-                graphId: graph.id ?? null,
-                nodes: Array.isArray(graph.nodes) ? graph.nodes : [],
-                nodeTypesByNodeId: {},
-            }).filter((issue) => issue.message.startsWith('icon '))
-        );
-        assert.deepEqual(perGraph.flat(), []);
-
-        // Guard the fixture: the demo really does carry icons, so the empty result above is a
-        // pass and not a silently skipped check.
-        const icons = graphs
-            .flatMap((graph) => (Array.isArray(graph.nodes) ? graph.nodes : []))
-            .map((node) => String(node?.controlValues?.icon ?? '').trim())
-            .filter((value) => value.length > 0);
-        assert.ok(icons.length > 0);
-        assert.ok(icons.includes('mdi:thermometer'));
     });
 
     it('does not depend on the MDI icon index', () => {

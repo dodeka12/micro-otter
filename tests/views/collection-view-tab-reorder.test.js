@@ -155,12 +155,24 @@ function createCollectionStub(graphs, initialActiveIdx = 0) {
         },
         getUniqueGraphName: () => 'Graph 1',
         getUniqueGraphId: () => 'graph-1',
+        getWiring: () => ({ version: 1, notes: {} }),
+        setWiringNote: () => {},
         on: (_eventName, listener) => {
             listeners.add(listener);
             return () => listeners.delete(listener);
         },
         emit: (name, payload) => emit(name, payload),
     };
+}
+
+/**
+ * Tab ids with the pinned wiring tab removed; every collection carries it and no graph-order
+ * assertion is about it.
+ * @param {object} view Attached CollectionView.
+ * @returns {string[]} Graph tab ids in strip order.
+ */
+function graphTabIds(view) {
+    return view.views.map((entry) => entry.id).filter((id) => id !== 'collection-wiring');
 }
 
 describe('CollectionView tab reordering', () => {
@@ -472,7 +484,7 @@ describe('CollectionView tab reordering', () => {
         assert.equal(collection.moveGraph('g0', 2), true);
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g1', 'g2', 'g0']
         );
         assert.equal(tabMoved.length, 1);
@@ -499,7 +511,7 @@ describe('CollectionView tab reordering', () => {
         );
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g0', 'g1', 'g2']
         );
         assert.equal(tabMoved.length, 0);
@@ -522,7 +534,7 @@ describe('CollectionView tab reordering', () => {
         );
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g0', 'g1']
         );
     });
@@ -545,7 +557,7 @@ describe('CollectionView tab reordering', () => {
         assert.equal(moveGraphCalls.length, 1);
         assert.equal(graphMoved.length, 1);
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g1', 'g2', 'g0']
         );
         assert.deepEqual(
@@ -567,7 +579,7 @@ describe('CollectionView tab reordering', () => {
         assert.equal(view.activeId, activeBefore);
         assert.equal(collection.getActiveGraph().getId(), activeGraph);
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g1', 'g2', 'g0']
         );
     });
@@ -610,7 +622,7 @@ describe('CollectionView tab reordering', () => {
         );
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g0', 'g1', 'g2']
         );
         assert.equal(tabMoved.length, 0);
@@ -633,7 +645,7 @@ describe('CollectionView tab reordering', () => {
         collection.addGraph(createGraphStub('g2', 'G2'));
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g0', 'g1', 'g2', 'special']
         );
     });
@@ -652,7 +664,7 @@ describe('CollectionView tab reordering', () => {
         collection.addGraph(createGraphStub('g2', 'G2'));
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g0', 'g1', 'g2', 'special']
         );
     });
@@ -665,7 +677,7 @@ describe('CollectionView tab reordering', () => {
         ]);
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g0', 'g1', 'g2']
         );
     });
@@ -703,7 +715,7 @@ describe('CollectionView tab reordering', () => {
         assert.equal(view.activeId, 'g1');
         assert.equal(collection.getActiveGraphIdx(), 0);
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g1', 'g2']
         );
     });
@@ -721,7 +733,7 @@ describe('CollectionView tab reordering', () => {
         assert.equal(view._removeGraph('g0'), true);
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['graph-replacement', 'special']
         );
     });
@@ -735,8 +747,17 @@ describe('CollectionView tab reordering', () => {
         view._createTabPlaceholder(createGraphStub('g2', 'G2'));
 
         assert.deepEqual(
-            view.views.map((entry) => entry.id),
+            graphTabIds(view),
             ['g0', 'g1', 'g2']
+        );
+    });
+
+    it('keeps the pinned wiring tab last, which the graphTabIds helper filters out', () => {
+        const { view } = createView([createGraphStub('g0', 'G0'), createGraphStub('g1', 'G1')]);
+
+        assert.deepEqual(
+            view.views.map((entry) => entry.id),
+            ['g0', 'g1', 'collection-wiring']
         );
     });
 });

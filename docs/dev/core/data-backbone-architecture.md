@@ -136,26 +136,44 @@ Workspace.deserialize(data)
   collections: Collection[],
   config: {
     theme: string,
-    autoSave: boolean,
+    demoWelcomeVersion: string,  // app version the first-run demo dialog was shown for
     // ... global settings
   }
 }
 ```
+
+`demoWelcomeVersion` is the version `Workspace.showFirstRunWelcome()` last offered the starter demo
+for. It is compared by `major.minor` through `demoWelcomeVersionKey()`, so a patch release does not
+re-show the dialog.
 
 ### Collection
 
 ```ts
 {
   id: string,
-  name: string,
-  version: number,  // Auto-incrementing
+  title: string,
+  targetId: string,
+  deviceRuntimeId: string,
+  version: FlaggedVersion,        // semver plus dirty flags, not a counter
   graphs: NodeGraph[],
-  metadata: {
-    created: timestamp,
-    modified: timestamp
-  }
+  activeGraphIdx: number,
+  metadata: CollectionMetadata,   // description, tags, author, licence, licenceUrl, source
+  verifiedRun: CollectionVerifiedRun | null,  // the run the user confirmed, or null
+  diagram: CollectionDiagram,     // the user's wiring picture: markup, file name, caption
 }
 ```
+
+`metadata` and `verifiedRun` are stored beside the graphs and survive export, import and backup; both
+are normalised on load by one function each, and neither marks the collection dirty. A missing or
+damaged `metadata` block is repaired silently (a shape upgrade, `normalizations`), while real damage
+such as an out-of-range `activeGraphIdx` reaches the startup repair dialog (`repairs`). See
+[collection-metadata.md](collection-metadata.md).
+
+`diagram` is documentation carried beside the graphs like `metadata` — the user's imported SVG wiring
+picture with the file name it arrived with and a one-line caption — and it never reaches the device,
+because the deployment metadata is an explicit allow-list. A missing block is a silent shape upgrade
+("collection-diagram-shape-upgrade"). The block, its rules and its pane are documented on their own
+page: [wiring-tab-architecture.md](../view-system/wiring-tab-architecture.md#the-wiring-diagram).
 
 #### Graph order and `moveGraph()`
 

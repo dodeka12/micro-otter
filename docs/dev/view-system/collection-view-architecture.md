@@ -132,7 +132,9 @@ competing tab order.
 `CollectionManagerLike.moveGraph` is optional so lightweight test doubles and older hosts keep
 working; when it is missing the view logs and leaves the tab order unchanged.
 
-See [TabbedView Tab Reordering](tabbed-view-reordering.md) for the drag and persistence details.
+See [TabbedView Tab Reordering](tabbed-view-reordering.md) for the drag and persistence details, and
+[Wiring Tab Architecture](wiring-tab-architecture.md) for the one pinned non-graph tab the strip
+carries.
 
 ## Graph Tab Execution Tints
 

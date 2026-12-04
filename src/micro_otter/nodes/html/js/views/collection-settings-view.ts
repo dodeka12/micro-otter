@@ -1,8 +1,69 @@
 import { ViewBase } from './view-base.js';
-import { TextControl, DropdownControl } from './controls/custom-runtime-controls.js';
+import { ButtonControl, TextControl, DropdownControl } from './controls/custom-runtime-controls.js';
 import { assertAppEventPayloadType } from '../core/app-event.js';
+import { resolveAppVersion } from '../core/app-meta.js';
+import { IconProvider } from './icon-provider.js';
+import type { CollectionMetadata } from '../data/collection.js';
+import {
+    buildCollectionVerifiedRun,
+    collectVerifiedNodeTypeIds,
+} from '../data/collection-verified-run.js';
+import type { CollectionVerifiedRun } from '../data/collection-verified-run.js';
 
 type ViewBaseOptions = ConstructorParameters<typeof ViewBase>[0];
+
+/** One editable metadata setting: its key, its label, and the control it renders. */
+type MetadataFieldKey = 'description' | 'tags' | 'author' | 'licence' | 'licenceUrl' | 'source';
+
+interface MetadataFieldSpec {
+    key: MetadataFieldKey;
+    labelKey: string;
+    /** Suffix of the element id, so each label points at its own field. */
+    idSuffix: string;
+    multiline?: boolean;
+    rows?: number;
+}
+
+/**
+ * The metadata rows in rendering order: the description and the source are multiline, the rest
+ * single-line. `tags` is the one key whose stored value is a list, so it commits through a split.
+ */
+const METADATA_FIELDS: readonly MetadataFieldSpec[] = [
+    {
+        key: 'description',
+        labelKey: 'settings.collection.metadata.description.label',
+        idSuffix: 'metadata-description',
+        multiline: true,
+        rows: 3,
+    },
+    {
+        key: 'tags',
+        labelKey: 'settings.collection.metadata.tags.label',
+        idSuffix: 'metadata-tags',
+    },
+    {
+        key: 'author',
+        labelKey: 'settings.collection.metadata.author.label',
+        idSuffix: 'metadata-author',
+    },
+    {
+        key: 'licence',
+        labelKey: 'settings.collection.metadata.licence.label',
+        idSuffix: 'metadata-licence',
+    },
+    {
+        key: 'licenceUrl',
+        labelKey: 'settings.collection.metadata.licenceUrl.label',
+        idSuffix: 'metadata-licence-url',
+    },
+    {
+        key: 'source',
+        labelKey: 'settings.collection.metadata.source.label',
+        idSuffix: 'metadata-source',
+        multiline: true,
+        rows: 2,
+    },
+];
 
 interface RuntimeTargetOption {
     id: string;
@@ -43,16 +104,43 @@ interface CollectionWebAssetGenerationModeChangedPayload {
     webAssetGenerationMode: 'compressed' | 'plain';
 }
 
+interface CollectionMetadataChangedPayload {
+    payloadTypeId: 'Collection.MetadataChanged.v1';
+    collectionId: string;
+    metadata: CollectionMetadata;
+}
+
+interface CollectionVerifiedRunChangedPayload {
+    payloadTypeId: 'Collection.VerifiedRunChanged.v1';
+    collectionId: string;
+    verifiedRun: CollectionVerifiedRun | null;
+}
+
+/**
+ * The subset of `CollectionManager.getDeviceRuntimeForCollection()`'s runtime the panel reads.
+ *
+ * The package list carries `id`, `version` and `requiredPackages`; the panel only needs the objects
+ * themselves, because `buildCollectionVerifiedRun()` derives the closure.
+ */
+interface DeviceRuntimeLike {
+    nodePackages?: unknown[];
+}
+
 interface CollectionLike {
     getTitle: () => string;
     getVersionString: () => string;
     getDeviceRuntimeId: () => string;
     getTargetId: () => string | null;
     getWebAssetGenerationMode: () => 'compressed' | 'plain';
+    getMetadata: () => CollectionMetadata;
+    getGraphArray?: () => unknown[];
+    getVerifiedRun?: () => CollectionVerifiedRun | null;
     setTitle: (title: string) => void;
     setDeviceRuntimeId: (runtimeId: string | null) => void;
     setTargetId: (targetId: string | null) => void;
     setWebAssetGenerationMode: (mode: 'compressed' | 'plain' | string | null) => void;
+    setMetadata: (patch: Partial<CollectionMetadata>) => void;
+    setVerifiedRun?: (record: CollectionVerifiedRun | null) => void;
     on: (eventName: string, listener: (event: AppEventLike) => void) => () => void;
 }
 
@@ -60,6 +148,7 @@ interface CollectionManagerLike {
     getActiveCollection: () => CollectionLike | null;
     listAvailableRuntimes: () => RuntimeTargetOption[];
     listTargetsForRuntime: (runtimeId: string) => RuntimeTargetOption[];
+    getDeviceRuntimeForCollection?: (collection: CollectionLike) => DeviceRuntimeLike | null;
     on: (eventName: string, listener: (event: AppEventLike) => void) => () => void;
 }
 
@@ -69,6 +158,13 @@ interface TextControlLike {
 
 interface DropdownControlLike {
     render: (container: HTMLElement) => void;
+}
+
+/** The subset of `TextControl` the metadata rows use, so the view does not reach into the element. */
+interface MetadataControlLike {
+    render: (container: HTMLElement) => void;
+    setValue: (value: string) => void;
+    setDisabled: (disabled: boolean) => void;
 }
 
 interface CollectionSettingsViewOptions {
@@ -114,6 +210,16 @@ export class CollectionSettingsView extends ViewBase {
     private _targetLabel: HTMLLabelElement | null;
     private _webAssetModeLabel: HTMLLabelElement | null;
     private _versionLabel: HTMLDivElement | null;
+    private _metadataControls: Map<MetadataFieldKey, MetadataControlLike>;
+    private _metadataLabels: Map<MetadataFieldKey, HTMLLabelElement>;
+    private _metadataInputs: Map<MetadataFieldKey, HTMLInputElement | HTMLTextAreaElement>;
+    private _verifiedRunLabel: HTMLDivElement | null;
+    private _verifiedRunSummary: HTMLTimeElement | null;
+    private _verifiedRunDetail: HTMLDivElement | null;
+    private _verifiedRunHint: HTMLDivElement | null;
+    private _verifiedRunReason: HTMLDivElement | null;
+    private _recordVerifiedRunControl: ButtonControl | null;
+    private _removeVerifiedRunControl: ButtonControl | null;
     private _unsubscribeCollection: (() => void) | null;
     private _unsubscribeCollectionManager: (() => void) | null;
 
@@ -159,6 +265,16 @@ export class CollectionSettingsView extends ViewBase {
         this._targetLabel = null;
         this._webAssetModeLabel = null;
         this._versionLabel = null;
+        this._metadataControls = new Map();
+        this._metadataLabels = new Map();
+        this._metadataInputs = new Map();
+        this._verifiedRunLabel = null;
+        this._verifiedRunSummary = null;
+        this._verifiedRunDetail = null;
+        this._verifiedRunHint = null;
+        this._verifiedRunReason = null;
+        this._recordVerifiedRunControl = null;
+        this._removeVerifiedRunControl = null;
         this._unsubscribeCollection = null;
         this._unsubscribeCollectionManager = null;
     }
@@ -258,6 +374,8 @@ export class CollectionSettingsView extends ViewBase {
         controls.appendChild(targetGroup);
         controls.appendChild(webAssetModeGroup);
         controls.appendChild(versionGroup);
+        this._renderMetadataGroups(controls);
+        this._renderVerifiedRunGroup(controls);
 
         root.appendChild(controls);
         this.mountContent(root);
@@ -265,6 +383,122 @@ export class CollectionSettingsView extends ViewBase {
         this._bindControlEvents();
         this._applyLocalizedText();
         this._refreshAllControls();
+    }
+
+    /**
+     * Render one group per metadata field into `controls`.
+     *
+     * Each row is a `TextControl` — the multiline form for the description and the source — in the
+     * same `__group` wrapper and with the same `__label`/`__input` classes as the rows above, so the
+     * panel keeps one look and the view never builds an `<input>` or a `<textarea>` itself.
+     *
+     * @param controls The panel's control container.
+     */
+    private _renderMetadataGroups(controls: HTMLElement): void {
+        for (const field of METADATA_FIELDS) {
+            const group = document.createElement('div');
+            group.className = field.multiline
+                ? 'view-collection-settings__group view-collection-settings__group--multiline'
+                : 'view-collection-settings__group';
+
+            const control: MetadataControlLike = new TextControl({
+                label: this.t(field.labelKey),
+                defaultValue: '',
+                multiline: field.multiline,
+                rows: field.rows,
+            });
+            control.render(group);
+
+            const label = group.querySelector<HTMLLabelElement>('.custom-control__label');
+            label?.classList.add('view-collection-settings__label');
+            label?.setAttribute('for', `${this.id}-collection-${field.idSuffix}`);
+            if (label) {
+                this._metadataLabels.set(field.key, label);
+            }
+
+            const element = group.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+                field.multiline ? 'textarea' : 'input[type="text"]'
+            );
+            if (element) {
+                element.classList.add('view-collection-settings__input');
+                if (field.multiline) {
+                    element.classList.add('view-collection-settings__textarea');
+                }
+                element.id = `${this.id}-collection-${field.idSuffix}`;
+                this._metadataInputs.set(field.key, element);
+            }
+
+            this._metadataControls.set(field.key, control);
+            controls.appendChild(group);
+        }
+    }
+
+    /**
+     * Render the verified-run section into `controls`.
+     *
+     * The section reuses the panel's read-only group and description classes, with two
+     * `ButtonControl`s for the actions — no new control and no dialog: the *Record successful run*
+     * button is the confirmation, and *Remove record* is the undo, so a mistaken click leaves no
+     * lasting claim. The summary is a `<time>` element whose `datetime` attribute carries the stored
+     * instant, which is also the test hook.
+     *
+     * @param controls The panel's control container.
+     */
+    private _renderVerifiedRunGroup(controls: HTMLElement): void {
+        const group = document.createElement('div');
+        group.className =
+            'view-collection-settings__group view-collection-settings__group--readonly ' +
+            'view-collection-settings__group--verified-run';
+
+        this._verifiedRunLabel = document.createElement('div');
+        this._verifiedRunLabel.className = 'view-collection-settings__label';
+
+        const content = document.createElement('div');
+        content.className = 'view-collection-settings__verified-run';
+
+        this._verifiedRunSummary = document.createElement('time');
+        this._verifiedRunSummary.className = 'view-collection-settings__readonly';
+        this._verifiedRunDetail = document.createElement('div');
+        this._verifiedRunDetail.className = 'view-collection-settings__description';
+        this._verifiedRunHint = document.createElement('div');
+        this._verifiedRunHint.className = 'view-collection-settings__description';
+
+        const actions = document.createElement('div');
+        actions.className = 'view-collection-settings__verified-run-actions';
+
+        this._recordVerifiedRunControl = new ButtonControl({
+            label: this.t('settings.collection.verifiedRun.record'),
+            style: 'secondary',
+            icon: IconProvider.check,
+        });
+        this._recordVerifiedRunControl.render(actions);
+        this._recordVerifiedRunControl.onClick(() => {
+            void this._handleRecordVerifiedRun();
+        });
+
+        this._removeVerifiedRunControl = new ButtonControl({
+            label: this.t('settings.collection.verifiedRun.remove'),
+            style: 'secondary',
+            icon: IconProvider.delete,
+        });
+        this._removeVerifiedRunControl.render(actions);
+        this._removeVerifiedRunControl.onClick(() => {
+            this._handleRemoveVerifiedRun();
+        });
+
+        this._verifiedRunReason = document.createElement('div');
+        this._verifiedRunReason.className = 'view-collection-settings__description';
+
+        content.appendChild(this._verifiedRunSummary);
+        content.appendChild(this._verifiedRunDetail);
+        content.appendChild(this._verifiedRunHint);
+        content.appendChild(actions);
+        content.appendChild(this._verifiedRunReason);
+        group.appendChild(this._verifiedRunLabel);
+        group.appendChild(content);
+
+        this._verifiedRunHint.textContent = this.t('settings.collection.verifiedRun.hint');
+        controls.appendChild(group);
     }
 
     override afterAttach(): void {
@@ -365,6 +599,32 @@ export class CollectionSettingsView extends ViewBase {
                     event as AppEventLike<CollectionWebAssetGenerationModeChangedPayload>;
                 void modeChangedEvent.detail?.webAssetGenerationMode;
                 this._refreshAllControls();
+                return;
+            }
+
+            if (event.name === 'metadata') {
+                assertAppEventPayloadType(
+                    event,
+                    'Collection.MetadataChanged.v1',
+                    'CollectionSettingsView collection listener'
+                );
+                const metadataChangedEvent =
+                    event as AppEventLike<CollectionMetadataChangedPayload>;
+                void metadataChangedEvent.detail?.metadata;
+                this._refreshAllControls();
+                return;
+            }
+
+            if (event.name === 'verifiedRun') {
+                assertAppEventPayloadType(
+                    event,
+                    'Collection.VerifiedRunChanged.v1',
+                    'CollectionSettingsView collection listener'
+                );
+                const verifiedRunChangedEvent =
+                    event as AppEventLike<CollectionVerifiedRunChangedPayload>;
+                void verifiedRunChangedEvent.detail?.verifiedRun;
+                this._refreshAllControls();
             }
         });
     }
@@ -398,6 +658,12 @@ export class CollectionSettingsView extends ViewBase {
                 );
             });
         }
+
+        for (const [key, element] of this._metadataInputs) {
+            element.addEventListener('change', () => {
+                this._handleMetadataCommit(key);
+            });
+        }
     }
 
     private _applyLocalizedText(): void {
@@ -421,6 +687,24 @@ export class CollectionSettingsView extends ViewBase {
         if (this._versionLabel) {
             this._versionLabel.textContent = this.t('settings.collection.version.label');
         }
+        for (const field of METADATA_FIELDS) {
+            const label = this._metadataLabels.get(field.key);
+            if (label) {
+                label.textContent = this.t(field.labelKey);
+            }
+        }
+        if (this._verifiedRunLabel) {
+            this._verifiedRunLabel.textContent = this.t('settings.collection.verifiedRun.label');
+        }
+        if (this._verifiedRunHint) {
+            this._verifiedRunHint.textContent = this.t('settings.collection.verifiedRun.hint');
+        }
+        this._recordVerifiedRunControl?.setLabel(
+            this.t('settings.collection.verifiedRun.record')
+        );
+        this._removeVerifiedRunControl?.setLabel(
+            this.t('settings.collection.verifiedRun.remove')
+        );
     }
 
     private _refreshAllControls(): void {
@@ -436,6 +720,9 @@ export class CollectionSettingsView extends ViewBase {
 
         const collection = this._collection;
         const hasCollection = !!collection;
+
+        this._refreshMetadataControls();
+        this._refreshVerifiedRunSection();
 
         this._nameInput.disabled = !hasCollection;
         this._runtimeSelect.disabled = !hasCollection;
@@ -563,6 +850,270 @@ export class CollectionSettingsView extends ViewBase {
             this._collection.setWebAssetGenerationMode(normalizedMode);
         }
     }
+
+    /**
+     * Write one committed metadata field back to the collection.
+     *
+     * The raw field text goes through `setMetadata`, which normalises it (trimmed text, tags split
+     * on commas and de-duplicated, a non-`http(s)` licence URL dropped) and emits `metadata` only
+     * when the block actually changed; the event then refreshes the rows, so the field shows the
+     * stored value rather than the typed one.
+     *
+     * @param key The metadata field that was committed.
+     */
+    private _handleMetadataCommit(key: MetadataFieldKey): void {
+        const collection = this._collection;
+        const element = this._metadataInputs.get(key);
+        if (!collection || !element) {
+            return;
+        }
+
+        const rawValue = element.value;
+        const patch: Partial<CollectionMetadata> =
+            key === 'tags' ? { tags: rawValue.split(',') } : { [key]: rawValue };
+        collection.setMetadata(patch);
+        this._refreshMetadataControls();
+    }
+
+    /**
+     * Fill the metadata rows from the bound collection.
+     *
+     * Without a collection every row is disabled and empty. The fields are written through the
+     * control API so a language switch or an external edit never rebuilds the markup.
+     */
+    private _refreshMetadataControls(): void {
+        const collection = this._collection;
+        const metadata = collection ? collection.getMetadata() : null;
+
+        for (const field of METADATA_FIELDS) {
+            const control = this._metadataControls.get(field.key);
+            if (!control) {
+                continue;
+            }
+
+            control.setDisabled(!collection);
+            control.setValue(metadata ? this._metadataFieldValue(metadata, field.key) : '');
+        }
+    }
+
+    /**
+     * Read one metadata field as the text its row shows.
+     *
+     * @param metadata The collection's metadata block.
+     * @param key The field to read.
+     * @returns The field text; the tag list joined with `, ` so it round-trips through the row.
+     */
+    private _metadataFieldValue(metadata: CollectionMetadata, key: MetadataFieldKey): string {
+        return key === 'tags' ? metadata.tags.join(', ') : metadata[key];
+    }
+
+    /**
+     * Fill the verified-run summary and set the two action buttons' state.
+     *
+     * The record is only ever shown here, so the panel states exactly what was stored: the app
+     * version, the collection version it was recorded for, the runtime and target by display name,
+     * the package versions, and a note when the collection has moved on since the run. A record is
+     * never cleared automatically — a claim that silently disappears is worse than one with a date
+     * and a warning beside it.
+     */
+    private _refreshVerifiedRunSection(): void {
+        if (
+            !this._verifiedRunSummary ||
+            !this._verifiedRunDetail ||
+            !this._verifiedRunReason ||
+            !this._recordVerifiedRunControl ||
+            !this._removeVerifiedRunControl
+        ) {
+            return;
+        }
+
+        const collection = this._collection;
+        const record =
+            collection && typeof collection.getVerifiedRun === 'function'
+                ? collection.getVerifiedRun()
+                : null;
+        const runtimeAvailable = !!this._resolveDeviceRuntime();
+        const hasRecord = !!record;
+
+        this._verifiedRunSummary.textContent = record
+            ? this.t('settings.collection.verifiedRun.summary', {
+                  appVersion: record.appVersion,
+                  collectionVersion: record.collectionVersion,
+                  count: record.packages.length,
+              })
+            : this.t('settings.collection.verifiedRun.empty');
+        if (record) {
+            this._verifiedRunSummary.setAttribute('datetime', record.verifiedAt);
+        } else {
+            this._verifiedRunSummary.removeAttribute('datetime');
+        }
+
+        this._verifiedRunDetail.textContent = record ? this._describeVerifiedRun(record) : '';
+
+        this._recordVerifiedRunControl.setDisabled(!collection || !runtimeAvailable);
+        this._removeVerifiedRunControl.setDisabled(!collection || !hasRecord);
+        this._verifiedRunReason.textContent =
+            collection && !runtimeAvailable
+                ? this.t('settings.collection.verifiedRun.needsRuntime')
+                : '';
+    }
+
+    /**
+     * Read the device runtime the panel's record action would use.
+     *
+     * @returns The runtime of the bound collection, or `null` while the runtime catalogue is still
+     *     loading (or when the manager cannot answer at all).
+     */
+    private _resolveDeviceRuntime(): DeviceRuntimeLike | null {
+        const collection = this._collection;
+        if (!collection) {
+            return null;
+        }
+
+        return this._collectionManager.getDeviceRuntimeForCollection?.(collection) ?? null;
+    }
+    /**
+     * Build the record's detail line: runtime and target by display name, the stored package
+     * versions, and a note when the collection's version differs from the stored one.
+     *
+     * @param record The stored record.
+     * @returns The composed line.
+     */
+    private _describeVerifiedRun(record: CollectionVerifiedRun): string {
+        const target = this.t('settings.collection.verifiedRun.target', {
+            runtime: this._resolveRuntimeName(record.deviceRuntimeId),
+            target: this._resolveTargetName(record.deviceRuntimeId, record.targetId),
+        });
+        const segments = [target, this._formatVerifiedPackages(record)];
+        const collectionVersion = this._collection?.getVersionString() || '';
+        const isStale =
+            !!record.collectionVersion && record.collectionVersion !== collectionVersion;
+        if (isStale) {
+            segments.push(this.t('settings.collection.verifiedRun.stale'));
+        }
+
+        return segments.join(' · ');
+    }
+
+    /**
+     * Resolve a runtime id to the catalogue's display name.
+     *
+     * @param runtimeId Stored runtime id, or `null`.
+     * @returns The display name, the raw id when the catalogue no longer knows it, or the localised
+     *     *Unknown* for `null`.
+     */
+    private _resolveRuntimeName(runtimeId: string | null): string {
+        if (!runtimeId) {
+            return this.t('settings.collection.verifiedRun.unknown');
+        }
+
+        const runtime = this._collectionManager
+            .listAvailableRuntimes()
+            .find((entry) => entry.id === runtimeId);
+        return runtime?.name?.trim() || runtimeId;
+    }
+
+    /**
+     * Resolve a target id to the catalogue's display name.
+     *
+     * @param runtimeId Stored runtime id, used to ask for that runtime's target list.
+     * @param targetId Stored target id, or `null`.
+     * @returns The display name (`displayName || id` in the catalogue), the raw id when the lookup
+     *     misses, or the localised *Unknown* for `null`.
+     */
+    private _resolveTargetName(runtimeId: string | null, targetId: string | null): string {
+        if (!targetId) {
+            return this.t('settings.collection.verifiedRun.unknown');
+        }
+
+        const target = this._collectionManager
+            .listTargetsForRuntime(runtimeId ?? '')
+            .find((entry) => entry.id === targetId);
+        return target?.name?.trim() || targetId;
+    }
+
+    /**
+     * Render the stored package list as `id version` pairs.
+     *
+     * @param record The stored record.
+     * @returns The joined list, or the localised *no packages* text when it is empty.
+     */
+    private _formatVerifiedPackages(record: CollectionVerifiedRun): string {
+        if (record.packages.length === 0) {
+            return this.t('settings.collection.verifiedRun.noPackages');
+        }
+
+        return record.packages
+            .map((entry) => (entry.version ? `${entry.id} ${entry.version}` : `${entry.id} ?`))
+            .join(', ');
+    }
+
+    /**
+     * Write the current run's versions into the collection.
+     *
+     * The read is all-or-nothing: a failed graph read, a runtime that is not resolvable, or an
+     * `appVersion` that cannot be resolved logs and writes nothing, so no half-record is left
+     * behind. The record is the user's attestation — the click is the confirmation, a dialog would
+     * ask the same question twice — and the collection event makes the workspace save the active
+     * collection.
+     */
+    private async _handleRecordVerifiedRun(): Promise<void> {
+        const collection = this._collection;
+        if (
+            !collection ||
+            typeof collection.setVerifiedRun !== 'function' ||
+            typeof collection.getGraphArray !== 'function'
+        ) {
+            return;
+        }
+
+        try {
+            const runtime = this._resolveDeviceRuntime();
+            if (!runtime) {
+                this._log('verified run not recorded: device runtime unavailable', 'warn');
+                return;
+            }
+
+            const appVersion = await resolveAppVersion();
+            collection.setVerifiedRun(
+                buildCollectionVerifiedRun({
+                    nodeTypeIds: collectVerifiedNodeTypeIds(collection.getGraphArray()),
+                    packages: Array.isArray(runtime.nodePackages) ? runtime.nodePackages : [],
+                    appVersion,
+                    deviceRuntimeId: collection.getDeviceRuntimeId() || null,
+                    targetId: collection.getTargetId(),
+                    collectionVersion: collection.getVersionString(),
+                    verifiedAt: new Date().toISOString(),
+                })
+            );
+            this._refreshVerifiedRunSection();
+        } catch (err) {
+            this._log('verified run not recorded', 'error', err);
+        }
+    }
+
+    /**
+     * Clear the collection's verified-run record.
+     *
+     * Removal is the undo for a mistaken click, so it needs no confirmation either.
+     */
+    private _handleRemoveVerifiedRun(): void {
+        const collection = this._collection;
+        if (!collection || typeof collection.setVerifiedRun !== 'function') {
+            return;
+        }
+
+        try {
+            collection.setVerifiedRun(null);
+            this._refreshVerifiedRunSection();
+        } catch (err) {
+            this._log('verified run not removed', 'error', err);
+        }
+    }
+
+
+
+
 
     override serialize(): ReturnType<ViewBase['serialize']> {
         return {

@@ -27,6 +27,7 @@
  * - Serialization of viewport/grid state
  * - Integration with NodeGraph data backbone
  */
+import { resolveCollectionRuntime } from '../data/collection-runtime.js';
 import { NodeUi } from '../nodes/node-ui.js';
 import ConnectionsUi from '../nodes/connections-ui.js';
 import { getConnectionControlOffset } from '../nodes/connection-geometry.js';
@@ -1096,16 +1097,17 @@ export class GraphPanelView extends ViewBase {
         });
     }
 
+    /**
+     * Resolve the runtime that describes this collection.
+     *
+     * The resolution order — the collection's own runtime first, then the workspace's active
+     * runtime — lives in `resolveCollectionRuntime()`, because the wiring table needs the same
+     * order outside a graph panel.
+     *
+     * @returns The runtime for this collection, or `null` when none is loaded.
+     */
     _getCollectionRuntime() {
-        const runtimeId = this.collection?.getDeviceRuntimeId?.();
-        if (runtimeId && this.workspace?.runtimeCollection?.getRuntime) {
-            const runtime = this.workspace.runtimeCollection.getRuntime(runtimeId);
-            if (runtime) {
-                return runtime;
-            }
-        }
-
-        return this.workspace?.runtimeCollection?.getActiveRuntime?.() || null;
+        return resolveCollectionRuntime(this.workspace, this.collection);
     }
 
     _resolveNodeTypeWidthMetadata(node) {

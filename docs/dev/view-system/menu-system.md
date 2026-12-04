@@ -331,7 +331,7 @@ The menu is laid out as three leaves, a separator, three action groups, a separa
 | leaf | `upload-to-device` | `menu.item.uploadToDevice` | `disabled` unless a compatible device is connected |
 | leaf | `delete-collection` | `menu.item.deleteCollection` | delete the active collection |
 | — | — | — | separator |
-| group | `group-collection` | `menu.group.collection` | `download-json`, `upload-json` |
+| group | `group-collection` | `menu.group.collection` | `download-json`, `upload-json`, `browse-demos` |
 | group | `group-database` | `menu.group.database` | `backup-db`, `restore-db` |
 | group | `group-target-config` | `menu.group.targetConfig` | `upload-target-config`, `download-target-config-template`, `download-current-target-config`, `backup-target-config-db`, `restore-target-config-db` |
 | — | — | — | separator |

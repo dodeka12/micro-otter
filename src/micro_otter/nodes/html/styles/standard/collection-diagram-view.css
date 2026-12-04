@@ -1,0 +1,47 @@
+/*
+ * Copyright (c) 2025 Christian Perwass; SPDX-License-Identifier: GPL-3.0-only
+ *
+ * The wiring-diagram pane: the host fills its pane, the canvas clips the picture it transforms, and
+ * the caption field follows the note field of the pin table. No colour of its own: every tone comes
+ * from the active theme.
+ */
+
+.collection-diagram-view {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+
+.collection-diagram-view__canvas {
+    position: relative;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.collection-diagram-view__canvas:active {
+    cursor: grabbing;
+}
+
+.collection-diagram-view__image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    max-width: none;
+}
+
+.collection-diagram-view__caption-input {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    border-color: var(--mo-border-muted, rgba(229, 234, 243, 0.25));
+}
+
+.collection-diagram-view__message {
+    color: var(--mo-muted, rgba(229, 234, 243, 0.75));
+}

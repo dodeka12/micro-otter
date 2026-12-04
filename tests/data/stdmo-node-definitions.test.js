@@ -42,4 +42,35 @@ describe('stdmo node definitions', () => {
             ['angleOut']
         );
     });
+
+    it('picks the PWM pin from the target like every other pin-bearing node', () => {
+        const servo = loadNodeTypes().servo;
+        const pin = servo.controls[0];
+
+        assert.equal(pin.id, 'pin');
+        assert.equal(pin.type, 'dropdown');
+        assert.deepEqual(pin.dynamicOptions, {
+            source: 'targetPinsForCapability',
+            capabilityKey: 'pwm.output',
+        });
+        assert.equal(pin.default, 0);
+
+        for (const key of ['min', 'max', 'step']) {
+            assert.equal(key in pin, false, `a dropdown has no '${key}'`);
+        }
+    });
+
+    it('declares the pin as a resourceUsage claim instead of a legacy check', () => {
+        const servo = loadNodeTypes().servo;
+
+        assert.deepEqual(servo.resourceUsage, [
+            { kind: 'pin', controlId: 'pin', capability: 'pwm.output' },
+        ]);
+        assert.equal('capabilityCheck' in servo, false);
+        assert.deepEqual(servo.requiredCapabilities, ['pwm.output']);
+
+        // The claim's controlId is the join key the wiring table keys notes by, so it has to match
+        // the control that carries the pin.
+        assert.equal(servo.resourceUsage[0].controlId, servo.controls[0].id);
+    });
 });

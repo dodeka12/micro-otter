@@ -28,6 +28,22 @@ function isDisableCapableElement(element: Element): element is DisableCapableEle
     return 'disabled' in element;
 }
 
+/** The editable elements whose `value` property carries the control's text. */
+type TextValueElement = HTMLInputElement | HTMLTextAreaElement;
+
+/**
+ * Whether an element stores its text in a writable `value` property.
+ *
+ * Checked by tag name rather than `instanceof` because a control may be rendered into another
+ * document — an overlay portal, a test DOM — whose constructors are not the globals of this module.
+ *
+ * @param element The element to test; `null` is never a text value element.
+ * @returns True for an `<input>` or a `<textarea>`.
+ */
+function isTextValueElement(element: Element | null): element is TextValueElement {
+    return !!element && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA');
+}
+
 abstract class BaseControl<TValue = unknown, TElement extends HTMLElement = HTMLElement> {
     _label: string;
     _value: TValue;
@@ -115,15 +131,30 @@ export interface TextControlOptions extends BaseControlOptions<unknown> {
     readonly?: boolean;
     linkifyIpAddress?: boolean;
     validation?: TextControlValidation;
+    /** Render a `<textarea>` instead of a single-line `<input>`; ignored when `readonly` is set. */
+    multiline?: boolean;
+    /** Visible line count of the multiline box; defaults to `3`. Ignored for a single-line field. */
+    rows?: number;
 }
 
-export class TextControl extends BaseControl<string, HTMLInputElement | HTMLDivElement> {
+/**
+ * Labelled text field: a single-line `<input>` by default, a `<textarea>` with `multiline: true`.
+ *
+ * The multiline form carries plain text only — a description or a note is not a document, so it
+ * has no Markdown meaning; reach for `MarkdownEditorControl` when the content is Markdown.
+ */
+export class TextControl extends BaseControl<
+    string,
+    HTMLInputElement | HTMLTextAreaElement | HTMLDivElement
+> {
     _placeholder: string;
     _password: boolean;
     _readonly: boolean;
     _linkifyIpAddress: boolean;
     _validation?: TextControlValidation;
     _readonlyContentElement: HTMLDivElement | null;
+    _multiline: boolean;
+    _rows: number;
 
     constructor(options: TextControlOptions = {}) {
         super({ ...options, defaultValue: (options.defaultValue || '') as string });
@@ -133,6 +164,8 @@ export class TextControl extends BaseControl<string, HTMLInputElement | HTMLDivE
         this._linkifyIpAddress = options.linkifyIpAddress || false;
         this._validation = options.validation;
         this._readonlyContentElement = null;
+        this._multiline = options.multiline || false;
+        this._rows = typeof options.rows === 'number' && options.rows > 0 ? options.rows : 3;
     }
 
     render(container: HTMLElement): void {
@@ -152,6 +185,21 @@ export class TextControl extends BaseControl<string, HTMLInputElement | HTMLDivE
             this._updateReadonlyContent(this._value);
             wrapper.appendChild(readonlyContent);
             this._element = readonlyContent;
+        } else if (this._multiline) {
+            const textarea = document.createElement('textarea');
+            textarea.className = 'custom-control__input custom-control__input--textarea';
+            textarea.value = this._value;
+            textarea.placeholder = this._placeholder;
+            textarea.disabled = this._disabled;
+            textarea.rows = this._rows;
+
+            textarea.addEventListener('input', (event: Event) => {
+                const target = event.target as HTMLTextAreaElement | null;
+                this._notifyChange(target?.value ?? '');
+            });
+
+            wrapper.appendChild(textarea);
+            this._element = textarea;
         } else {
             const input = document.createElement('input');
             input.type = this._password ? 'password' : 'text';
@@ -179,7 +227,7 @@ export class TextControl extends BaseControl<string, HTMLInputElement | HTMLDivE
             return;
         }
 
-        if (this._element instanceof HTMLInputElement) {
+        if (isTextValueElement(this._element)) {
             this._element.value = value;
         }
     }
