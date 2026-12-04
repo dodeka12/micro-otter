@@ -4,9 +4,9 @@
   "targetId": "generic_micropython",
   "deviceRuntimeId": "general",
   "version": {
-    "major": 1,
+    "major": 3,
     "minor": 0,
-    "patch": 1,
+    "patch": 0,
     "dirty": {
       "major": false,
       "minor": false,
@@ -37,6 +37,20 @@
         "version": "1.29.0"
       }
     ]
+  },
+  "wiring": {
+    "version": 1,
+    "notes": {
+      "graph-1/5": {
+        "pin": "LED connected to ground via resistor"
+      }
+    }
+  },
+  "diagram": {
+    "version": 1,
+    "fileName": "led-esp32-wiring.svg",
+    "caption": "",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"900\" height=\"620\" viewBox=\"0 0 900 620\" font-family=\"sans-serif\">\n  <title>Wiring an LED to an ESP32 (Wokwi style)</title>\n  <desc>GPIO2 (D2) drives a 220 ohm resistor in series with a red LED; the LED cathode returns to GND.</desc>\n  <defs>\n    <radialGradient id=\"ledRed\" cx=\"0.35\" cy=\"0.3\" r=\"0.85\">\n      <stop offset=\"0\" stop-color=\"#ff9d94\"/>\n      <stop offset=\"1\" stop-color=\"#c62828\"/>\n    </radialGradient>\n  </defs>\n  <rect x=\"0\" y=\"0\" width=\"900\" height=\"620\" fill=\"#ffffff\"/>\n  <rect x=\"0.75\" y=\"0.75\" width=\"898.5\" height=\"618.5\" rx=\"10\" fill=\"none\" stroke=\"#d8e1e6\" stroke-width=\"1.5\"/>\n  <g id=\"titles\">\n    <text x=\"30\" y=\"48\" font-size=\"24\" font-weight=\"700\" fill=\"#123240\">ESP32 → LED</text>\n    <text x=\"30\" y=\"74\" font-size=\"13\" font-weight=\"400\" fill=\"#5b7180\">Wokwi-style wiring: GPIO2 → 220 Ω → LED → GND</text>\n  </g>\n  <g id=\"board\">\n    <rect x=\"50\" y=\"100\" width=\"250\" height=\"440\" rx=\"10\" fill=\"#17586e\" stroke=\"#0d3846\" stroke-width=\"2\"/>\n    <rect x=\"90\" y=\"118\" width=\"170\" height=\"120\" rx=\"3\" fill=\"#d3d3d3\" stroke=\"#a5a5a5\" stroke-width=\"1.5\"/>\n    <path d=\"M100 134 V124 H118 V134 H136 V124 H154 V134 H172 V124 H190 V134 H208 V124 H226 V134 H244 V124 H250\" fill=\"none\" stroke=\"#8d8d8d\" stroke-width=\"1.5\"/>\n    <rect x=\"104\" y=\"228\" width=\"30\" height=\"8\" fill=\"#d1c479\"/>\n    <rect x=\"160\" y=\"228\" width=\"30\" height=\"8\" fill=\"#d1c479\"/>\n    <rect x=\"216\" y=\"228\" width=\"30\" height=\"8\" fill=\"#d1c479\"/>\n    <text x=\"175\" y=\"206\" font-size=\"11\" font-weight=\"600\" fill=\"#454545\" text-anchor=\"middle\">ESP32-WROOM-32</text>\n    <rect x=\"150\" y=\"252\" width=\"50\" height=\"50\" rx=\"2\" fill=\"#2b2b2b\"/>\n    <rect x=\"158\" y=\"246\" width=\"5\" height=\"6\" fill=\"#b9a869\"/>\n    <rect x=\"170\" y=\"246\" width=\"5\" height=\"6\" fill=\"#b9a869\"/>\n    <rect x=\"182\" y=\"246\" width=\"5\" height=\"6\" fill=\"#b9a869\"/>\n    <rect x=\"158\" y=\"302\" width=\"5\" height=\"6\" fill=\"#b9a869\"/>\n    <rect x=\"170\" y=\"302\" width=\"5\" height=\"6\" fill=\"#b9a869\"/>\n    <rect x=\"182\" y=\"302\" width=\"5\" height=\"6\" fill=\"#b9a869\"/>\n    <rect x=\"238\" y=\"316\" width=\"14\" height=\"26\" rx=\"2\" fill=\"#303030\"/>\n    <rect x=\"100\" y=\"292\" width=\"5\" height=\"10\" fill=\"#e5e5e5\"/>\n    <circle cx=\"102.5\" cy=\"297\" r=\"3\" fill=\"#ff5252\"/>\n    <rect x=\"112\" y=\"292\" width=\"5\" height=\"10\" fill=\"#e5e5e5\"/>\n    <circle cx=\"114.5\" cy=\"297\" r=\"3\" fill=\"#4a90d9\"/>\n    <text x=\"175\" y=\"340\" font-size=\"12\" font-weight=\"600\" fill=\"#a9d3e0\" text-anchor=\"middle\">ESP32 DevKit V1</text>\n    <rect x=\"100\" y=\"452\" width=\"28\" height=\"14\" rx=\"3\" fill=\"#e7e7e7\" stroke=\"#8e8e8e\"/>\n    <text x=\"114\" y=\"446\" font-size=\"8\" font-weight=\"400\" fill=\"#cfe7ef\" text-anchor=\"middle\">EN</text>\n    <rect x=\"222\" y=\"452\" width=\"28\" height=\"14\" rx=\"3\" fill=\"#e7e7e7\" stroke=\"#8e8e8e\"/>\n    <text x=\"236\" y=\"446\" font-size=\"8\" font-weight=\"400\" fill=\"#cfe7ef\" text-anchor=\"middle\">BOOT</text>\n    <rect x=\"145\" y=\"506\" width=\"60\" height=\"26\" rx=\"3\" fill=\"#cbd0d4\" stroke=\"#98a0a5\" stroke-width=\"1.5\"/>\n    <rect x=\"158\" y=\"514\" width=\"34\" height=\"9\" rx=\"2\" fill=\"#5a6166\"/>\n    <rect x=\"36\" y=\"133\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"140\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">EN</text>\n    <rect x=\"36\" y=\"158\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"165\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">VP</text>\n    <rect x=\"36\" y=\"183\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"190\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">VN</text>\n    <rect x=\"36\" y=\"208\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"215\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D34</text>\n    <rect x=\"36\" y=\"233\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"240\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D35</text>\n    <rect x=\"36\" y=\"258\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"265\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D32</text>\n    <rect x=\"36\" y=\"283\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"290\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D33</text>\n    <rect x=\"36\" y=\"308\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"315\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D25</text>\n    <rect x=\"36\" y=\"333\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"340\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D26</text>\n    <rect x=\"36\" y=\"358\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"365\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D27</text>\n    <rect x=\"36\" y=\"383\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"390\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D14</text>\n    <rect x=\"36\" y=\"408\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"415\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D12</text>\n    <rect x=\"36\" y=\"433\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"440\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">D13</text>\n    <rect x=\"36\" y=\"458\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"465\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">GND</text>\n    <rect x=\"36\" y=\"483\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"58\" y=\"490\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\">VIN</text>\n    <rect x=\"300\" y=\"133\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"140\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D23</text>\n    <rect x=\"300\" y=\"158\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"165\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D22</text>\n    <rect x=\"300\" y=\"183\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"190\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">TX0</text>\n    <rect x=\"300\" y=\"208\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"215\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">RX0</text>\n    <rect x=\"300\" y=\"233\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"240\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D21</text>\n    <rect x=\"300\" y=\"258\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"265\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D19</text>\n    <rect x=\"300\" y=\"283\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"290\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D18</text>\n    <rect x=\"300\" y=\"308\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"315\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D5</text>\n    <rect x=\"300\" y=\"333\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"340\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">TX2</text>\n    <rect x=\"300\" y=\"358\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"365\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">RX2</text>\n    <rect x=\"300\" y=\"383\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"390\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D4</text>\n    <rect x=\"300\" y=\"408\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"415\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D2</text>\n    <rect x=\"300\" y=\"433\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"440\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">D15</text>\n    <rect x=\"300\" y=\"458\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"465\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">GND</text>\n    <rect x=\"300\" y=\"483\" width=\"14\" height=\"14\" rx=\"3\" fill=\"#d1c479\" stroke=\"#a89c5f\"/>\n    <text x=\"292\" y=\"490\" font-size=\"10\" font-weight=\"400\" fill=\"#e4f2f7\" text-anchor=\"end\">3V3</text>\n    <rect x=\"297\" y=\"404\" width=\"20\" height=\"22\" rx=\"6\" fill=\"none\" stroke=\"#43a047\" stroke-width=\"2.5\"/>\n    <rect x=\"297\" y=\"454\" width=\"20\" height=\"22\" rx=\"6\" fill=\"none\" stroke=\"#1b1b1b\" stroke-width=\"2.5\"/>\n  </g>\n  <g id=\"wires\">\n    <path d=\"M300 415 C 350 405 390 425 430 415\" fill=\"none\" stroke=\"#0b1b22\" stroke-opacity=\"0.16\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <path d=\"M300 415 C 350 405 390 425 430 415\" fill=\"none\" stroke=\"#43a047\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <path d=\"M600 415 C 630 405 670 425 700 415\" fill=\"none\" stroke=\"#0b1b22\" stroke-opacity=\"0.16\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <path d=\"M600 415 C 630 405 670 425 700 415\" fill=\"none\" stroke=\"#b71c1c\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <path d=\"M700 540 V566 Q700 575 691 575 H339 Q330 575 330 566 V474 Q330 465 321 465 H300\" fill=\"none\" stroke=\"#0b1b22\" stroke-opacity=\"0.16\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <path d=\"M700 540 V566 Q700 575 691 575 H339 Q330 575 330 566 V474 Q330 465 321 465 H300\" fill=\"none\" stroke=\"#1b1b1b\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <text x=\"330\" y=\"398\" font-size=\"12\" font-weight=\"600\" fill=\"#2e7d32\">GPIO2</text>\n    <text x=\"450\" y=\"562\" font-size=\"12\" font-weight=\"600\" fill=\"#1b1b1b\">GND</text>\n  </g>\n  <g id=\"parts\">\n    <path d=\"M430 415 H470 M560 415 H600\" stroke=\"#b9b9b9\" stroke-width=\"3\"/>\n    <rect x=\"470\" y=\"402\" width=\"90\" height=\"26\" rx=\"4\" fill=\"#e7d8ae\" stroke=\"#bfae80\" stroke-width=\"1.5\"/>\n    <rect x=\"484\" y=\"402\" width=\"8\" height=\"26\" fill=\"#d32f2f\"/>\n    <rect x=\"500\" y=\"402\" width=\"8\" height=\"26\" fill=\"#d32f2f\"/>\n    <rect x=\"516\" y=\"402\" width=\"8\" height=\"26\" fill=\"#6d4c41\"/>\n    <rect x=\"538\" y=\"402\" width=\"8\" height=\"26\" fill=\"#d4a94a\"/>\n    <rect x=\"476\" y=\"406\" width=\"78\" height=\"3\" rx=\"1.5\" fill=\"#ffffff\" fill-opacity=\"0.35\"/>\n    <path d=\"M700 415 V450 M700 490 V540\" stroke=\"#b9b9b9\" stroke-width=\"3\"/>\n    <circle cx=\"700\" cy=\"470\" r=\"32\" fill=\"#ff5252\" fill-opacity=\"0.12\"/>\n    <circle cx=\"700\" cy=\"470\" r=\"20\" fill=\"url(#ledRed)\" stroke=\"#a01616\" stroke-width=\"1.5\"/>\n    <rect x=\"684\" y=\"486\" width=\"32\" height=\"5\" rx=\"2.5\" fill=\"#cfcfcf\"/>\n    <path d=\"M687 482 H713\" stroke=\"#ffffff\" stroke-opacity=\"0.6\" stroke-width=\"2\"/>\n    <ellipse cx=\"692\" cy=\"461\" rx=\"6\" ry=\"8\" fill=\"#ffffff\" fill-opacity=\"0.45\"/>\n    <text x=\"515\" y=\"392\" font-size=\"13\" font-weight=\"600\" fill=\"#6d4c41\" text-anchor=\"middle\">220 Ω</text>\n    <text x=\"728\" y=\"474\" font-size=\"12\" font-weight=\"600\" fill=\"#c62828\">LED (red)</text>\n    <text x=\"728\" y=\"492\" font-size=\"11\" font-weight=\"400\" fill=\"#8a8a8a\">5 mm, Vf ≈ 1.9 V</text>\n  </g>\n  <g id=\"legend\">\n    <rect x=\"560\" y=\"90\" width=\"310\" height=\"124\" rx=\"8\" fill=\"#f5f9fa\" stroke=\"#dbe6ea\" stroke-width=\"1.5\"/>\n    <text x=\"578\" y=\"116\" font-size=\"13\" font-weight=\"700\" fill=\"#123240\">Connections</text>\n    <rect x=\"578\" y=\"132\" width=\"14\" height=\"4\" rx=\"2\" fill=\"#43a047\"/>\n    <text x=\"600\" y=\"140\" font-size=\"12\" font-weight=\"400\" fill=\"#2c3e46\">GPIO2 (D2) → 220 Ω → LED anode</text>\n    <rect x=\"578\" y=\"160\" width=\"14\" height=\"4\" rx=\"2\" fill=\"#1b1b1b\"/>\n    <text x=\"600\" y=\"168\" font-size=\"12\" font-weight=\"400\" fill=\"#2c3e46\">LED cathode → GND</text>\n    <text x=\"578\" y=\"198\" font-size=\"11\" font-weight=\"400\" fill=\"#6b7c85\">≈ 6 mA at 3.3 V (red LED, Vf ≈ 1.9 V)</text>\n  </g>\n</svg>"
   },
   "graphs": [
     {
@@ -815,9 +829,9 @@
         }
       ],
       "viewportConfig": {
-        "translateX": -7817.989837664393,
-        "translateY": -3606.6385917261828,
-        "scale": 0.7835261664684587
+        "translateX": -6172.022836607216,
+        "translateY": -2706.588457270348,
+        "scale": 0.613913253540759
       }
     }
   ],
@@ -827,457 +841,6 @@
     "maxDepth": 50,
     "currentIndex": 49,
     "operations": [
-      {
-        "id": "d578bdcc-f665-4a8e-bbf6-604cab3a9e75",
-        "type": "node-added",
-        "timestamp": 1796130552084,
-        "description": "Add core.time",
-        "forward": {
-          "nodeId": "1",
-          "nodeData": {
-            "id": "1",
-            "type": "core.time",
-            "typeName": {
-              "en": "Time",
-              "de": "Zeit"
-            },
-            "userName": null,
-            "title": "Time",
-            "icon": "/device/node_pkgs/core/icons/time_24dp.svg",
-            "color": "#5b7fc7",
-            "x": 10080,
-            "y": 4864,
-            "width": 150,
-            "height": 90,
-            "inputs": [],
-            "outputs": [
-              {
-                "id": "out0",
-                "name": {
-                  "en": "Now",
-                  "de": "Jetzt"
-                },
-                "outputType": "float"
-              },
-              {
-                "id": "out1",
-                "name": {
-                  "en": "Delta",
-                  "de": "Delta"
-                },
-                "outputType": "float"
-              }
-            ],
-            "controls": [
-              {
-                "id": "unit",
-                "type": "dropdown",
-                "layout": "inline",
-                "label": {
-                  "en": "Unit",
-                  "de": "Einheit"
-                },
-                "default": "seconds",
-                "options": [
-                  {
-                    "value": "seconds",
-                    "label": {
-                      "en": "Seconds",
-                      "de": "Sekunden"
-                    },
-                    "activeInputs": [],
-                    "activeOutputs": [],
-                    "activeControls": [],
-                    "inputTypes": {},
-                    "outputTypes": {}
-                  },
-                  {
-                    "value": "milliseconds",
-                    "label": {
-                      "en": "Milliseconds",
-                      "de": "Millisekunden"
-                    },
-                    "activeInputs": [],
-                    "activeOutputs": [],
-                    "activeControls": [],
-                    "inputTypes": {},
-                    "outputTypes": {}
-                  },
-                  {
-                    "value": "microseconds",
-                    "label": {
-                      "en": "Microseconds",
-                      "de": "Mikrosekunden"
-                    },
-                    "activeInputs": [],
-                    "activeOutputs": [],
-                    "activeControls": [],
-                    "inputTypes": {},
-                    "outputTypes": {}
-                  }
-                ],
-                "affectsControls": false,
-                "affectsInputs": false,
-                "affectsOutputs": false
-              }
-            ],
-            "controlValues": {
-              "unit": "seconds"
-            },
-            "inputDefaults": {},
-            "collapsed": false
-          }
-        },
-        "inverse": {
-          "nodeId": "1"
-        }
-      },
-      {
-        "id": "384daa06-add3-4ad4-9310-3f09b429bce0",
-        "type": "node-width-changed",
-        "timestamp": 1796130552085,
-        "description": "Resize node \"Time\"",
-        "forward": {
-          "nodeId": "1",
-          "patch": {
-            "width": 154
-          }
-        },
-        "inverse": {
-          "nodeId": "1",
-          "patch": {
-            "width": 150
-          }
-        }
-      },
-      {
-        "id": "63430d76-8203-4067-bc58-0f64b0d024d7",
-        "type": "node-added",
-        "timestamp": 1796130556581,
-        "description": "Add core.range-adapt",
-        "forward": {
-          "nodeId": "2",
-          "nodeData": {
-            "id": "2",
-            "type": "core.range-adapt",
-            "typeName": {
-              "en": "Range Adapt",
-              "de": "Bereich anpassen"
-            },
-            "userName": null,
-            "title": "Range Adapt",
-            "icon": "/device/node_pkgs/core/icons/linear_scale_24dp.svg",
-            "color": "#6b8b9e",
-            "x": 10400,
-            "y": 4928,
-            "width": 150,
-            "height": 90,
-            "inputs": [
-              {
-                "id": "value",
-                "name": {
-                  "en": "Value",
-                  "de": "Wert"
-                },
-                "allowedTypes": [
-                  "float",
-                  "int"
-                ],
-                "initialTypes": [
-                  "float",
-                  "int"
-                ],
-                "defaultControl": {
-                  "type": "number",
-                  "label": {
-                    "en": "Value",
-                    "de": "Wert"
-                  },
-                  "min": -100000,
-                  "max": 100000,
-                  "step": 1,
-                  "default": 0,
-                  "layout": "inline"
-                }
-              },
-              {
-                "id": "default",
-                "name": {
-                  "en": "Default",
-                  "de": "Standard"
-                },
-                "allowedTypes": [
-                  "float",
-                  "int"
-                ],
-                "initialTypes": [
-                  "float",
-                  "int"
-                ],
-                "defaultControl": {
-                  "type": "number",
-                  "label": {
-                    "en": "Default",
-                    "de": "Standard"
-                  },
-                  "min": -100000,
-                  "max": 100000,
-                  "step": 1,
-                  "default": 0,
-                  "layout": "inline"
-                }
-              },
-              {
-                "id": "min",
-                "name": {
-                  "en": "Minimum",
-                  "de": "Minimum"
-                },
-                "allowedTypes": [
-                  "float",
-                  "int"
-                ],
-                "initialTypes": [
-                  "float",
-                  "int"
-                ],
-                "defaultControl": {
-                  "type": "number",
-                  "label": {
-                    "en": "Minimum",
-                    "de": "Minimum"
-                  },
-                  "min": -100000,
-                  "max": 100000,
-                  "step": 1,
-                  "default": 0,
-                  "layout": "inline"
-                }
-              },
-              {
-                "id": "max",
-                "name": {
-                  "en": "Maximum",
-                  "de": "Maximum"
-                },
-                "allowedTypes": [
-                  "float",
-                  "int"
-                ],
-                "initialTypes": [
-                  "float",
-                  "int"
-                ],
-                "defaultControl": {
-                  "type": "number",
-                  "label": {
-                    "en": "Maximum",
-                    "de": "Maximum"
-                  },
-                  "min": -100000,
-                  "max": 100000,
-                  "step": 1,
-                  "default": 100,
-                  "layout": "inline"
-                }
-              },
-              {
-                "id": "invert",
-                "name": {
-                  "en": "Invert",
-                  "de": "Invertieren"
-                },
-                "allowedTypes": [
-                  "bool"
-                ],
-                "defaultControl": {
-                  "type": "checkbox",
-                  "label": {
-                    "en": "Invert",
-                    "de": "Invertieren"
-                  },
-                  "default": false,
-                  "layout": "inline"
-                }
-              }
-            ],
-            "outputs": [
-              {
-                "id": "value",
-                "name": {
-                  "en": "Value",
-                  "de": "Wert"
-                },
-                "outputType": "float",
-                "initialTypes": [
-                  "float",
-                  "int"
-                ],
-                "typeInputSources": [
-                  "value",
-                  "default"
-                ]
-              }
-            ],
-            "controls": [
-              {
-                "id": "mode",
-                "type": "dropdown",
-                "layout": "inline",
-                "label": {
-                  "en": "Mode",
-                  "de": "Modus"
-                },
-                "default": "clamp",
-                "options": [
-                  {
-                    "value": "clamp",
-                    "label": {
-                      "en": "Clamp",
-                      "de": "Begrenzen"
-                    },
-                    "activeInputs": [
-                      "value",
-                      "min",
-                      "max",
-                      "invert"
-                    ],
-                    "activeOutputs": [],
-                    "activeControls": [],
-                    "inputTypes": {},
-                    "outputTypes": {}
-                  },
-                  {
-                    "value": "wrap",
-                    "label": {
-                      "en": "Wrap",
-                      "de": "Umlaufen"
-                    },
-                    "activeInputs": [
-                      "value",
-                      "min",
-                      "max",
-                      "invert"
-                    ],
-                    "activeOutputs": [],
-                    "activeControls": [],
-                    "inputTypes": {},
-                    "outputTypes": {}
-                  },
-                  {
-                    "value": "ping-pong",
-                    "label": {
-                      "en": "Ping-Pong",
-                      "de": "Ping-Pong"
-                    },
-                    "activeInputs": [
-                      "value",
-                      "min",
-                      "max",
-                      "invert"
-                    ],
-                    "activeOutputs": [],
-                    "activeControls": [],
-                    "inputTypes": {},
-                    "outputTypes": {}
-                  },
-                  {
-                    "value": "to-default",
-                    "label": {
-                      "en": "To Default",
-                      "de": "Auf Standard"
-                    },
-                    "activeInputs": [
-                      "value",
-                      "default",
-                      "min",
-                      "max",
-                      "invert"
-                    ],
-                    "activeOutputs": [],
-                    "activeControls": [],
-                    "inputTypes": {},
-                    "outputTypes": {}
-                  }
-                ],
-                "affectsControls": false,
-                "affectsInputs": true,
-                "affectsOutputs": false
-              }
-            ],
-            "controlValues": {
-              "mode": "clamp"
-            },
-            "inputDefaults": {
-              "value": 0,
-              "default": 0,
-              "min": 0,
-              "max": 100,
-              "invert": false
-            },
-            "collapsed": false
-          }
-        },
-        "inverse": {
-          "nodeId": "2"
-        }
-      },
-      {
-        "id": "6d4ba8ce-c3d9-404f-b7f8-2c85b8d2282b",
-        "type": "node-width-changed",
-        "timestamp": 1796130556582,
-        "description": "Resize node \"Range Adapt\"",
-        "forward": {
-          "nodeId": "2",
-          "patch": {
-            "width": 162
-          }
-        },
-        "inverse": {
-          "nodeId": "2",
-          "patch": {
-            "width": 150
-          }
-        }
-      },
-      {
-        "id": "a6985402-5b20-4c97-b48a-3daccb70d745",
-        "type": "node-width-changed",
-        "timestamp": 1796130558561,
-        "description": "Resize node \"Time\"",
-        "forward": {
-          "nodeId": "1",
-          "patch": {
-            "width": 154
-          }
-        },
-        "inverse": {
-          "nodeId": "1",
-          "patch": {
-            "width": 112
-          }
-        }
-      },
-      {
-        "id": "73753fdc-1c58-4c1b-83f1-d6ac81a9d251",
-        "type": "node-width-changed",
-        "timestamp": 1796130559117,
-        "description": "Resize node \"Time\"",
-        "forward": {
-          "nodeId": "1",
-          "patch": {
-            "width": 89,
-            "x": 10080
-          }
-        },
-        "inverse": {
-          "nodeId": "1",
-          "patch": {
-            "width": 154,
-            "x": 10080
-          }
-        }
-      },
       {
         "id": "2f3a2332-e51f-4c5f-b991-d0b088319457",
         "type": "node-width-changed",
@@ -3470,6 +3033,191 @@
             "width": 736,
             "height": 640
           }
+        }
+      },
+      {
+        "id": "1be1557f-133e-437d-8525-97de51ae43f3",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796385171110,
+        "description": "Move documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          },
+          "newBounds": {
+            "x": 9920,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          },
+          "newBounds": {
+            "x": 9920,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          }
+        }
+      },
+      {
+        "id": "584f17fb-47cf-4dc6-9064-b4d15223074c",
+        "type": "documentation-area-bounds-changed",
+        "timestamp": 1796385172239,
+        "description": "Move documentation area",
+        "forward": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9920,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          }
+        },
+        "inverse": {
+          "areaId": "2",
+          "oldBounds": {
+            "x": 9920,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          },
+          "newBounds": {
+            "x": 10016,
+            "y": 4736,
+            "width": 736,
+            "height": 640
+          }
+        }
+      },
+      {
+        "id": "abf1e2c1-5935-4fd9-a5e1-ec5a6dd82406",
+        "type": "selection-changed",
+        "timestamp": 1796385176917,
+        "description": "Select node",
+        "forward": {
+          "selectedNodeIds": [
+            "5"
+          ]
+        },
+        "inverse": {
+          "selectedNodeIds": []
+        }
+      },
+      {
+        "id": "01f66255-602e-4eae-be6f-81f91c3b8e1e",
+        "type": "control-value-changed",
+        "timestamp": 1796385178210,
+        "description": "Edit control on \"Digital Output\"",
+        "forward": {
+          "nodeId": "5",
+          "controlValues": {
+            "pin": 1
+          },
+          "connections": [
+            {
+              "fromNode": "4",
+              "fromIndex": 0,
+              "toNode": "5",
+              "toIndex": 1
+            }
+          ]
+        },
+        "inverse": {
+          "nodeId": "5",
+          "controlValues": {
+            "pin": 2
+          },
+          "connections": [
+            {
+              "fromNode": "4",
+              "fromIndex": 0,
+              "toNode": "5",
+              "toIndex": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "02544328-4406-4cae-b00a-caf7d8a7cc59",
+        "type": "control-value-changed",
+        "timestamp": 1796385186818,
+        "description": "Edit control on \"Digital Output\"",
+        "forward": {
+          "nodeId": "5",
+          "controlValues": {
+            "pin": 2
+          },
+          "connections": [
+            {
+              "fromNode": "4",
+              "fromIndex": 0,
+              "toNode": "5",
+              "toIndex": 1
+            }
+          ]
+        },
+        "inverse": {
+          "nodeId": "5",
+          "controlValues": {
+            "pin": 1
+          },
+          "connections": [
+            {
+              "fromNode": "4",
+              "fromIndex": 0,
+              "toNode": "5",
+              "toIndex": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "2835cc69-4de8-4f7b-ab16-84a9b5aabf8c",
+        "type": "graph-added",
+        "timestamp": 1796388287846,
+        "description": "Create graph \"Graph 2\"",
+        "forward": {
+          "graphData": {
+            "id": "graph-2",
+            "name": "Graph 2",
+            "executionType": "continuous",
+            "enabled": true,
+            "triggerName": "",
+            "signalNames": [],
+            "signalMode": "any",
+            "runOnStart": true,
+            "triggerIntervalMs": 500,
+            "highlightColor": "#5b7fc7",
+            "nodes": [],
+            "connections": [],
+            "documentationAreas": [],
+            "viewportConfig": {
+              "translateX": 0,
+              "translateY": 0,
+              "scale": 1
+            }
+          }
+        },
+        "inverse": {
+          "graphId": "graph-2"
         }
       }
     ]
