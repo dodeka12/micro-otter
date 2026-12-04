@@ -1,5 +1,13 @@
 # Changelog
 
+## [Since 1.44.2] — 2026-12-01
+- Demo picker and first-run welcome · collection description, tags, author, licence and source ·
+  verified-run record · demos are exported collections in a generated catalogue, so the shelf shows
+  each demo's own title, tags and author · a wiring tab per collection that lists every pin with a
+  note beside it · an SVG wiring diagram stored in the collection, shown under the pin table and
+  zoomable
+→ [Details](2026/12/01_feat-demo-collection.md)
+
 ## [Since 1.44.2] — 2026-11-30
 - Licence notices beside every published image and inside every firmware package · hosted Firmware page links to release assets and docs · webapp bundle v2 refuses to ship without `privacy.html` · bilingual privacy notice with the editor's flag icons · About links point at the real project
 → [Details](2026/11/29_fix-about-dialog-links.md)

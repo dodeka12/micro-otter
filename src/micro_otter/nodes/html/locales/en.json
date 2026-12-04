@@ -116,6 +116,7 @@
             "deleteGraph": "Delete Graph",
             "downloadJSON": "Export Collection as JSON",
             "uploadJSON": "Import Collection JSON",
+            "browseDemos": "Browse Demos",
             "uploadTargetConfig": "Upload Target Config",
             "downloadTargetConfigTemplate": "Download Target Config Template",
             "downloadCurrentTargetConfig": "Download Current Target Config",
@@ -1057,6 +1058,39 @@
             },
             "version": {
                 "label": "Collection Version"
+            },
+            "metadata": {
+                "description": {
+                    "label": "Description"
+                },
+                "tags": {
+                    "label": "Tags"
+                },
+                "author": {
+                    "label": "Author"
+                },
+                "licence": {
+                    "label": "Licence"
+                },
+                "licenceUrl": {
+                    "label": "Licence URL"
+                },
+                "source": {
+                    "label": "Source"
+                }
+            },
+            "verifiedRun": {
+                "label": "Verified Run",
+                "empty": "No successful run recorded yet.",
+                "summary": "Recorded with app {{appVersion}} for collection version {{collectionVersion}}, covering {{count}} packages.",
+                "target": "Runtime {{runtime}}, target {{target}}",
+                "hint": "You confirm the run: the app records these versions but cannot check whether the program worked on the device.",
+                "stale": "The collection has changed since this run was recorded.",
+                "noPackages": "No packages recorded.",
+                "record": "Record successful run",
+                "remove": "Remove record",
+                "needsRuntime": "The device runtime is still loading.",
+                "unknown": "Unknown"
             }
         },
         "graph": {
@@ -1173,6 +1207,40 @@
         "error": {
             "renameTitle": "Rename Failed",
             "duplicateName": "A graph named \"{{name}}\" already exists."
+        },
+        "wiring": {
+            "tabTitle": "Wiring",
+            "column": {
+                "graph": "Graph",
+                "node": "Node",
+                "pin": "Pin",
+                "capability": "Function",
+                "note": "Note"
+            },
+            "unassigned": "not set",
+            "optional": "Optional pin",
+            "offTargetPin": "Pin {{pin}} has no {{capability}} on the selected target",
+            "notePlaceholder": "What is wired here?",
+            "empty": "This collection uses no pins yet.",
+            "diagram": {
+                "title": "Wiring diagram",
+                "empty": "No wiring diagram yet. Add an SVG drawing of your setup.",
+                "add": "Add diagram",
+                "replace": "Replace diagram",
+                "download": "Download diagram",
+                "remove": "Remove diagram",
+                "fit": "Fit to view",
+                "captionPlaceholder": "Caption (optional)",
+                "importTitle": "Import Wiring Diagram",
+                "confirmRemoveTitle": "Remove Wiring Diagram",
+                "confirmRemoveMessage": "Remove the wiring diagram from this collection?",
+                "confirmRemoveDetail": "The picture is deleted from this collection. A copy you downloaded stays on your machine.",
+                "confirmRemoveLabel": "Remove",
+                "errorEmpty": "The selected file is empty.",
+                "errorTooLarge": "The selected file is larger than 256 KiB.",
+                "errorNotSvg": "The selected file is not an SVG drawing.",
+                "errorParseError": "The selected file could not be read as SVG."
+            }
         }
     },
     "deviceConnection": {
@@ -1260,6 +1328,46 @@
         "executionError": "Function Execution Failed",
         "functionFailed": "Failed to execute function",
         "validationFailed": "Validation failed"
+    },
+    "demo": {
+        "inserted": {
+            "sourceNote": "Based on the {{title}} demo shipped with Micro-Otter"
+        },
+        "insert": {
+            "errorTitle": "Demo could not be added"
+        },
+        "issue": {
+            "document-invalid": "The demo file cannot be read: {{detail}}",
+            "runtime-missing": "The runtime '{{detail}}' is not loaded",
+            "target-missing": "The target '{{detail}}' does not exist in this runtime",
+            "node-type-missing": "Unknown node types: {{types}}"
+        },
+        "picker": {
+            "title": "Demo Collections",
+            "confirm": "Insert Demo",
+            "cancel": "Cancel",
+            "search": "Filter demos",
+            "empty": "This build ships no demo collections.",
+            "noMatch": "No demo matches the filter.",
+            "selectAria": "Select {{title}}",
+            "column": {
+                "title": "Title",
+                "tags": "Tags",
+                "author": "Author",
+                "status": "Status"
+            }
+        },
+        "welcome": {
+            "title": "Welcome to Micro-Otter",
+            "intro": "Collections are the programs you build. Start from a demo and change it, or design your own from scratch.",
+            "pointerMenu": "- **Collection → Browse demos** lists every shipped demo with its title, tags and author.",
+            "pointerSettings": "- Settings holds the language, the theme and the options for the collection and the graph; a device is connected with the cable badge in the title bar.",
+            "pointerDocs": "- The [documentation]({{url}}) explains the node palette, the graph types and how a collection reaches the device.",
+            "browse": "Browse demos",
+            "openStarter": "Open {{title}}",
+            "notNow": "Not now",
+            "start": "Start"
+        }
     },
     "deployment": {
         "title": "Deployment",

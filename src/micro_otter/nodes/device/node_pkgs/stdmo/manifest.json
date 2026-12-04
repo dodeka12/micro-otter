@@ -2,14 +2,13 @@
   "id": "stdmo",
   "name": "Standard Motion",
   "description": "Servo utilities",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "Micro-Otter",
   "assetsRoot": "./",
   "nodeDefs": "node_definitions.json",
   "generators": [
     "node_generators.js"
   ],
-  "capabilityChecks": "node_capabilities.js",
   "mpModuleRoots": [
     ""
   ],

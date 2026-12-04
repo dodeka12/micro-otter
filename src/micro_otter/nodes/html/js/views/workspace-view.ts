@@ -1737,6 +1737,11 @@ export class WorkspaceView extends ViewBase {
                         label: 'menu.item.uploadJSON',
                         icon: IconProvider.upload,
                     },
+                    {
+                        id: 'browse-demos',
+                        label: 'menu.item.browseDemos',
+                        icon: IconProvider.fileOpen,
+                    },
                 ],
             }),
             this._buildMenuGroup({
@@ -1862,6 +1867,9 @@ export class WorkspaceView extends ViewBase {
                 break;
             case 'upload-json':
                 this._handleImportCollection();
+                break;
+            case 'browse-demos':
+                this._handleBrowseDemos();
                 break;
             case 'upload-target-config':
                 this._handleUploadTargetConfig();
@@ -2673,6 +2681,18 @@ export class WorkspaceView extends ViewBase {
             button.style.backgroundColor = 'transparent';
         });
         return button;
+    }
+
+    /**
+     * Open the demo shelf for the *Collection → Browse demos* leaf.
+     *
+     * The flow itself lives in `Workspace.openDemoPicker()`, because the welcome dialog's
+     * *Browse demos* button reaches the same picker without a view: the workspace owns the shelf
+     * read, the dialog and the one insert, so both entries behave identically.
+     * @private
+     */
+    async _handleBrowseDemos() {
+        await this.workspace.openDemoPicker();
     }
 
     /**

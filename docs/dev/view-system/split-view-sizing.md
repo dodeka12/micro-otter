@@ -119,3 +119,8 @@ height, the expanded siblings keep visible content, and the panes still sum to t
 | expand S2 | 32, 32, 648, 32, 32 |
 | expand S4 | 32, 32, 340, 32, 340 |
 | expand S0 | **237, 32, 237, 32, 237** |
+
+The same file pins the second reported sequence, the Wiring tab's table section above the diagram: a
+`sizeToContent` section that is collapsed and unfolded again keeps the ratio it held at its header
+height while its sibling's pane carries a maximum, so it must be re-equalized too and return to its
+content height (32 + measured content + 2px border) rather than stay at the 32px header.

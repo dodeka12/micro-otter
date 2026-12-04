@@ -1,0 +1,46 @@
+/*
+ * Copyright (c) 2025 Christian Perwass; SPDX-License-Identifier: GPL-3.0-only
+ *
+ * The Wiring tab: the table host scrolls, the note field fills its cell, and the two pin tones
+ * follow the active theme rather than naming a colour of their own.
+ */
+
+/* The tab's root. The tab strip hands over a block of a definite height, so this element carries
+   that height into the split: `height: 100%` here plus the flex chain below is what gives
+   `.split-view`'s own `height: 100%` something to resolve against. Without it the panes fall back
+   to their minimum size and the split clips its content. */
+.collection-wiring-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* The wrapper the vertical split is attached to; a flex child so the split can fill the tab. */
+.collection-wiring-view__split-host {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.collection-wiring-view__host {
+    overflow: auto;
+}
+
+.collection-wiring-view__note-input {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+}
+
+.collection-wiring-view__pin--off-target {
+    color: var(--mo-warning, #ff9800);
+}
+
+.collection-wiring-view__pin--unassigned {
+    color: var(--mo-muted, rgba(229, 234, 243, 0.75));
+}

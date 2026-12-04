@@ -28,6 +28,39 @@ class DummyView extends ViewBase {
     }
 }
 
+/**
+ * Content view whose rendered root reports a fixed natural height.
+ *
+ * jsdom has no layout engine, so a `sizeToContent` collapsible would measure nothing and publish no
+ * cap at all; this stands in for the table of a `sizeToContent` section.
+ */
+class SizedContentView extends ViewBase {
+    /**
+     * @param {number} height Natural content height the rendered root reports.
+     */
+    constructor(height) {
+        super({ title: 'SizedContent' });
+        /** Content height reported by the rendered root. */
+        this._height = height;
+    }
+
+    render(container) {
+        const root = document.createElement('div');
+        root.getBoundingClientRect = () => ({
+            width: 800,
+            height: this._height,
+            x: 0,
+            y: 0,
+            top: 0,
+            left: 0,
+            right: 800,
+            bottom: this._height,
+            toJSON: () => ({}),
+        });
+        container.replaceChildren(root);
+    }
+}
+
 describe('SplitView fair-share regression', () => {
     let dom;
     let container;
@@ -204,6 +237,74 @@ describe('SplitView fair-share regression', () => {
 
         // The stale hint is preserved by CollapsibleView but capped by SplitView.
         assert.equal(sections[0].getDesiredSize().height, soloHeight);
+    });
+
+    it('returns an unfolded size-to-content section to its content height', () => {
+        // The Wiring tab: a table section capped at its content height above a diagram section that
+        // fills the rest. Collapsing the table hands its space to the diagram, so unfolding it again
+        // has to give it a visible height back. While a released pane kept the ratio it held at its
+        // header height and its sibling's pane still carried a maximum, the constraint handler
+        // skipped the rebalance and the table stayed at its header: visibly "not opened".
+        const table = new CollapsibleView({
+            headerTitle: 'Wiring',
+            headerHeight: 32,
+            sizeToContent: true,
+            contentView: new SizedContentView(90),
+        });
+        const diagram = new CollapsibleView({
+            headerTitle: 'Diagram',
+            headerHeight: 32,
+            contentView: new DummyView(),
+        });
+        const split = new SplitView({
+            orientation: 'vertical',
+            minPaneSize: 120,
+            gap: 0,
+            views: [table, diagram],
+        });
+        split.attachTo(container);
+
+        // jsdom has no ResizeObserver, so the content-fit measurement the browser receives from the
+        // observer is requested explicitly; the pane border is part of the published cap.
+        table.refreshSize();
+
+        // A fixed (collapsed) pane deactivates its splitter, so the span differs between the two
+        // states: 6px active splitter, 4px inactive.
+        const expandedAvailable = 800 - SPLIT_VIEW_SPLITTER_THICKNESS.active;
+        const collapsedAvailable = 800 - SPLIT_VIEW_SPLITTER_THICKNESS.inactive;
+        const cappedHeight = 32 + 90 + 2;
+
+        let heightsNow = layoutPanes(split, 800);
+        assert.ok(
+            Math.abs(heightsNow[0] - cappedHeight) < 2,
+            `the table starts at its content height (got ${heightsNow[0]})`
+        );
+        assert.ok(
+            Math.abs(heightsNow[1] - (expandedAvailable - cappedHeight)) < 1,
+            `the diagram takes the rest (got ${heightsNow[1]})`
+        );
+
+        table.collapse();
+        heightsNow = layoutPanes(split, 800);
+        assert.ok(Math.abs(heightsNow[0] - 32) < 1e-6, 'the collapsed table keeps its header height');
+        assert.ok(
+            Math.abs(heightsNow[1] - (collapsedAvailable - 32)) < 1,
+            `the diagram takes the released space (got ${heightsNow[1]})`
+        );
+
+        table.expand();
+        heightsNow = layoutPanes(split, 800);
+        assert.ok(
+            Math.abs(heightsNow[0] - cappedHeight) < 2,
+            `the unfolded table is back at its content height (got ${heightsNow[0]})`
+        );
+        assert.ok(
+            Math.abs(heightsNow[1] - (expandedAvailable - cappedHeight)) < 1,
+            `the diagram keeps the rest (got ${heightsNow[1]})`
+        );
+
+        const sum = heightsNow.reduce((total, height) => total + height, 0);
+        assert.ok(Math.abs(sum - expandedAvailable) < 1, `sizes sum to ${expandedAvailable} (got ${sum})`);
     });
 
     it('keeps a second collapse/expand cycle fair', () => {

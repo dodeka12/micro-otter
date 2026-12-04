@@ -62,6 +62,7 @@ const DEFAULT_THEME_STYLES: string[] = [
     'transpiler-view',
     'device-connection-view',
     'data-table-view',
+    'demo-collection-picker-dialog',
     'custom-runtime-controls',
     'collapsible-view',
     'stack-view',

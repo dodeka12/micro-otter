@@ -168,7 +168,7 @@ const HAMBURGER_GROUPS = [
         id: 'group-collection',
         label: 'menu.group.collection',
         icon: IconProvider.syncCollection,
-        children: ['download-json', 'upload-json'],
+        children: ['download-json', 'upload-json', 'browse-demos'],
     },
     {
         id: 'group-database',
@@ -205,6 +205,7 @@ const MENU_ID_HANDLERS = {
     'delete-collection': '_handleDeleteCollection',
     'download-json': '_handleExportCollection',
     'upload-json': '_handleImportCollection',
+    'browse-demos': '_handleBrowseDemos',
     'backup-db': '_handleBackupDB',
     'restore-db': '_handleRestoreDB',
     'upload-target-config': '_handleUploadTargetConfig',
@@ -470,7 +471,7 @@ describe('WorkspaceView hamburger menu submenus', () => {
             Array.from(child.querySelectorAll('[data-item-id]')).map((el) =>
                 el.getAttribute('data-item-id')
             ),
-            ['download-json', 'upload-json']
+            ['download-json', 'upload-json', 'browse-demos']
         );
         assert.equal(
             windows()[0].contains(row('create-collection')),

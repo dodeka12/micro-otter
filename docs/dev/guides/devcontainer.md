@@ -3,7 +3,9 @@
 The repository ships a complete VS Code dev container in
 [.devcontainer/devcontainer.json](../../../.devcontainer/devcontainer.json). It installs Python 3.12
 through `uv`, the Node.js dependencies, the pinned ESP-IDF / MicroPython toolchain under `/opt`, the
-editor extensions the workspace settings rely on, and a persistent container GPG keyring.
+editor extensions the workspace settings rely on, and a persistent container GPG keyring. It runs as an
+unprivileged account whose numeric id is rewritten to yours on the host, so everything it creates in the
+bind-mounted workspace stays yours (see *Container user and file ownership*).
 
 ## First start
 
@@ -24,8 +26,48 @@ installation step.
 ## Configuration
 
 `.devcontainer/devcontainer.json` mounts this workspace, plus the `${HOME}/micro_otter/{opt,cline}` host
-folders documented below. Every setting in that file is shared with the repository — there is no second
-configuration to keep in step — so a change to the container is a change to this one file.
+folders documented below, and names the account the container runs as (`remoteUser` and `containerUser`
+are `ubuntu`, `updateRemoteUserUID` is on). The file is kept in two variants that differ only by the
+maintainer's clone mount — the copy that ships is the portable one — so a container change has to reach
+both, and neither may carry a comment, because the publication check parses them as plain JSON.
+
+## Container user and file ownership
+
+The container runs as the image's own `ubuntu` account, and `updateRemoteUserUID` rewrites that account's
+numeric id to your id on the host when the container is created. The workspace is a bind mount, so this
+is what keeps both sides on one owner: a file the container creates — a dependency tree, the Python
+environment, a source file an agent writes — belongs to you on the host, and you can edit or delete it
+there.
+
+The account needs no elevated rights: it only writes into its own home and the bind-mounted workspace.
+`idf.py` is linked into the mounted toolchain root (`/opt/bin`) rather than a system directory, so no
+`sudo` is installed or needed anywhere in the image.
+
+### Migrating an existing checkout
+
+A container that ran as root before this change left root-owned files in the workspace, the toolchain
+root, and the GPG keyring volume. Existing files do not become yours by themselves, so hand them back
+once, from the host (the host owns the bind-mounted trees):
+
+1. `chown -R $(id -u):$(id -g) <checkout> ~/micro_otter/opt`.
+2. Reclaim the root-owned keyring volume, which keeps the key already imported into it:
+
+   ```
+   docker run --rm -v micro-otter-gnupg:/k --entrypoint chown \
+       mcr.microsoft.com/playwright:v1.58.2-noble -R $(id -u):$(id -g) /k
+   ```
+
+   Deleting it instead (`docker volume rm micro-otter-gnupg`) is the quicker path when no key has been
+   imported yet, and re-importing the key afterwards works too. A volume created from the current image
+   comes back writable either way, because the image creates `~/.gnupg` for the container account.
+3. Rebuild the container (`Dev Containers: Rebuild Container`). Reopening is not enough: it re-attaches
+   to the existing container without re-running the create command, so a container that was created
+   while the trees were still root-owned stays unconfigured until it is rebuilt.
+4. Verify: `find <checkout> -uid 0` prints nothing, `id -u` inside the container is your host id, and
+   `ls -ld ~/.gnupg` reports the container account.
+
+The first start after the switch reinstalls the Node dependencies and the Python environment under the
+new owner, so expect one slower create.
 
 ## USB serial access from Windows
 
@@ -51,9 +93,11 @@ by setting `GIT_SIGNING_ENABLED=1` on the host before the container starts:
 2. Rebuild/reopen the dev container.
 
 With `GIT_SIGNING_ENABLED=1`, post-create configures `gpg.program`, `gpg.format`,
-`commit.gpgsign=true`, and `tag.gpgSign=true`, and keeps the keyring at `/root/.gnupg`, backed by
+`commit.gpgsign=true`, and `tag.gpgSign=true`, and keeps the keyring at `/home/ubuntu/.gnupg`, backed by
 the `micro-otter-gnupg` volume. GPG runs entirely inside the container, so the private key is
-imported once and survives rebuilds. The host-side key recipe (Windows/Gpg4win, GitHub trust, agent
+imported once and survives rebuilds. A key imported while the container still ran as `root` is kept when
+the volume is handed back (see *Migrating an existing checkout*), because the volume name did not change.
+The host-side key recipe (Windows/Gpg4win, GitHub trust, agent
 caching) is in [../../general/git-gpg-signing.md](../../general/git-gpg-signing.md).
 
 Signing-key and identity setup (read unconditionally by post-create):
@@ -86,12 +130,13 @@ Notes:
 
 ## Cline chat history persistence
 
-Cline stores its conversation history inside the container under `/root/.cline` (sessions live in
-`/root/.cline/data/sessions/`). The dev container bind-mounts the host folder `~/micro_otter/cline`
-(i.e. `${HOME}/micro_otter/cline`) onto `/root/.cline` so the history survives rebuilds.
+Cline stores its conversation history inside the container under `/home/ubuntu/.cline` (sessions live in
+`/home/ubuntu/.cline/data/sessions/`). The dev container bind-mounts the host folder
+`~/micro_otter/cline` (i.e. `${HOME}/micro_otter/cline`) onto `/home/ubuntu/.cline` so the history
+survives rebuilds.
 
-- Create the host folder before the first rebuild so it is owned by your user:
-  `mkdir -p ~/micro_otter/cline`.
+- The host folder only has to belong to your user; it is mounted into the container account's home, so
+  the same account owns it on both sides.
 - Rebuild/reopen the container after adding or removing this mount.
 
 ## Preconfigured Git settings
@@ -102,8 +147,13 @@ Cline stores its conversation history inside the container under `/root/.cline` 
   `hooks/commit-msg`, `hooks/pre-commit` and `hooks/pre-push` executable, so the
   [git-hooks.md](git-hooks.md) gate runs without manual setup;
 - enables `commit.gpgSign` and `tag.gpgSign` **only when `GIT_SIGNING_ENABLED=1`**;
+- registers the workspace and the repositories beside it as `safe.directory` entries — a safety net for
+  the sibling public clone and for a tree whose ownership has not been handed back yet, not the
+  mechanism that makes the workspace usable;
 - bridges Git's credential helper to the GitHub CLI (`gh auth setup-git`) when `gh` is already
-  authenticated.
+  authenticated. The authentication state belongs to the container account, so a container rebuilt from
+  an earlier generation starts unauthenticated: run `gh auth login`, then rerun
+  `bash .devcontainer/post-create.sh`.
 
 ## Everyday commands
 
@@ -124,6 +174,16 @@ Cline stores its conversation history inside the container under `/root/.cline` 
 - USB devices missing: forward them first (see *USB serial access from Windows*); the general flow is
   [../../tools/windows-usb-forwarding.md](../../tools/windows-usb-forwarding.md).
 - Post-create setup failed: rerun `bash .devcontainer/post-create.sh` from the container root.
+- The setup never ran — no git identity, no dependency tree, no `idf.py` on `PATH`: the create chain
+  stops at its first failure and `post-create.sh` runs last, so read the toolchain bootstrap and
+  `.devcontainer/link-idf-launcher.sh` output and rebuild. A reopen does not re-run the create command.
+- *Permission denied* on a folder your user owns: an earlier container ran as root and created the files
+  as root. Hand the trees back once from the host — `chown -R $(id -u):$(id -g) <checkout>
+  ~/micro_otter/opt` — then rebuild; see *Migrating an existing checkout* above. The setup now stops
+  with that command instead of failing inside `npm`/`uv`.
+- `gpg` cannot write the keyring: `~/.gnupg` is still root-owned because the volume predates the
+  switch. Reclaim it from the host (step 2 of *Migrating an existing checkout*), which keeps the key.
+- `uv: command not found`: the image predates the shared-path install of `uv`. Rebuild the container.
 - `gpg`/`git commit` fails with *Inappropriate ioctl for device*: pinentry has no terminal. Check
   `echo "GPG_TTY=[$GPG_TTY]"` and fix it with `export GPG_TTY=$(tty)` or a new terminal; if a
   `gpg-agent` started by a terminal-less process (editor task, script, background tool) is serving

@@ -39,11 +39,14 @@ Constant, target-independent facts about a node type are declared in `node_defin
 |-------|-------|---------|
 | `requiredCapabilities` | `node_definitions.json`, `manifest.json` | CNF expression (AND-of-OR-groups) of capability ids the node/package needs |
 | `resourceUsage` | `node_definitions.json` | declarative pin/bus consumption; a `kind: "pin"` entry **is** the node's requirement for that capability — the modality table lives in the [Node Definition Reference](node-definition-reference.md#resourceusage-array) |
-| `capabilityCheck` | `node_definitions.json` | **legacy** string reference to a global function (`NodeCapabilityChecks.mathNode`, `.digitalInput`, `.servoNode` — the only three) |
+| `capabilityCheck` | `node_definitions.json` | **legacy** string reference to a global function (`NodeCapabilityChecks.mathNode`, `.digitalInput` — the only two) |
 
 `capabilityChecks` in `manifest.json` is **a module path, not a registration kind**: one module
 may export `registerCapabilityChecks`, `registerGraphRules`, both (since 4.0) or neither
-(`audio`, `mqtt`, `power` only create the legacy global).
+(`audio`, `mqtt`, `power` only create the legacy global). The field may also be **absent
+entirely**, which is the shape `stdmo` now has: it ships no capability module at all, so the
+loader resolves nothing for it and the pin it declares reaches the validator through
+`resourceUsage`.
 
 Requirements come from two sources that
 `core/capability-requirements.ts#resolveNodeCapabilityRequirements` unions: the
@@ -186,7 +189,7 @@ In order:
 | `led` | `resourceUsage` (3) | none — module is an empty registrar on purpose | none |
 | `mqtt` | manifest `requiredCapabilities` (wifi/ethernet) | none | none — its topic rules are the core built-ins |
 | `power` | `resourceUsage` (1) | none | none |
-| `stdmo` | `requiredCapabilities` (1), `capabilityCheck` → `.servoNode` | `servoNode` (legacy global) | none |
+| `stdmo` | `requiredCapabilities` (1), `resourceUsage` (1) | none — the pin is a `resourceUsage` claim | none |
 | `vars` | none | `registerCapabilityChecks` — `vars.signal-post` name (over-long/ambiguous; blank = disabled) | `vars-duplicate-declaration`, `event-signal-selection`, `event-signal-producer` |
 | `webview` | manifest `requiredCapabilities` (wifi/ethernet) | none after Phase 1 | `webview-page-contract` (`graph`), `webview-root-ownership` (`collection`) |
 
@@ -207,8 +210,7 @@ In order:
   against the global and `webview` wrote capability handlers; it is the shared
   `globalThis.GraphRules` registry now.
 - **`NodeCapabilityChecks.<name>` string references** — fail silently when the global is missing;
-  the only three (`mathNode`, `digitalInput`, `servoNode`) are deprecated and no new ones are
-  added.
+  the only two left (`mathNode`, `digitalInput`) are deprecated and no new ones are added.
 - **Validators in views** (`views/*.ts`) and per-node handlers reading
   `validationContext.graphNodes` — both leak a layer boundary into a place that should not
   answer that question.

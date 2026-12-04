@@ -39,7 +39,10 @@
         "device-connection-view",
         "firmware-build-view",
         "data-table-view",
-        "custom-runtime-controls"
+        "demo-collection-picker-dialog",
+        "custom-runtime-controls",
+        "collection-wiring-view",
+        "collection-diagram-view"
     ],
     "themes": [
         {

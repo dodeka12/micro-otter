@@ -27,6 +27,7 @@ The View System documentation is now organized as follows:
 - **[Settings Views Guide](settings-views-guide.md)** - Settings system architecture
 - **[TabbedView Hooks Guide](tabbed-view-hooks.md)** - Lazy loading and hooks
 - **[Collection View Architecture](collection-view-architecture.md)** - Collection management
+- **[Wiring Tab Architecture](wiring-tab-architecture.md)** - Pinned wiring tab: note block, derivation, table, no persistence
 - **[Graph Panel View Architecture](graph-panel-view-architecture.md)** - Node graph editor
 - **[Device Deployment View Architecture](device-deployment-view-architecture.md)** - Device deployment
 - **[Custom View Architecture](custom-view-architecture.md)** - Custom view format

@@ -1,0 +1,66 @@
+/* DemoCollectionPickerDialogView - Standard Compact Dark Theme */
+/* Copyright (c) 2025 Christian Perwass; SPDX-License-Identifier: GPL-3.0-only */
+
+/*
+ * The filter input copies the toolbar-search variant of `node-palette-view.css` into a
+ * view-scoped class: the palette owns its own class, so the tokens are duplicated here rather
+ * than shared across views.
+ */
+
+.demo-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.demo-picker__filter {
+    display: flex;
+}
+
+.demo-picker__search-input {
+    flex: 1;
+    min-width: 60px;
+    padding: 6px 8px;
+    font-size: 11px;
+    background: var(--mo-surface-0, #0f141f);
+    color: var(--mo-text, #e5eaf3);
+    border: 1px solid var(--mo-border, rgba(255, 255, 255, 0.08));
+    border-radius: 4px;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.demo-picker__search-input::placeholder {
+    color: var(--mo-muted, rgba(229, 234, 243, 0.35));
+}
+
+.demo-picker__search-input:focus {
+    border-color: var(--mo-accent, #63b5ff);
+}
+
+.demo-picker__table {
+    max-height: 44vh;
+    overflow: auto;
+}
+
+.demo-picker__row--disabled td {
+    color: var(--mo-muted, rgba(229, 234, 243, 0.5));
+}
+
+.demo-picker__status {
+    white-space: normal;
+    color: var(--mo-muted, rgba(229, 234, 243, 0.75));
+}
+
+.demo-picker__status--blocked {
+    color: #f0c36a;
+}
+
+.demo-picker__choice {
+    margin: 0;
+    cursor: pointer;
+}
+
+.demo-picker__choice:disabled {
+    cursor: default;
+}

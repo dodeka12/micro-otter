@@ -71,6 +71,7 @@ nav:
   - App:
       - The app: app/index.md
       - Collection view: app/collection-view.md
+      - Demos: app/demos.md
       - Graph panel: app/graph-panel.md
       - Console and output: app/console-view.md
       - Device view: app/device-view.md

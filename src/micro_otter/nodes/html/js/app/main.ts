@@ -308,6 +308,12 @@ class MicroOtterApp {
             console.warn('[main-v2] Failed to show collection repair dialog', error);
         });
 
+        // Not awaited: the catalogue read must never hold up startup, and the method itself
+        // reports its own failures.
+        void this.state.workspace.showFirstRunWelcome().catch((error: unknown) => {
+            console.warn('[main-v2] Failed to show the demo welcome dialog', error);
+        });
+
         this.registerAdminHelpers();
 
         // Start the monitor last so the first probe, the badge subscription, and the

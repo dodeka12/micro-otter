@@ -35,6 +35,17 @@
     cursor: not-allowed;
 }
 
+/*
+ * Multiline form of `TextControl` (`multiline: true`). The `rows` attribute sets the visible
+ * height; the minimum keeps the box taller than a single-line input even at three rows.
+ */
+.custom-control--text .custom-control__input--textarea {
+    min-height: 64px;
+    line-height: 1.4;
+    font-family: inherit;
+    resize: vertical;
+}
+
 .custom-control__input[readonly] {
     background: var(--mo-surface-3, #1e2a40);
     border-color: var(--mo-border, rgba(255, 255, 255, 0.1));

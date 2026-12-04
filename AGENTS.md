@@ -25,6 +25,11 @@ duplicate these rules in harness-specific files.
 - Run Python through `uv run ...` so dependency resolution stays consistent. Inside the
   devcontainer, the workspace interpreter is `.venv/bin/python`; do not hard-code platform-specific
   or user-specific virtualenv paths.
+- Never install or upgrade a package, and never add a dependency, without asking the user first:
+  no `npm install`, `npm i`, `npx <new-tool>`, `uv add`, `uv pip install`, `pip install`, apt, or a
+  global tool install. Name the package, say in one sentence why the task needs it and what it
+  costs (a lockfile change, a new published dependency), and wait for approval. Until then use only
+  what the lockfile already provides, or ask how to proceed.
 - Standard JavaScript/TypeScript tests use the Node.js built-in test runner (`node:test`,
   `node:assert/strict`) with the `tsx` loader. Existing Vitest and Playwright suites remain; do not
   introduce Vitest/Jest for standard JS/TS unit or integration tests.

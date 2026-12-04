@@ -19,13 +19,20 @@ Core system architectures including data models, internationalization, logging, 
 - [core/server-connection.md](core/server-connection.md) — the one `ServerConnectionMonitor` behind the
   title-bar offline badge and the reconnect dialog: state model, adaptive polling, and what it does not
   own.
+- [core/collection-metadata.md](core/collection-metadata.md) — the collection's `metadata` block and its
+  `verifiedRun` record: fields, the single normaliser, the repair-versus-normalisation rule, and how both
+  survive export, import and backup.
+- [core/demo-collections.md](core/demo-collections.md) — the shipped demo collections: the generated
+  catalogue, the "adding a demo" recipe, the document contract, the compatibility gate, and the
+  authored-language limitation.
 
 ### [👁️ view-system/](view-system/)
 
 View architecture and UI components documentation. See the
 [view-system index](view-system/index.md) for the full table of contents, and
 [firmware-build-view-architecture.md](view-system/firmware-build-view-architecture.md) for the
-Firmware tab.
+Firmware tab and
+[wiring-tab-architecture.md](view-system/wiring-tab-architecture.md) for the Wiring tab.
 
 ### [📦 nodes/](nodes/)
 

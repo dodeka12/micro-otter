@@ -23,6 +23,24 @@ It supports two common layouts:
 | `dense` | `boolean` | Compact padding (default `true`). |
 | `striped` | `boolean` | Zebra row striping (default `false`). |
 | `fixed` | `boolean` | Use `table-layout: fixed` (default `false`). |
+| `sortKey` | `string \| null` | Key of the column that is currently sorted (default `null`). |
+| `sortDirection` | `'asc' \| 'desc'` | Direction of the sorted column (default `'asc'`). |
+| `onSortChange` | `(sort) => void` | Receives every sortable-header click. |
+
+## Sortable headers
+
+A column marked `sortable` renders its label inside a `button.data-table-view__sort` and its
+header cell carries `aria-sort="ascending|descending|none"`, with the direction shown in
+`span.data-table-view__sort-arrow`.
+
+The contract is **reports the request, never sorts**: a click on the active column flips
+`asc`/`desc`, a click on another column starts at `asc`, the view re-renders only its header state,
+and `onSortChange({ key, direction })` tells the host what to do. The view never reorders or
+mutates `rows`, because only the host knows the comparator. A column without `sortable` keeps the
+plain `th` markup, so hosts that do not opt in render exactly as before.
+
+The first host is the demo-collection picker dialog
+([demo-collection-picker-dialog.md](demo-collection-picker-dialog.md)).
 
 ## API
 

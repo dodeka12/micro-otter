@@ -212,6 +212,30 @@ class MockCollection {
         });
     }
 
+    /**
+     * The metadata rows of the collection settings panel only need a readable, empty block here;
+     * this suite covers the panel layout, not the metadata commits.
+     * @returns {object} A fresh empty metadata block.
+     */
+    getMetadata() {
+        return {
+            description: '',
+            tags: [],
+            author: '',
+            licence: '',
+            licenceUrl: '',
+            source: '',
+        };
+    }
+
+    /**
+     * Store a metadata patch without emitting, since no row reads it back in this suite.
+     * @param {object} patch The partial metadata block.
+     */
+    setMetadata(patch) {
+        this._metadata = { ...this.getMetadata(), ...(patch || {}) };
+    }
+
     getActiveGraph() {
         return this._graphs[this._activeGraphIdx] || null;
     }

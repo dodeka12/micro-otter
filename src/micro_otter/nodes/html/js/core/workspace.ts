@@ -4,7 +4,7 @@ import { Collection } from '../data/collection.js';
 import { CollectionManager } from '../data/collection-manager.js';
 import { CollectionStore } from '../data/collection-store.js';
 import { NodeGraph } from '../data/node-graph.js';
-import { WorkspaceConfig } from '../data/workspace-config.js';
+import { WorkspaceConfig, demoWelcomeVersionKey } from '../data/workspace-config.js';
 import { WorkspaceConfigStore } from '../data/workspace-config-store.js';
 import {
     TargetConfigStore,
@@ -30,8 +30,17 @@ import { WebSerialConnection } from '../serial/webserial-connection.js';
 import { WebSocketConnection } from '../serial/websocket-connection.js';
 import { DeviceDeployment } from '../deployment/device-deployment.js';
 import { setDataTypeColorRegistryResolver } from '../nodes/data-type-colors.js';
-import { AppEvent, AppPayload } from './app-event.js';
+import { AppEvent, AppPayload, assertAppEventPayloadType } from './app-event.js';
 import { AppEventEmitter } from './app-event-emitter.js';
+import { DemoCollectionInserter } from './demo-collection-inserter.js';
+import type { DemoCollectionListItem } from './demo-collection-inserter.js';
+import { DemoInsertError } from './demo-collection-inserter.js';
+import type { DemoCompatibilityIssue } from '../data/demo-collection-library.js';
+import { resolveAppVersion } from './app-meta.js';
+import { PROJECT_LINKS } from './project-links.js';
+import { DemoCollectionPickerDialogView, formatDemoIssues } from '../views/demo-collection-picker-dialog-view.js';
+import { DemoWelcomeDialogView } from '../views/demo-welcome-dialog-view.js';
+import type { ModalDialogView } from '../views/modal-dialog-view.js';
 
 const RUNTIME_COLLECTION_ROOT = '/device/runtime';
 
@@ -219,6 +228,7 @@ class Workspace extends AppEventEmitter {
     deviceConnection: DeviceConnection;
     deviceDeployment: DeviceDeployment | null;
     splashScreen: SplashScreen;
+    demoCollections: DemoCollectionInserter;
     unregisterCollectionChangeHandler: (() => void) | null;
 
     /**
@@ -273,6 +283,25 @@ class Workspace extends AppEventEmitter {
         this.userTargetConfigsById = new Map();
 
         this.collectionManager.setTranspiler(this.transpiler);
+
+        // Demo insertion owns the catalogue fetch, the runtime probe and the one write. The probe
+        // reads the runtime catalogue lazily, because it is still loading while the workspace is
+        // constructed.
+        this.demoCollections = new DemoCollectionInserter({
+            collectionManager: this.collectionManager,
+            probe: {
+                runtimeAvailable: (runtimeId) =>
+                    Boolean(this.runtimeCollection?.hasRuntime(runtimeId)),
+                targetAvailable: (runtimeId, targetId) =>
+                    this.collectionManager
+                        .listTargetsForRuntime(runtimeId)
+                        .some((target) => target.id === targetId),
+                nodeTypeAvailable: (runtimeId, nodeTypeId) =>
+                    Boolean(this.runtimeCollection?.getRuntime(runtimeId)?.getNodeType(nodeTypeId)),
+            },
+            defaultSource: (title) =>
+                this.i18nService.t('demo.inserted.sourceNote', { title }),
+        });
 
         setDataTypeColorRegistryResolver(
             () => this.getActiveCollection()?.getDataTypeRegistry() || null
@@ -681,6 +710,53 @@ class Workspace extends AppEventEmitter {
     }
 
     /**
+     * Report a refused demo insert in the one error dialog.
+     *
+     * A refusal carries either compatibility issues or the parser's plain problem strings; only
+     * the first kind is translated through the issue table the picker uses.
+     *
+     * @param error - Whatever `insertDemoCollection()` threw.
+     */
+    async #reportDemoRefusal(error: unknown): Promise<void> {
+        const t = (key: string, params?: Record<string, unknown>): string =>
+            this.i18nService.t(key, params);
+        const refusal = error instanceof DemoInsertError ? error.issues : null;
+        let message = '';
+        if (Array.isArray(refusal) && refusal.length > 0) {
+            // Parser problems arrive as plain strings; only compatibility issues are translated.
+            message =
+                typeof refusal[0] === 'string'
+                    ? (refusal as string[]).join('\n')
+                    : formatDemoIssues(refusal as DemoCompatibilityIssue[], t);
+        }
+
+        this._log('demo-insert-refused', 'warn', { error: describeErrorLike(error) });
+        await this.viewManager.showError({
+            title: t('demo.insert.errorTitle'),
+            message: message || describeErrorLike(error),
+        });
+    }
+
+    /**
+     * Remember the version the welcome dialog was shown for.
+     *
+     * Never throws: a store failure must not turn the welcome into a startup error.
+     *
+     * @param appVersion - Version recorded in `demoWelcomeVersion`.
+     */
+    async #rememberDemoWelcomeVersion(appVersion: string): Promise<void> {
+        try {
+            if (!this.config) {
+                return;
+            }
+            this.config.demoWelcomeVersion = appVersion;
+            await this.#persistConfig();
+        } catch (error) {
+            console.warn('[workspace] demo-welcome-version-not-saved', error);
+        }
+    }
+
+    /**
      * Persist the active collection id into the workspace config store.
      * @param {string|null} collectionId
      */
@@ -918,6 +994,147 @@ class Workspace extends AppEventEmitter {
             new WorkspaceCollectionCreatedPayload(collection.getId())
         );
         return collection;
+    }
+
+    /**
+     * Read the demo shelf for the picker and the welcome dialog.
+     *
+     * Never throws: a catalogue that cannot be read yields an empty list, because the welcome
+     * dialog calls this during startup.
+     *
+     * @returns One row per demo the catalogue lists, in catalogue order.
+     */
+    async listDemoCollections(): Promise<DemoCollectionListItem[]> {
+        return this.demoCollections.listDemos();
+    }
+
+    /**
+     * Insert one demo collection as a new collection and activate it.
+     *
+     * The demo arrives as the user's own collection: a fresh id, a fresh `0.0.0` version, no undo
+     * history, no inherited confirmed-run record, the demo's own title and metadata, and the
+     * provenance note in `metadata.source`. A refusal leaves no collection behind.
+     *
+     * @param demoFile - Catalogue file name of the demo, as the shelf reported it.
+     * @returns The saved, now active collection.
+     * @throws {DemoInsertError} When the demo is unknown, unreadable, or does not fit the loaded
+     *   runtime.
+     */
+    async insertDemoCollection(demoFile: string): Promise<Collection> {
+        return this.demoCollections.insert(demoFile);
+    }
+
+    /**
+     * Open the demo picker and insert the demo the user chooses.
+     *
+     * This is the one picker flow: the hamburger menu's *Browse demos* leaf calls it directly, and
+     * the welcome dialog's *Browse demos* button calls it after closing itself. It never throws —
+     * a cancelled dialog and a refused insert both resolve to `null`, and a refusal is reported
+     * through the error dialog with the same issue table the picker's Status column uses.
+     *
+     * @returns The inserted collection, or `null` when nothing was chosen or the insert refused.
+     */
+    async openDemoPicker(): Promise<Collection | null> {
+        if (!this.viewManager) {
+            return null;
+        }
+
+        // An unreadable or empty shelf still opens the dialog: the user sees the empty-state
+        // message instead of a menu entry that silently does nothing.
+        let items: DemoCollectionListItem[] = [];
+        try {
+            items = (await this.listDemoCollections()) || [];
+        } catch (error) {
+            this._log('demo-shelf-failed', 'warn', {
+                error: describeErrorLike(error),
+            });
+        }
+
+        const dialog = new DemoCollectionPickerDialogView({
+            items,
+            i18nService: this.i18nService,
+            logger: null,
+        });
+
+        this.viewManager.showModal(dialog);
+
+        const confirmed = await awaitModalDecision(
+            dialog,
+            'Workspace.browseDemosDecision'
+        );
+        const demoFile = confirmed ? dialog.getSelectedDemoFile() : null;
+        if (!demoFile) {
+            return null;
+        }
+
+        try {
+            return await this.insertDemoCollection(demoFile);
+        } catch (error) {
+            await this.#reportDemoRefusal(error);
+            return null;
+        }
+    }
+
+    /**
+     * Show the once-per-feature-release welcome dialog and offer the starter demo.
+     *
+     * The stored `demoWelcomeVersion` is compared by `major.minor`, so a patch release does not
+     * re-show the dialog. Startup never waits on this: the caller does not await it, the shelf is
+     * read without blocking the layout, and every failure is logged instead of thrown.
+     */
+    async showFirstRunWelcome(): Promise<void> {
+        let appVersion: string | null = null;
+        let offered = false;
+
+        try {
+            if (!this.config || !this.viewManager) {
+                return;
+            }
+
+            appVersion = await resolveAppVersion();
+            if (
+                demoWelcomeVersionKey(this.config.demoWelcomeVersion ?? '') ===
+                demoWelcomeVersionKey(appVersion)
+            ) {
+                return;
+            }
+
+            const items = await this.listDemoCollections();
+            const starter = items.find((item) => item.starter === true) ?? null;
+
+            const dialog = new DemoWelcomeDialogView({
+                starterTitle: starter ? starter.title : null,
+                docsUrl: PROJECT_LINKS.docs,
+                onBrowseDemos: () => {
+                    // The dialog closes itself first, so the picker is never stacked behind it.
+                    void this.openDemoPicker();
+                },
+                i18nService: this.i18nService,
+                logger: null,
+            });
+
+            offered = true;
+            this.viewManager.showModal(dialog);
+            const confirmed = await awaitModalDecision(
+                dialog,
+                'Workspace.demoWelcomeDecision'
+            );
+
+            if (confirmed && starter) {
+                try {
+                    await this.insertDemoCollection(starter.file);
+                } catch (error) {
+                    await this.#reportDemoRefusal(error);
+                }
+            }
+        } catch (error) {
+            console.warn('[workspace] demo-welcome-failed', error);
+        } finally {
+            // Only an offered dialog is remembered: an already-seen release writes nothing.
+            if (appVersion && offered) {
+                await this.#rememberDemoWelcomeVersion(appVersion);
+            }
+        }
     }
 
     /**
@@ -1388,4 +1605,65 @@ class Workspace extends AppEventEmitter {
     }
 }
 
+
+/**
+ * Describe an unknown thrown value for a log entry or an error dialog.
+ *
+ * @param error - Caught value.
+ * @returns The error message, or the stringified value.
+ */
+function describeErrorLike(error: unknown): string {
+    if (error === null || error === undefined) {
+        return 'unknown error';
+    }
+    if (typeof error === 'object' && typeof (error as { message?: unknown }).message === 'string') {
+        return String((error as { message: string }).message);
+    }
+    return String(error);
+}
+
+/**
+ * Resolve a modal dialog's outcome.
+ *
+ * Every dialog emits `confirm`, `cancel` and `close`; the payload shape is asserted with the same
+ * helper every other modal listener uses, so a malformed event fails loudly instead of resolving
+ * the wrong branch.
+ *
+ * @param dialog - The dialog that was just shown.
+ * @param context - Listener label used in an assertion message.
+ * @returns True on `confirm`, false on `cancel` or `close`.
+ */
+function awaitModalDecision(dialog: ModalDialogView, context: string): Promise<boolean> {
+    const fields = [
+        { name: 'reason', validate: (value: unknown) => typeof value === 'string' },
+        { name: 'id', validate: (value: unknown) => typeof value === 'string' },
+    ];
+
+    return new Promise((resolve) => {
+        dialog.on('confirm', (event: unknown) => {
+            assertAppEventPayloadType(
+                event,
+                'ModalDialogView.Confirm.v1',
+                fields,
+                `${context}Confirm`
+            );
+            resolve(true);
+        });
+        dialog.on('cancel', (event: unknown) => {
+            assertAppEventPayloadType(
+                event,
+                'ModalDialogView.Cancel.v1',
+                fields,
+                `${context}Cancel`
+            );
+            resolve(false);
+        });
+        dialog.on('close', (event: unknown) => {
+            assertAppEventPayloadType(event, 'ModalDialogView.Close.v1', fields, `${context}Close`);
+            resolve(false);
+        });
+    });
+}
+
 export { Workspace };
+

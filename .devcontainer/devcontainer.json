@@ -12,8 +12,8 @@
     "mounts": [
         "type=bind,source=/dev,target=/dev",
         "type=bind,source=${localEnv:HOME}/micro_otter/opt,target=/opt",
-        "type=volume,source=micro-otter-gnupg,target=/root/.gnupg",
-        "type=bind,source=${localEnv:HOME}/micro_otter/cline,target=/root/.cline"
+        "type=volume,source=micro-otter-gnupg,target=/home/ubuntu/.gnupg",
+        "type=bind,source=${localEnv:HOME}/micro_otter/cline,target=/home/ubuntu/.cline"
     ],
     "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
     "forwardPorts": [5173],
@@ -23,7 +23,9 @@
             "onAutoForward": "openPreview"
         }
     },
-    "remoteUser": "root",
+    "remoteUser": "ubuntu",
+    "containerUser": "ubuntu",
+    "updateRemoteUserUID": true,
     "containerEnv": {
         "PLAYWRIGHT_BROWSERS_PATH": "/ms-playwright",
         "UV_PYTHON_PREFERENCE": "only-managed",

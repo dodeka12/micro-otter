@@ -28,11 +28,50 @@ These apply to the active collection.
 | Target Device | the board the collection is built for; the list follows the selected runtime |
 | Web Asset Format | Compressed (`.gz`) or Plain text for generated web assets |
 | Collection Version | read-only; the version the collection is currently at |
+| Description | free text describing what the collection is for; shown on several lines |
+| Tags | labels for the collection, separated by commas |
+| Author | who built the collection |
+| Licence | the licence the collection is under, such as `MIT` or `GPL-3.0-only` |
+| Licence URL | a web address holding the licence text; any other text is dropped |
+| Source | where the collection came from, such as the demo it was based on |
+
+The six descriptive fields are your own words: they are stored as written, they are not translated,
+and they never change the version number. An inserted demo fills them in from the demo; edit them
+freely.
 
 Changing the runtime rebuilds the target list. When the current target is not offered by the new
 runtime, the first target of that runtime is selected instead.
 
 The title bar shows the same runtime, target and version; see [The app](index.md).
+
+#### Verified run
+
+Below the descriptive fields sits a read-only **Verified Run** group. It is empty until you record a
+run, and it holds what a run is worth remembering:
+
+| Part | Content |
+|---|---|
+| Date | when you recorded the run |
+| App version | the Micro-Otter version you recorded it with |
+| Runtime and target | the runtime and the board, by the names in the target list |
+| Collection version | the collection's version at the time of the run |
+| Packages | the node packages the collection uses, with their versions |
+
+Two buttons drive it:
+
+- **Record successful run** fills the group with the current date, app version, target, runtime,
+  collection version and package versions. Press it only after you have seen the program work on the
+  device.
+- **Remove record** deletes it. That is the undo — there is no edit path, because the record stands
+  for one run.
+
+The app cannot check any of it. It knows that a program was transferred, not that it worked, so the
+record is your own note about your own device, not a guarantee, and it does not say which firmware
+image was running. Any collection can carry one, including one built for the *Generic* target.
+
+If you change the collection after recording a run, the group says so and keeps showing the record:
+a note that the program has moved on is more useful than a record that disappears. Recording or
+removing a run does not change the collection version.
 
 ### Graph Settings
 

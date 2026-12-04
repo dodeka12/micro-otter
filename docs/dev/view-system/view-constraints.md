@@ -169,11 +169,15 @@ A `ToolbarView` locks its own height, so it reports identical `minHeight`/`maxHe
 - Do not override the toolbar's height in CSS; `ToolbarView` writes it inline and a competing
   rule only produces layout jitter.
 
-When the **last** constrained pane in a `SplitView` becomes unconstrained (a collapsed section
-expands to `minHeight`/`maxHeight: null`, leaving no other fixed or capped pane), the view
-re-equalizes the flexible panes instead of keeping the released pane's fixed-height ratio. Without
-this, a section that started collapsed would keep the tiny share it held at its header height and
-appear to "not open".
+When a fixed pane in a `SplitView` is released (a collapsed section expands), the view re-equalizes
+the flexible panes instead of keeping the released pane's fixed-height ratio. Without this, a section
+that started collapsed would keep the tiny share it held at its header height and appear to "not
+open". A sibling that only carries a maximum — a `sizeToContent` section, capped at its content
+height — is no reason to keep that ratio: the cap is a pane style, and `_normalizeRatios` still gives
+a pane that is fixed its exact size, so the equal layout is correct next to both. A section that must
+stay usable even when a sibling grows or a splitter is dragged onto it passes
+`CollapsibleView.minExpandedHeight`, which raises the minimum it publishes while expanded (see
+[CollapsibleView](collapsible-view.md#minexpandedheight-number)).
 
 `ViewBase.mountContent(node)` is `container.replaceChildren(node)`, i.e. the container's children
 are replaced on every `render()`. A view that must keep DOM state across a detach/attach cycle

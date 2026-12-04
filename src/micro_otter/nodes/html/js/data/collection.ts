@@ -21,6 +21,10 @@
  * - `graphUpdated` with `Collection.GraphUpdated.v1`
  * - `graph` with `Collection.GraphEvent.v1` (forwarded NodeGraph metadata)
  * - `version` with `Collection.VersionChanged.v1`
+ * - `metadata` with `Collection.MetadataChanged.v1`
+ * - `verifiedRun` with `Collection.VerifiedRunChanged.v1`
+ * - `wiring` with `Collection.WiringChanged.v1`
+ * - `diagram` with `Collection.DiagramChanged.v1`
  *
  * Listeners registered via {@link onGraphChange} receive NodeGraph `AppEvent` envelopes
  * emitted by the active {@link NodeGraph} instance. Possible `event.name` values include:
@@ -42,6 +46,24 @@ import { FunctionCallNodeReconciler } from '../nodes/function-consistency.js';
 import type { FunctionSignatureChange } from '../nodes/function-consistency.js';
 import { AppEvent, AppPayload } from '../core/app-event.js';
 import { AppEventEmitter } from '../core/app-event-emitter.js';
+import {
+    copyCollectionVerifiedRun,
+    normalizeCollectionVerifiedRun,
+} from './collection-verified-run.js';
+import type { CollectionVerifiedRun } from './collection-verified-run.js';
+import {
+    copyCollectionWiring,
+    isSameCollectionWiring,
+    normalizeCollectionWiring,
+    writeCollectionWiringNote,
+} from './collection-wiring.js';
+import type { CollectionWiring } from './collection-wiring.js';
+import {
+    copyCollectionDiagram,
+    isSameCollectionDiagram,
+    normalizeCollectionDiagram,
+} from './collection-diagram.js';
+import type { CollectionDiagram } from './collection-diagram.js';
 
 const DEFAULT_COLLECTION_TITLE = 'Graph Workspace';
 const DEFAULT_TARGET_ID = 'generic_micropython';
@@ -54,6 +76,67 @@ type JsonRecord = Record<string, unknown>;
 type GraphSource = NodeGraph | JsonRecord;
 type GraphChangeListener = (event: AppEvent) => void;
 
+/**
+ * Description and provenance text a user may attach to a collection.
+ *
+ * The block is optional for the user but always present in the stored record:
+ * {@link Collection.toData} writes all six keys on every save, and
+ * {@link normalizeCollectionMetadata} is the only place the shape is decided.
+ */
+export interface CollectionMetadata {
+    /** Free multiline text describing what the collection is for. */
+    description: string;
+    /** Free-text labels in authored order, unique case-insensitively. */
+    tags: string[];
+    /** Who built the collection. */
+    author: string;
+    /** Licence name or identifier such as `MIT` or `GPL-3.0-only`. */
+    licence: string;
+    /** Absolute `http(s)` URL of the licence text, or `''`. */
+    licenceUrl: string;
+    /** Where the collection came from, such as a demo it was based on. */
+    source: string;
+}
+
+/** The keys a stored metadata block may carry; anything else is dropped on load. */
+const METADATA_KEYS: ReadonlySet<string> = new Set([
+    'description',
+    'tags',
+    'author',
+    'licence',
+    'licenceUrl',
+    'source',
+]);
+
+/** Metadata keys whose value is a single trimmed string, in authored order. */
+const METADATA_TEXT_FIELDS = ['description', 'author', 'licence', 'source'] as const;
+
+/**
+ * Build an independent copy of the empty metadata block.
+ *
+ * A function rather than a shared constant because `tags` is a mutable array per
+ * instance: two collections must never share one array.
+ *
+ * @returns A fresh block with every field empty.
+ */
+function createDefaultCollectionMetadata(): CollectionMetadata {
+    return {
+        description: '',
+        tags: [],
+        author: '',
+        licence: '',
+        licenceUrl: '',
+        source: '',
+    };
+}
+
+/**
+ * The empty metadata block, frozen so it can serve as a shared default.
+ */
+export const DEFAULT_COLLECTION_METADATA: Readonly<CollectionMetadata> = Object.freeze(
+    createDefaultCollectionMetadata()
+);
+
 interface CollectionConstructorOptions {
     id?: string | null;
     title?: string | null;
@@ -63,6 +146,10 @@ interface CollectionConstructorOptions {
     graphs?: GraphSource[];
     activeGraphIdx?: number | null;
     webAssetGenerationMode?: WebAssetGenerationMode | string | null;
+    metadata?: unknown;
+    verifiedRun?: unknown;
+    wiring?: unknown;
+    diagram?: unknown;
 }
 
 interface ActiveGraphIdxNormalizationResult {
@@ -72,6 +159,13 @@ interface ActiveGraphIdxNormalizationResult {
     original: unknown;
 }
 
+/**
+ * Outcome of a collection repair, or of a shape upgrade the app applies silently.
+ *
+ * `repairs` carries damage the user is told about through the startup repair dialog;
+ * `normalizations` carries shape upgrades (a block added by a newer app) that are written
+ * back without asking. Both use the same record shape.
+ */
 interface CollectionRepair {
     code: string;
     field: string;
@@ -83,6 +177,11 @@ interface CollectionFromDataResult {
     collection: Collection;
     repairedData: JsonRecord;
     repairs: CollectionRepair[];
+    /**
+     * Shape upgrades applied without asking — re-saved silently, never shown in the
+     * repair dialog.
+     */
+    normalizations: CollectionRepair[];
 }
 
 interface CollectionStoredData extends JsonRecord {
@@ -94,6 +193,10 @@ interface CollectionStoredData extends JsonRecord {
     graphs?: unknown;
     activeGraphIdx?: unknown;
     webAssetGenerationMode?: unknown;
+    metadata?: unknown;
+    verifiedRun?: unknown;
+    wiring?: unknown;
+    diagram?: unknown;
     history?: unknown;
 }
 
@@ -108,6 +211,73 @@ class CollectionTitleChangedPayload extends AppPayload {
         super('Collection.TitleChanged.v1');
         this.collectionId = collectionId;
         this.title = title;
+    }
+}
+
+/**
+ * Payload for collection metadata updates.
+ */
+class CollectionMetadataChangedPayload extends AppPayload {
+    collectionId: string;
+    metadata: CollectionMetadata;
+
+    constructor(collectionId: string, metadata: CollectionMetadata) {
+        super('Collection.MetadataChanged.v1');
+        this.collectionId = collectionId;
+        this.metadata = metadata;
+    }
+}
+
+/**
+ * Payload for collection verified-run updates.
+ */
+class CollectionVerifiedRunChangedPayload extends AppPayload {
+    collectionId: string;
+    verifiedRun: CollectionVerifiedRun | null;
+
+    constructor(collectionId: string, verifiedRun: CollectionVerifiedRun | null) {
+        super('Collection.VerifiedRunChanged.v1');
+        this.collectionId = collectionId;
+        this.verifiedRun = verifiedRun;
+    }
+}
+
+/**
+ * Payload for collection wiring-note updates.
+ */
+class CollectionWiringChangedPayload extends AppPayload {
+    collectionId: string;
+    wiring: CollectionWiring;
+
+    constructor(collectionId: string, wiring: CollectionWiring) {
+        super('Collection.WiringChanged.v1');
+        this.collectionId = collectionId;
+        this.wiring = wiring;
+    }
+}
+
+/**
+ * Payload for collection wiring-diagram updates.
+ *
+ * @param collectionId - Id of the collection whose diagram changed.
+ * @param diagram - Copy of the stored block after the change.
+ */
+class CollectionDiagramChangedPayload extends AppPayload {
+    /** Id of the collection whose diagram changed. */
+    collectionId: string;
+    /** Copy of the stored `diagram` block after the change. */
+    diagram: CollectionDiagram;
+
+    /**
+     * Build the payload.
+     *
+     * @param collectionId - Id of the collection whose diagram changed.
+     * @param diagram - Copy of the stored block after the change.
+     */
+    constructor(collectionId: string, diagram: CollectionDiagram) {
+        super('Collection.DiagramChanged.v1');
+        this.collectionId = collectionId;
+        this.diagram = diagram;
     }
 }
 
@@ -322,6 +492,211 @@ function normalizeTitle(value: unknown): string {
 }
 
 /**
+ * Fold CRLF and lone CR to `\n` and trim, so an empty-looking value is always `''`.
+ *
+ * Multiline fields keep their line structure; only the line separators are unified, so
+ * a value typed on Windows compares equal to the same value typed on Linux.
+ *
+ * @param value Raw string value.
+ * @returns Normalized text.
+ */
+function normalizeMetadataText(value: string): string {
+    return value.replace(/\r\n?/g, '\n').trim();
+}
+
+/**
+ * Normalize a tag list: trim entries, drop empties and non-strings, remove duplicates
+ * case-insensitively keeping the first spelling, and keep the authored order.
+ *
+ * @param value Raw `tags` value.
+ * @returns The tag list and whether anything had to change.
+ */
+function normalizeMetadataTags(value: unknown): { tags: string[]; changed: boolean } {
+    if (!Array.isArray(value)) {
+        return { tags: [], changed: true };
+    }
+
+    const tags: string[] = [];
+    const seen = new Set<string>();
+    let changed = false;
+
+    for (const entry of value) {
+        if (typeof entry !== 'string') {
+            changed = true;
+            continue;
+        }
+
+        const tag = entry.trim();
+        if (tag !== entry) {
+            changed = true;
+        }
+        if (!tag) {
+            changed = true;
+            continue;
+        }
+
+        const key = tag.toLowerCase();
+        if (seen.has(key)) {
+            changed = true;
+            continue;
+        }
+
+        seen.add(key);
+        tags.push(tag);
+    }
+
+    return { tags, changed };
+}
+
+/**
+ * Validate a licence URL, keeping it only when it parses as an absolute `http(s)` URL.
+ *
+ * Anything else — a `javascript:` payload, a relative path, free text — normalizes to
+ * `''`, so a stored link can never be something the browser would run or resolve
+ * against the app.
+ *
+ * @param value Raw `licenceUrl` value.
+ * @returns The URL and whether anything had to change.
+ */
+function normalizeMetadataLicenceUrl(value: unknown): { licenceUrl: string; changed: boolean } {
+    if (typeof value !== 'string') {
+        return { licenceUrl: '', changed: true };
+    }
+
+    const candidate = value.trim();
+    if (!candidate) {
+        return { licenceUrl: '', changed: candidate !== value };
+    }
+
+    try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return { licenceUrl: candidate, changed: candidate !== value };
+        }
+    } catch {
+        // Not an absolute URL: fall through and drop it.
+    }
+
+    return { licenceUrl: '', changed: true };
+}
+
+/**
+ * Decide the shape of the `metadata` block.
+ *
+ * The single place that defines what a metadata block is: the constructor, the
+ * deserialiser and {@link Collection.setMetadata} all run through it, so a block that
+ * reaches a collection is always complete, trimmed and URL-checked.
+ *
+ * @param value Raw value from a stored record, an import or a caller.
+ * @returns The normalized block and whether anything had to change.
+ */
+export function normalizeCollectionMetadata(value: unknown): {
+    metadata: CollectionMetadata;
+    changed: boolean;
+} {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return { metadata: createDefaultCollectionMetadata(), changed: true };
+    }
+
+    const raw = value as Record<string, unknown>;
+    const metadata = createDefaultCollectionMetadata();
+    let changed = false;
+
+    for (const key of Object.keys(raw)) {
+        if (!METADATA_KEYS.has(key)) {
+            changed = true;
+        }
+    }
+
+    for (const field of METADATA_TEXT_FIELDS) {
+        const rawText = raw[field];
+        if (typeof rawText !== 'string') {
+            changed = true;
+            continue;
+        }
+
+        const text = normalizeMetadataText(rawText);
+        metadata[field] = text;
+        if (text !== rawText) {
+            changed = true;
+        }
+    }
+
+    const normalizedTags = normalizeMetadataTags(raw.tags);
+    metadata.tags = normalizedTags.tags;
+    if (normalizedTags.changed) {
+        changed = true;
+    }
+
+    const normalizedLicenceUrl = normalizeMetadataLicenceUrl(raw.licenceUrl);
+    metadata.licenceUrl = normalizedLicenceUrl.licenceUrl;
+    if (normalizedLicenceUrl.changed) {
+        changed = true;
+    }
+
+    return { metadata, changed };
+}
+
+/**
+ * Compare two metadata blocks, including their tag lists.
+ *
+ * @param left First block.
+ * @param right Second block.
+ * @returns True when every field and every tag match in order.
+ */
+function isSameCollectionMetadata(left: CollectionMetadata, right: CollectionMetadata): boolean {
+    if (left === right) {
+        return true;
+    }
+    if (
+        left.description !== right.description ||
+        left.author !== right.author ||
+        left.licence !== right.licence ||
+        left.licenceUrl !== right.licenceUrl ||
+        left.source !== right.source ||
+        left.tags.length !== right.tags.length
+    ) {
+        return false;
+    }
+
+    return left.tags.every((tag, index) => tag === right.tags[index]);
+}
+
+/**
+ * Compare two verified-run records, including their package lists.
+ *
+ * @param left First record, or `null`.
+ * @param right Second record, or `null`.
+ * @returns True when both are `null` or every field and every package pair matches in order.
+ */
+function isSameCollectionVerifiedRun(
+    left: CollectionVerifiedRun | null,
+    right: CollectionVerifiedRun | null
+): boolean {
+    if (left === right) {
+        return true;
+    }
+    if (!left || !right) {
+        return false;
+    }
+    if (
+        left.verifiedAt !== right.verifiedAt ||
+        left.appVersion !== right.appVersion ||
+        left.deviceRuntimeId !== right.deviceRuntimeId ||
+        left.targetId !== right.targetId ||
+        left.collectionVersion !== right.collectionVersion ||
+        left.packages.length !== right.packages.length
+    ) {
+        return false;
+    }
+
+    return left.packages.every(
+        (entry, index) =>
+            entry.id === right.packages[index].id && entry.version === right.packages[index].version
+    );
+}
+
+/**
  * Normalize persisted active graph index so collection loading can recover from stale data.
  */
 function normalizeActiveGraphIdx(
@@ -374,6 +749,10 @@ export class Collection extends AppEventEmitter {
     #deviceRuntimeId: string;
     #dataTypeRegistry: DataTypeRegistry;
     #webAssetGenerationMode: WebAssetGenerationMode;
+    #metadata: CollectionMetadata;
+    #verifiedRun: CollectionVerifiedRun | null;
+    #wiring: CollectionWiring;
+    #diagram: CollectionDiagram;
     #historyManager: HistoryManager;
     #varReferenceReconciler: VarReferenceReconciler | null = null;
     #irqReferenceReconciler: IrqReferenceReconciler | null = null;
@@ -397,6 +776,10 @@ export class Collection extends AppEventEmitter {
         graphs = [],
         activeGraphIdx = null,
         webAssetGenerationMode = null,
+        metadata = null,
+        verifiedRun = null,
+        wiring = null,
+        diagram = null,
     }: CollectionConstructorOptions = {}) {
         super();
         this.#id = assertUuidV4(id);
@@ -432,12 +815,15 @@ export class Collection extends AppEventEmitter {
             this.#graphIdMapping.set(graphId, index);
         });
 
-        this.#activeGraphIdx =
-            activeGraphIdx !== null ? activeGraphIdx : defaultActiveGraphIdx;
+        this.#activeGraphIdx = activeGraphIdx !== null ? activeGraphIdx : defaultActiveGraphIdx;
         this.#graphChangeListeners = new Set();
         this.unregisterGraphChangeHandler = null;
         this.#dataTypeRegistry = new DataTypeRegistry();
         this.#webAssetGenerationMode = normalizeWebAssetGenerationMode(webAssetGenerationMode);
+        this.#metadata = normalizeCollectionMetadata(metadata).metadata;
+        this.#verifiedRun = normalizeCollectionVerifiedRun(verifiedRun).verifiedRun;
+        this.#wiring = normalizeCollectionWiring(wiring).wiring;
+        this.#diagram = normalizeCollectionDiagram(diagram).diagram;
         this.#historyManager = new HistoryManager(this);
 
         this.setActiveGraphIdx(this.#activeGraphIdx);
@@ -445,6 +831,18 @@ export class Collection extends AppEventEmitter {
 
     getWebAssetGenerationMode(): WebAssetGenerationMode {
         return this.#webAssetGenerationMode;
+    }
+
+    /**
+     * Read the metadata block as an independent copy.
+     *
+     * The copy keeps a caller from mutating the stored block or its tag array; changes go
+     * through {@link setMetadata}.
+     *
+     * @returns A fresh block with a copied `tags` array.
+     */
+    getMetadata(): CollectionMetadata {
+        return { ...this.#metadata, tags: [...this.#metadata.tags] };
     }
 
     /**
@@ -484,6 +882,161 @@ export class Collection extends AppEventEmitter {
             )
         );
         this.markPatchVersionDirty();
+    }
+
+    /**
+     * Merge a partial metadata patch over the current block.
+     *
+     * The patch is normalized against the merged block, so an edit to one field can never
+     * blank another, and a value the normaliser rejects (a non-`http(s)` licence URL, an
+     * unknown key) is simply not stored. Emits `metadata` only when the block differs, so
+     * a repeated edit produces no second event and no second save. The version flags are
+     * untouched — a note about the collection is not a change to its graphs.
+     *
+     * @param patch Fields to change; omitted fields keep their current value.
+     */
+    setMetadata(patch: Partial<CollectionMetadata>): void {
+        const merged = { ...this.#metadata, ...(patch ?? {}) };
+        const { metadata } = normalizeCollectionMetadata(merged);
+        if (isSameCollectionMetadata(this.#metadata, metadata)) {
+            return;
+        }
+
+        this.#metadata = metadata;
+        this.#emitChange(
+            'metadata',
+            new CollectionMetadataChangedPayload(this.#id, {
+                ...metadata,
+                tags: [...metadata.tags],
+            })
+        );
+    }
+
+    /**
+     * Read the verified-run record as an independent copy.
+     *
+     * The copy keeps a caller from mutating the stored claim or its package list; changes go through
+     * {@link setVerifiedRun}.
+     *
+     * @returns A fresh record with a copied `packages` array, or `null` when nothing is recorded.
+     */
+    getVerifiedRun(): CollectionVerifiedRun | null {
+        return copyCollectionVerifiedRun(this.#verifiedRun);
+    }
+
+    /**
+     * Record, replace or clear the verified-run record.
+     *
+     * The record is the user's attestation, so only a deliberate caller — the *Record successful run*
+     * button — writes it; the deployment path never does. The value is normalized through
+     * `normalizeCollectionVerifiedRun()`, which drops an unusable record instead of storing a claim
+     * the user could not check, and `verifiedRun` is emitted only when the stored value actually
+     * differs, so a repeated click produces no second event and no second save. Passing `null`
+     * clears the record. The version flags stay untouched: a note about a run is not a change to the
+     * collection (Locked Decisions 13 and 16).
+     *
+     * @param record The record to store, or `null` to clear it.
+     */
+    setVerifiedRun(record: CollectionVerifiedRun | null): void {
+        const { verifiedRun } = normalizeCollectionVerifiedRun(record);
+        if (isSameCollectionVerifiedRun(this.#verifiedRun, verifiedRun)) {
+            return;
+        }
+
+        this.#verifiedRun = verifiedRun;
+        this.#emitChange(
+            'verifiedRun',
+            new CollectionVerifiedRunChangedPayload(
+                this.#id,
+                copyCollectionVerifiedRun(verifiedRun)
+            )
+        );
+    }
+
+    /**
+     * Read the wiring block as an independent copy.
+     *
+     * The copy protects the stored notes: both key levels are duplicated, so a caller cannot edit
+     * the collection by mutating what it received. Edits go through
+     * {@link Collection.setWiringNote}.
+     *
+     * @returns A fresh block with copied notes.
+     */
+    getWiring(): CollectionWiring {
+        return copyCollectionWiring(this.#wiring);
+    }
+
+    /**
+     * Set or clear the wiring note of one pin control.
+     *
+     * The note belongs to the node and its pin control, never to a pin number, so a pin the user
+     * reassigns keeps its text and needs no write. The next block is normalized and compared with
+     * the stored one, so a repeated edit emits nothing and saves nothing. The version flags are
+     * untouched: text about the user's bench is not a change to what the graphs build into, the
+     * same rule as {@link Collection.setMetadata}. Persistence needs no new call — the emitted
+     * `wiring` event reaches the workspace's existing collection-change handler, which saves the
+     * active collection exactly as a metadata edit does.
+     *
+     * @param graphId Graph that holds the node.
+     * @param nodeId Node that carries the pin control.
+     * @param controlId Pin control id.
+     * @param text New note text, or blank to clear the note.
+     */
+    setWiringNote(graphId: string, nodeId: string, controlId: string, text: string): void {
+        const { wiring } = normalizeCollectionWiring(
+            writeCollectionWiringNote(this.#wiring, graphId, nodeId, controlId, text)
+        );
+        if (isSameCollectionWiring(this.#wiring, wiring)) {
+            return;
+        }
+
+        this.#wiring = wiring;
+        this.#emitChange(
+            'wiring',
+            new CollectionWiringChangedPayload(this.#id, copyCollectionWiring(wiring))
+        );
+    }
+
+    /**
+     * Read the wiring-diagram block as an independent copy.
+     *
+     * The copy protects the stored block and its markup string: a caller cannot edit the collection
+     * by mutating what it received. Writes go through {@link Collection.setDiagram}.
+     *
+     * @returns A fresh block with the stored file name, caption and markup.
+     */
+    getDiagram(): CollectionDiagram {
+        return copyCollectionDiagram(this.#diagram);
+    }
+
+    /**
+     * Replace, or clear, the collection's wiring diagram.
+     *
+     * The incoming value is normalized through `normalizeCollectionDiagram()`, so a caller cannot
+     * store a shape the loader would reject, and an unusable picture loads as the empty block. The
+     * block is compared with the stored one and `diagram` is emitted only when it really changed, so
+     * a repeated write produces no second event and no second save. An empty block clears the
+     * diagram: markup, caption and file name go together.
+     *
+     * The version flags stay untouched and the picture never enters the undo stack: a drawing is
+     * documentation of the user's bench, not a change to what the graphs build into, the same rule
+     * {@link Collection.setMetadata} follows (Locked Decision 8). Persistence needs no new call — the
+     * emitted `diagram` event reaches the workspace's existing collection-change handler, which saves
+     * the active collection exactly as a metadata edit does.
+     *
+     * @param value The block to store, or an empty/blank value to clear it.
+     */
+    setDiagram(value: unknown): void {
+        const { diagram } = normalizeCollectionDiagram(value);
+        if (isSameCollectionDiagram(this.#diagram, diagram)) {
+            return;
+        }
+
+        this.#diagram = diagram;
+        this.#emitChange(
+            'diagram',
+            new CollectionDiagramChangedPayload(this.#id, copyCollectionDiagram(diagram))
+        );
     }
 
     /**
@@ -1012,11 +1565,34 @@ export class Collection extends AppEventEmitter {
         return true;
     }
 
+    /**
+     * Build a collection from a stored or imported record.
+     *
+     * Shape upgrades such as a missing `metadata` block are applied on the way through
+     * and not reported: import and database restore write the record themselves, so the
+     * caller that needs to know about an upgrade is the store, which uses
+     * {@link fromDataWithRepair} and re-saves.
+     *
+     * @param data Stored or exported record.
+     * @returns The collection.
+     */
     static fromData(data: CollectionStoredData): Collection {
         const { collection } = Collection.fromDataWithRepair(data);
         return collection;
     }
 
+    /**
+     * Build a collection from a stored record and report what had to be changed.
+     *
+     * Damage such as an out-of-range active graph index lands in `repairs`, which the startup repair
+     * dialog shows; shape upgrades such as a missing `metadata` block land in `normalizations`, which
+     * the store writes back silently. The `verifiedRun` record follows the second list with one
+     * deliberate difference from `metadata`: an absent key reports nothing at all, because "never
+     * recorded" is the normal state of a collection and an untouched record must not be re-saved.
+     *
+     * @param data Stored or exported record.
+     * @returns The collection, the record to re-save, and the two change lists.
+     */
     static fromDataWithRepair(data: CollectionStoredData): CollectionFromDataResult {
         if (!data || typeof data !== 'object') {
             throw new Error('Collection data must be an object');
@@ -1043,6 +1619,63 @@ export class Collection extends AppEventEmitter {
             activeGraphIdx,
         };
 
+        const normalizations: CollectionRepair[] = [];
+        const normalizedMetadata = normalizeCollectionMetadata(data.metadata);
+        repairedData.metadata = normalizedMetadata.metadata;
+        if (normalizedMetadata.changed) {
+            normalizations.push({
+                code: data.metadata === undefined ? 'metadata-added' : 'metadata-normalized',
+                field: 'metadata',
+                previousValue: data.metadata,
+                nextValue: normalizedMetadata.metadata,
+            });
+        }
+
+        // Unlike the metadata block, an absent `verifiedRun` is not a shape upgrade: "never recorded"
+        // is the normal state of a collection, so the key is only reported when a present record had
+        // to be repaired or dropped.
+        const normalizedVerifiedRun = normalizeCollectionVerifiedRun(data.verifiedRun);
+        repairedData.verifiedRun = normalizedVerifiedRun.verifiedRun;
+        if (normalizedVerifiedRun.changed) {
+            normalizations.push({
+                code:
+                    normalizedVerifiedRun.verifiedRun === null
+                        ? 'verified-run-dropped'
+                        : 'verified-run-normalized',
+                field: 'verifiedRun',
+                previousValue: data.verifiedRun,
+                nextValue: normalizedVerifiedRun.verifiedRun,
+            });
+        }
+
+        // The user's wiring text follows the metadata rule: an absent block is a shape upgrade and is
+        // written back once, because the key has to exist in the saved record before the Wiring tab
+        // can edit it. Nothing here is damage, so it never reaches the repair dialog.
+        const normalizedWiring = normalizeCollectionWiring(data.wiring);
+        repairedData.wiring = normalizedWiring.wiring;
+        if (normalizedWiring.changed) {
+            normalizations.push({
+                code: 'collection-wiring-shape-upgrade',
+                field: 'wiring',
+                previousValue: data.wiring,
+                nextValue: normalizedWiring.wiring,
+            });
+        }
+
+        // The wiring diagram follows the same rule: an absent or unusable block is a shape upgrade,
+        // written back once so the key exists in the saved record before the Wiring tab edits it.
+        // Nothing here is damage, so it never reaches the repair dialog.
+        const normalizedDiagram = normalizeCollectionDiagram(data.diagram);
+        repairedData.diagram = normalizedDiagram.diagram;
+        if (normalizedDiagram.changed) {
+            normalizations.push({
+                code: 'collection-diagram-shape-upgrade',
+                field: 'diagram',
+                previousValue: data.diagram,
+                nextValue: normalizedDiagram.diagram,
+            });
+        }
+
         const collection = new Collection({
             id: (repairedData.id as string | null | undefined) || generateUuidV4(),
             title: repairedData.title as string | null | undefined,
@@ -1056,6 +1689,10 @@ export class Collection extends AppEventEmitter {
                 | string
                 | null
                 | undefined,
+            metadata: normalizedMetadata.metadata,
+            verifiedRun: normalizedVerifiedRun.verifiedRun,
+            wiring: normalizedWiring.wiring,
+            diagram: normalizedDiagram.diagram,
         });
 
         if (data.history && typeof data.history === 'object') {
@@ -1070,6 +1707,7 @@ export class Collection extends AppEventEmitter {
                 id: collection.getId(),
             },
             repairs,
+            normalizations,
         };
     }
 
@@ -1081,6 +1719,10 @@ export class Collection extends AppEventEmitter {
             deviceRuntimeId: this.#deviceRuntimeId,
             version: this.#version.toData(),
             webAssetGenerationMode: this.#webAssetGenerationMode,
+            metadata: { ...this.#metadata, tags: [...this.#metadata.tags] },
+            verifiedRun: copyCollectionVerifiedRun(this.#verifiedRun),
+            wiring: copyCollectionWiring(this.#wiring),
+            diagram: copyCollectionDiagram(this.#diagram),
             graphs: this.#graphs.map((g) => g.toData()),
             activeGraphIdx: this.#activeGraphIdx,
             history: this.#historyManager.serialize(),
