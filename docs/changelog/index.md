@@ -1,5 +1,9 @@
 # Changelog
 
+## [Since 1.44.2] — 2026-12-04
+- A merge to the public `main` mints the next version tag and stops there · building the wheel from that tag and opening the release as a **draft** is a second workflow, started by hand with **Run workflow** · the version comes from the pull request title, body and commits, so a publication's features count as a minor release · `#major`/`#minor`/`#patch` force the level and `#none` tags nothing · the exe and the publish step stay manual, and a tree without a baseline tag fails instead of minting `v0.0.1`
+→ [Details](2026/12/04_feat-auto-release-on-merge.md)
+
 ## [Since 1.44.2] — 2026-12-01
 - Demo picker and first-run welcome · collection description, tags, author, licence and source ·
   verified-run record · demos are exported collections in a generated catalogue, so the shelf shows

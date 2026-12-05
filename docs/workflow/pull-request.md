@@ -76,7 +76,7 @@ Remove-Item $body
 - `--body-file` reads the PR text from the temp file, which is the most stable
   way to pass multi-line text to `gh`.
 - Use a Conventional Commit style title. It is what the changelog and the release notes
-  are read from; tagging and publishing are manual
+  are read from; the merge tags a release automatically and publishing stays manual
   (see [release.md](release.md)).
 
 ### 4. Merge using GitHub's "Squash and merge"

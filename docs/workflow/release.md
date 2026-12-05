@@ -2,8 +2,9 @@
 
 The one procedure a maintainer follows to publish Micro-Otter: a firmware release (one flashable
 image per board, plus its exported package) and an app release (the wheel and the Windows exe). Every
-command below exists in `src/micro_otter/cli/app.py`, `deploy/packaging/`, or `tools/`; none of them
-is run by CI.
+command below exists in `src/micro_otter/cli/app.py`, `deploy/packaging/`, or `tools/`. The app
+release's tag is minted by a workflow on a merge, and its wheel comes from a second workflow you
+start; everything else is run by hand.
 
 A release is an immutable tag: `firmware-v<base>` names the firmware release, `v<version>` names the
 app release. The tag **is** the release, and the assets live on it.
@@ -11,17 +12,21 @@ app release. The tag **is** the release, and the assets live on it.
 ## Who builds this
 
 CI validates only. The `python`, `web`, `docs`, `packaging`, and `docker` jobs never build a
-firmware image, an exe, or a tag; the `windows` job and `bump-version.yml` are
-`workflow_dispatch`-only, so nothing is built, tagged, or uploaded unless a maintainer starts it.
-The full job table and the local equivalents are in
+firmware image, an exe, or a tag, and the `windows` job is `workflow_dispatch`-only. The full job
+table and the local equivalents are in
 [build-and-deployment.md](../dev/guides/build-and-deployment.md#cicd-integration).
 
-The one automatic publish is the documentation site, which republishes itself on every merge
-(`docs-deploy.yml`). It is a website, not a release artifact: nothing downloads it, and freezing a
-version into it stays a step of this procedure.
+Two things happen without a command from you, and neither is a finished release:
 
-Consequences: a half-verified image cannot be published by accident, and this page — not a workflow
-file — is the authority on what a release contains.
+- `docs-deploy.yml` republishes the documentation site on every merge. It is a website, not a
+  release artifact: nothing downloads it, and freezing a version into it stays a step of this
+  procedure.
+- `bump-version.yml` mints the next `v<version>` tag on a merge into the public `main`, and stops
+  there: no wheel, no release. The wheel and the **draft** release come from a second workflow you
+  start yourself (`release-draft.yml`, part 2), and the Windows exe and the decision to publish stay
+  with you, so nothing downloadable can appear by accident.
+
+A firmware release is built entirely by hand: no workflow tags, builds, or uploads one.
 
 ## Why `firmware-v` and not `v`
 
@@ -36,7 +41,8 @@ is not optional.
 - A Docker host able to build the compile image (`deploy/docker/Dockerfile.compile`); the firmware
   builds run inside it, never on the host toolchain.
 - A Windows host for the exe (`build-exe.ps1` cannot cross-compile).
-- An authenticated `gh` (`gh auth status`), and a `git` identity whose tags are signed.
+- An authenticated `gh` (`gh auth status`). Only a hand-made tag needs a `git` identity whose tags are
+  signed; the workflow's tag carries the bot as its author (part 2, step 5).
 - `npm run check:firmware-release` green, and `uv sync --group dev` run once so `uv run mo …`
   resolves.
 
@@ -164,28 +170,72 @@ reads it yet; it is the record M9/M10 will use instead of guessing from the tag 
 The app release carries the wheel and, for Windows users, the exe. It never carries a firmware image
 — no installer artifact does (see *Firmware view → Get an official image* in the user docs).
 
-```bash
-bash deploy/packaging/build-wheel.sh
-bash deploy/packaging/verify-wheel.sh
+### 1. Let the merge create the tag
 
-git tag -s v<version> -m "Micro-Otter <version>"
-git push origin v<version>
+`bump-version.yml` runs when a pull request is merged into the public `main`. It derives the next
+version from the merge and pushes the resulting `v<version>` tag onto the merge commit — nothing
+else. No wheel is built and no release is created, so a tag with no release yet is a normal
+intermediate state, not a failure.
+
+The version is the highest bump read from the merge: every line of the pull request title, its body
+and its commit messages is scanned for a conventional `type(scope):` prefix (`feat` → minor,
+`fix`/`chore`/`docs`/`perf`/… → patch, `!` or `BREAKING CHANGE` → major). A merge into the public
+tree is titled `chore(publish): …` and lists its commits as body bullets, so scanning only the
+subject line would release it as a patch.
+
+Two markers written anywhere in the pull request description override the derived level:
+`#major`, `#minor` or `#patch` force it, and `#none` tags nothing at all, for a merge that only
+touches the repository itself.
+
+Check the run before continuing: the tag must sit on the merge commit, and its number is permanent
+once a release has used it. A pull request opened from a fork runs with a read-only token even after
+it merges, so the tag push fails there: merge it, then start **Release tag** with **Run workflow**.
+
+### 2. Build the wheel and open the draft
+
+`release-draft.yml` (**Release draft** in the Actions list) is started by hand, once per release.
+Leave the tag field empty to release the newest `v*` tag, or name the tag to release an older one:
+
+```bash
+gh workflow run release-draft.yml --repo dodeka12/micro-otter
+gh workflow run release-draft.yml -f tag=v<version> --repo dodeka12/micro-otter
 ```
 
-On a Windows host, build and smoke-test the exe **from the same commit**:
+It:
+
+1. resolves and validates the tag — it refuses a name outside `v<version>`, a tag that does not
+   exist, and a checkout with no `v*` tag at all, and it never creates one;
+2. checks out **that tag** and builds the wheel there, because a wheel built from a branch carries a
+   `-dev` version;
+3. installs and smokes the wheel, and checks that the filename carries the released version
+   (`-dev` in the name means the build read the wrong history);
+4. creates the release as a **draft**, titled `Micro-Otter <version>`, with generated notes and the
+   wheel attached.
+
+That is the whole wheel step: nothing needs preparing and nothing can be tagged by this run. Check
+the result before continuing: the draft must show the wheel for the version you are releasing.
+
+### 3. Build the exe on Windows
+
+On a Windows host, build and smoke-test the exe from the **released tag**:
 
 ```powershell
+git clone --branch v<version> <public clone url> C:\mo-release
+cd C:\mo-release
 pwsh -File deploy/packaging/build-exe.ps1
 dist\micro-otter.exe --help
 dist\micro-otter.exe serve --port 8123   # then open http://localhost:8123 and stop it
 ```
 
-Upload the exe to the **app** release, never to the firmware release, so the two tag spaces stay
-independent:
+### 4. Publish the release
+
+Add the exe to the draft, then publish it. Publishing is the last step on purpose: a published
+release here is immutable, so its assets cannot be added, replaced or deleted afterwards.
 
 ```bash
-gh release create v<version> --verify-tag --title "Micro-Otter <version>" --generate-notes \
-    dist/micro_otter-*.whl dist/micro-otter.exe
+TAG=v<version>
+gh release upload "$TAG" dist/micro-otter.exe --repo dodeka12/micro-otter
+gh release edit "$TAG" --draft=false --repo dodeka12/micro-otter
 ```
 
 Then freeze the documentation that belongs to this version, so the site keeps a copy at
@@ -203,6 +253,37 @@ Run it from a clone of this repository that has push access: mike builds the pag
 `gh-pages` branch, and that push is the deployment. Do it after the tag, because the frozen pages are
 built from the tagged tree. A repeated run is safe: mike overwrites that version's directory instead
 of adding a second copy.
+
+### 5. Releasing by hand
+
+**Run workflow** on `bump-version.yml` does step 1 on demand, at a patch level unless the merge
+markers say otherwise — useful when a release must be cut without a new pull request, for example
+after a merge whose tag push failed.
+
+A tag pushed by hand does not start either workflow: nothing listens to a tag push. It is also the
+only way to get a **signed** tag, because a tag the workflow pushes carries the bot as its author and
+no signature. Tag first, then run **Release draft** for that tag (step 2), which builds the wheel
+from it:
+
+```bash
+git tag -s v<version> -m "Micro-Otter <version>"
+git push origin v<version>
+gh workflow run release-draft.yml -f tag=v<version> --repo dodeka12/micro-otter
+```
+
+Only when the release must be assembled without any workflow — a repository without Actions, or a
+build from a tree that is not the public one — build and create the draft yourself, from the tagged
+tree:
+
+```bash
+bash deploy/packaging/build-wheel.sh
+bash deploy/packaging/verify-wheel.sh
+
+gh release create v<version> --draft --verify-tag --title "Micro-Otter <version>" --generate-notes \
+    dist/micro_otter-*.whl
+```
+
+Either way, the exe and the publish step are steps 3 and 4.
 
 ## Part 2b — Hosted web app
 
@@ -245,13 +326,17 @@ Flashing an imported image on a real board is still a separate, deferred check: 
 
 ## Rules
 
-- Never move or delete a pushed `firmware-v*` or `v*` tag.
+- Never move or delete a pushed `firmware-v*` or `v*` tag, and never reuse a version number: after a
+  release is published, its name stays locked even if the tag is removed.
 - Never bump `release.json` except when cutting a new tag.
 - `release.json` is metadata, not the version source — the tag is.
 - Never upload a `-dev.` artifact, a firmware image to the app release, or an exe to the firmware
   release.
-- The documentation site is the one thing a merge publishes. Freeze a version into it from the tag
-  (`mike deploy <version>`), never from a branch, and never delete a frozen version.
+- A merge publishes the documentation site and mints the app release's tag. The wheel and the draft
+  release follow from a manual run of **Release draft**, and a maintainer publishes the release once
+  the exe is on it.
+- Freeze a version into the documentation site from the tag (`mike deploy <version>`), never from a
+  branch, and never delete a frozen version.
 - A hosted publish uploads static files only; it never rewrites, moves or deletes a release asset.
 - `npm run check:firmware-release` (also part of `check:ci-local`) validates `release.json` and, when
   `GITHUB_REF` names a `firmware-v*` tag, asserts the tag equals `firmware-v<releaseVersion>`.

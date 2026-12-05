@@ -1,33 +1,63 @@
-name: Tag Version (manual)
+name: Release tag
 
-# Manual release-tagging helper, not part of any automatic gate. The automatic
-# `pull_request: closed` trigger is disabled: a release is prepared and published by
-# the maintainer (`docs/workflow/release.md` — bump `release.json`, tag, build the
-# images and the exe, upload the assets), so nothing may mint a tag on its own. The
-# job is kept for a **manual** run only, and it is still public-repository-only,
-# because that is where the product tag history lives.
+# The app release, part 1. A merged pull request on the public `main` mints the
+# next `v*` tag and stops there: building the wheel from that tag and opening the
+# release as a **draft** is a manual run of `release-draft.yml` (step 2 of the app
+# release), and the Windows exe and the publish step stay manual too, because a
+# published release here is immutable (`docs/workflow/release.md`, app release).
 #
-# This file is published verbatim, and a run in a tree without `v*` tags rests on
-# the action's `0.0.0` baseline instead: it would mint `v0.0.1` on a merge that
-# releases nothing (twice so far, 2026-11-24 and 2026-11-25). A `v*` tag that
-# exists in two clones of this repository also makes fetching tags fail with
-# `would clobber existing tag`.
-# The guard names the public repository, so moving or renaming it needs this line
-# updated.
+# The bump is read from the merge, not from the tag: every line of the pull
+# request title, its body, and its commit messages is scanned for a conventional
+# `type(scope):` prefix, and the highest result wins (`feat` → minor,
+# `fix`/`chore`/`docs`/… → patch, `!` or `BREAKING CHANGE` → major). A merge into
+# the public tree is titled `chore(publish): …`, so the feature evidence sits in
+# the body bullets — scanning only the subject line would release it as a patch.
+#
+# Two escape hatches, both read from anywhere in the merge message:
+# `#major` / `#minor` / `#patch` force the level, and `#none` leaves this
+# publication out of the version history (no tag, and so nothing to release).
+#
+# This file is published verbatim. The job is public-repository-only because
+# that is where the product tag history lives: a run in a tree without `v*` tags
+# would rest on the action's `0.0.0` baseline and mint `v0.0.1` on a merge that
+# releases nothing (twice so far, 2026-11-24 and 2026-11-25), which is why the
+# baseline check below fails loudly instead. The guard names the public
+# repository, so moving or renaming it needs this line updated.
+#
+# Firmware releases stay manual (`firmware-v*`, `docs/workflow/release.md`): this
+# workflow never builds a firmware image and never touches `release.json`.
+#
+# A pull request opened from a fork runs with a read-only token even after it is
+# merged, so the tag push fails there; merge it, then use **Run workflow**.
 
 on:
+  pull_request:
+    types: [closed]
+    branches: [main]
   workflow_dispatch:
 
+# Least privilege: `contents: write` is raised on the one job that pushes a tag,
+# and nowhere else.
 permissions:
-  contents: write
-  pull-requests: read
+  contents: read
+
+# One tag at a time. Two merges in a row must not race the tag history, so a new
+# merge waits for the run in flight instead of interleaving with it.
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
 
 jobs:
-  bump-version:
-    # Public repository only: see the header. A manual **Run workflow** is the only
-    # trigger now, so the tag is minted on demand instead of on every merge.
-    if: github.repository == 'dodeka12/micro-otter'
+  tag:
+    # A merge releases; a closed-but-unmerged pull request does not. **Run
+    # workflow** mints a tag on demand, for a release assembled without a merge.
+    if: >-
+      github.repository == 'dodeka12/micro-otter' &&
+      (github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -48,100 +78,108 @@ jobs:
           fi
           echo "Version baseline: ${baseline}"
 
-      - name: Determine semver bump from commit titles
+      - name: Determine semver bump from the merge
         id: determine-bump
         uses: actions/github-script@v7
         with:
           script: |
             const pr = context.payload.pull_request;
-            if (!pr) {
-              core.setOutput('bump', 'patch');
-              return 'patch';
-            }
-
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
             const candidates = [];
 
-            if (pr.title) {
+            if (pr?.title) {
               candidates.push(pr.title);
             }
+            if (pr?.body) {
+              candidates.push(pr.body);
+            }
 
-            const commits = await github.paginate(
-              github.rest.pulls.listCommits,
-              {
-                owner,
-                repo,
-                pull_number: pr.number,
-                per_page: 100,
-              },
-              (response) => response.data
-            );
+            if (pr) {
+              const commits = await github.paginate(
+                github.rest.pulls.listCommits,
+                {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: pr.number,
+                  per_page: 100,
+                },
+                (response) => response.data
+              );
 
-            for (const commit of commits) {
-              if (commit?.commit?.message) {
-                candidates.push(commit.commit.message);
+              for (const commit of commits) {
+                if (commit?.commit?.message) {
+                  candidates.push(commit.commit.message);
+                }
               }
             }
 
-            const priority = { patch: 1, minor: 2, major: 3 };
+            // Every line counts, not just the subject: a merge into the public tree is
+            // titled `chore(publish): …` and lists its `feat`/`fix` commits as body bullets.
+            const text = candidates.join('\n');
+            const lower = text.toLowerCase();
+            const has = (token) => new RegExp(`#${token}\\b`).test(lower);
 
-            const classify = (text) => {
-              if (!text) {
-                return null;
-              }
-              const normalized = text.trim();
-              if (!normalized) {
-                return null;
-              }
-              const lower = normalized.toLowerCase();
-              if (lower.includes('breaking change')) {
-                return 'major';
-              }
-              const firstLine = lower.split('\n')[0].trim();
-              const match = firstLine.match(/^([a-z]+)(?:\([^)]+\))?(!)?:/);
+            if (has('none')) {
+              core.info('`#none` in the merge message: no tag, no build, no release.');
+              core.setOutput('skip', 'true');
+              return;
+            }
+            core.setOutput('skip', 'false');
+
+            const priority = { patch: 1, minor: 2, major: 3 };
+            const PATCH_TYPES = [
+              'fix', 'perf', 'refactor', 'chore', 'docs', 'style', 'test', 'build', 'ci', 'revert',
+            ];
+
+            /** Reads one line of text as a conventional commit; returns a bump level or null. */
+            const classifyLine = (line) => {
+              // Tolerate bullets and the short SHA that a squashed body puts in front.
+              const stripped = line.trim().replace(/^[-*+]\s+/, '').replace(/^[0-9a-f]{7,40}\s+/, '');
+              const match = stripped.toLowerCase().match(/^([a-z]+)(?:\([^)]+\))?(!)?:/);
               if (!match) {
                 return null;
               }
               const [, type, bang] = match;
-              if (bang || type === 'breaking') {
+              if (bang) {
                 return 'major';
               }
               if (type === 'feat') {
                 return 'minor';
               }
-              if (
-                ['fix', 'perf', 'refactor', 'chore', 'docs', 'style', 'test', 'build', 'ci', 'revert'].includes(
-                  type
-                )
-              ) {
-                return 'patch';
-              }
-              return null;
+              return PATCH_TYPES.includes(type) ? 'patch' : null;
             };
 
-            let bump = 'patch';
-            for (const candidate of candidates) {
-              const classification = classify(candidate);
-              if (!classification) {
-                continue;
-              }
-              if (priority[classification] > priority[bump]) {
-                bump = classification;
-                if (bump === 'major') {
-                  break;
-                }
+            let bump = null;
+            for (const line of text.split('\n')) {
+              const level = classifyLine(line);
+              if (level && (!bump || priority[level] > priority[bump])) {
+                bump = level;
               }
             }
 
+            if (lower.includes('breaking change')) {
+              bump = 'major';
+            }
+
+            // Explicit tokens win over the derived level; they are read from the same text.
+            for (const token of ['major', 'minor', 'patch']) {
+              if (has(token)) {
+                bump = token;
+                break;
+              }
+            }
+
+            bump = bump ?? 'patch';
             core.info(`Determined bump level: ${bump}`);
             core.setOutput('bump', bump);
             return bump;
 
       - name: Bump semantic version tag
+        # `#none` in the merge message is the deliberate "this merge releases nothing" case.
+        if: steps.determine-bump.outputs.skip != 'true'
         uses: anothrNick/github-tag-action@1.67.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_BRANCHES: main
           DEFAULT_BUMP: ${{ steps.determine-bump.outputs.bump }}
           WITH_V: true
+          VERBOSE: false
