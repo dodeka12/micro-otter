@@ -1,0 +1,134 @@
+name: Release draft
+
+# The app release, part 2, started by hand. It builds the wheel from an existing
+# `v*` tag, verifies it by installing it, and opens the GitHub release as a
+# **draft** with the wheel attached; adding the Windows exe and publishing the
+# draft stay maintainer steps, because a published release here is immutable.
+#
+# This workflow never mints a tag — `bump-version.yml` does that on a merge — and
+# that separation is the point: a version number is permanent, so the tag stays
+# automatic, while the release a user can see stays deliberate
+# (`docs/workflow/release.md`, app release).
+#
+# This file is published verbatim. The job is public-repository-only for the same
+# reason the tagging job is: the tag history, and therefore the version the wheel
+# is stamped with, lives in that repository alone.
+#
+# Firmware releases stay manual (`firmware-v*`, `docs/workflow/release.md`): this
+# workflow never builds a firmware image and never touches `release.json`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, as v<version>; leave empty for the newest v* tag"
+        required: false
+        default: ""
+        type: string
+
+# Least privilege: `contents: write` is raised on the one job that creates the
+# draft release, and nowhere else.
+permissions:
+  contents: read
+
+# One draft at a time per tag: a second run waits instead of racing the same
+# release, while a release of another tag may proceed in parallel.
+concurrency:
+  group: release-draft-${{ inputs.tag || 'newest' }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.repository == 'dodeka12/micro-otter'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        # The tag is resolved from the tags themselves, so the checkout that
+        # carries them has to happen first.
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Resolve the tag to release
+        id: resolve
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          git fetch --tags --quiet origin
+          tag="${REQUESTED_TAG:-}"
+          if [[ -n "${tag}" && "${tag}" != v* ]]; then
+            echo "::error::'${tag}' is not an app release tag; the version tags are v<version>."
+            exit 1
+          fi
+          if [[ -z "${tag}" ]]; then
+            # Same idiom as the tagging job's baseline check: the tags are the only source.
+            tag="$(git tag --list 'v[0-9]*' | sort -V | tail -n 1)"
+            if [[ -z "${tag}" ]]; then
+              echo "::error::No 'v*' tag exists, so there is nothing to release."
+              exit 1
+            fi
+          fi
+          if ! git rev-parse --verify --quiet "refs/tags/${tag}" > /dev/null; then
+            echo "::error::Tag ${tag} does not exist. Merge into main first; this workflow never creates a tag."
+            exit 1
+          fi
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "Releasing ${tag}"
+
+      - name: Checkout the released tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.resolve.outputs.tag }}
+          # hatch-vcs derives the package version from the tags, so the history
+          # that carries them has to be here before the build reads it.
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Build wheel
+        run: bash deploy/packaging/build-wheel.sh
+
+      - name: Verify installed wheel
+        run: bash deploy/packaging/verify-wheel.sh
+
+      - name: Assert the wheel carries the released version
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          version="${TAG#v}"
+          expected="dist/micro_otter-${version}-py3-none-any.whl"
+          if [[ ! -f "${expected}" ]]; then
+            echo "::error::Expected ${expected}, found: $(ls dist)"
+            exit 1
+          fi
+          echo "wheel: ${expected}"
+
+      - name: Create the draft release with the wheel
+        # Draft on purpose: publishing is the last step a maintainer takes, after
+        # the Windows exe is uploaded, because a published release here is
+        # immutable.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          gh release create "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --draft \
+            --verify-tag \
+            --title "Micro-Otter ${TAG#v}" \
+            --generate-notes \
+            dist/micro_otter-*.whl

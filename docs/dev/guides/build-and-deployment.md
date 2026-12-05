@@ -541,9 +541,9 @@ The installable artifacts are the wheel, the runtime/compile images, and the Win
 
 None of these artifacts carries a firmware image: the wheel, the exe and the images ship the web app,
 the device tree and the toolchain assets only, and `tools/inspect_wheel.py` enforces that list. A
-release is assembled by hand — the maintainer builds the images and the exe, tags, and uploads the
-assets to the GitHub Release; see [release.md](../../workflow/release.md). CI builds neither the exe
-nor firmware automatically.
+firmware release and the Windows exe are assembled by hand; the wheel is built by the release
+workflow from an existing `v*` tag, on demand, and attached to a **draft** release, which the
+maintainer publishes after adding the exe. See [release.md](../../workflow/release.md).
 
 ---
 
@@ -567,8 +567,9 @@ skips every job; `workflow_dispatch` (**Run workflow**) runs the full gate on de
 
 The `windows` job is the one manual-only job: it builds the exe when someone asks for it
 (`if: github.event_name == 'workflow_dispatch'`), because a Windows release is assembled by hand.
-Its id stays in the required status-check set, where a skipped job satisfies the check. The same
-applies to `bump-version.yml`, which no longer tags on a merge: it is a manual helper only.
+Its id stays in the required status-check set, where a skipped job satisfies the check.
+`bump-version.yml` is not part of this gate at all; it is the tagging half of the app release
+described below.
 
 | Job | What it runs | Local equivalent |
 | --- | --- | --- |
@@ -630,6 +631,44 @@ Pages itself is repository configuration, not a file: **Settings → Pages → S
 branch"**, branch `gh-pages`, folder `/ (root)`. A workflow cannot set it, so it is switched on once,
 after the first deploy run has created the branch. The site address is `site_url` in `mkdocs.yml`;
 mike rewrites it per version, which is what makes canonical links and the version selector resolve.
+
+
+### App release pipeline
+
+The app release is two workflows with one decision between them. A merged pull request mints the
+version tag and stops; the wheel and the release a user can see come from a run started by hand. A
+tagged version number is permanent, so it stays automatic, while anything downloadable stays
+deliberate — and a published release here is immutable
+([release.md](../../workflow/release.md)).
+
+| Workflow | Job | Runs on | What it does |
+| --- | --- | --- | --- |
+| [`bump-version.yml`](../../../.github/workflows/bump-version.yml) | `tag` | `pull_request: closed` (merged), `workflow_dispatch` | derives the next version, pushes the `v*` tag, and nothing else |
+| [`release-draft.yml`](../../../.github/workflows/release-draft.yml) | `draft` | `workflow_dispatch` only | resolves an existing tag, builds the wheel **at that tag**, verifies it, creates the draft release |
+
+The version is the highest bump read from the merge: every line of the pull request title, body and
+commit messages is scanned for a conventional `type(scope):` prefix (`feat` → minor,
+`fix`/`chore`/`docs`/… → patch, `!` or `BREAKING CHANGE` → major). A merge into the public tree is
+titled `chore(publish): …` and lists its commits as body bullets, so scanning only the subject line
+would release it as a patch. `#major`, `#minor` or `#patch` in the description forces a level, and
+`#none` skips tagging entirely for a merge that ships nothing.
+
+Four details are load-bearing:
+
+- **the wheel is built from the tag, not from `main`** — hatch-vcs stamps the version from `git
+  describe`, so a build of `main` after an untagged commit would carry `-dev`;
+- **the release workflow never tags** — it takes a tag name or falls back to the newest `v*` tag, and
+  refuses a name that does not exist, so a version number cannot be invented by a manual run;
+- **the tag needs a baseline** — the action derives the next version from existing `v*` tags alone and
+  falls back to `0.0.0`, so a checkout without one fails instead of minting `v0.0.1`;
+- **the release is a draft** — its assets can still be added, which a published release here does not
+  allow.
+
+Each workflow has a single job, is public-repository-only, and raises `contents: write` itself: the
+workflow default is `contents: read`. A pull request opened from a fork gets a read-only token even
+after it merges, so the tag push fails there and **Run workflow** on the tagging workflow finishes
+the job instead. The bump classifier is exercised by `tests/dev/bump-version-classify.test.js`;
+`tests/test_bump_version_workflow.py` and `tests/test_release_draft_workflow.py` pin the two halves.
 
 
 ### Deployment example
