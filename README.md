@@ -19,27 +19,30 @@ uv run micro-otter serve  # http://127.0.0.1:8000
 `npm run dev:all` instead runs the Vite dev server (`http://localhost:5173`, hot reload) next to the
 Python backend. Release builds install the wheel rather than the source tree.
 
-To install the released server (no source checkout): `uv tool install micro-otter`, the Docker
-runtime/compile images, or the Windows `micro-otter.exe` — see the install pages
-([Linux](user-docs/install-linux.md), [macOS](user-docs/install-macos.md),
-[Windows](user-docs/install-windows.md)).
+To install the released server (no source checkout): `uvx micro-otter serve` runs it straight from
+PyPI, `uv tool install micro-otter` installs it once (see the
+[project page on PyPI](https://pypi.org/project/micro-otter/)), and the Docker
+runtime/compile images or the Windows `micro-otter.exe` are the other routes — see the install pages
+([Linux](https://dodeka12.github.io/micro-otter/install-linux/),
+[macOS](https://dodeka12.github.io/micro-otter/install-macos/),
+[Windows](https://dodeka12.github.io/micro-otter/install-windows/)).
 
 ## Start here
 
 | Topic | Document |
 | --- | --- |
-| Using the app (setup, views, node reference, add-ons) | [user-docs/index.md](user-docs/index.md) |
-| Dev container, USB serial forwarding, commit signing | [docs/dev/guides/devcontainer.md](docs/dev/guides/devcontainer.md) |
-| Running, building and hosting the web app | [docs/dev/guides/build-and-deployment.md](docs/dev/guides/build-and-deployment.md) |
-| Tests (Node, Vitest, Playwright, pytest) | [docs/dev/guides/testing-architecture.md](docs/dev/guides/testing-architecture.md) |
-| Coding standards and lint gates | [docs/dev/guides/coding-style-guide.md](docs/dev/guides/coding-style-guide.md) |
-| Node types and node packages | [docs/dev/nodes/node-definition-reference.md](docs/dev/nodes/node-definition-reference.md) |
-| Add-on node packages | [docs/dev/nodes/addons/index.md](docs/dev/nodes/addons/index.md) |
-| Git hooks and manifest version bumps | [docs/dev/guides/git-hooks.md](docs/dev/guides/git-hooks.md) |
-| CLI (`serve`, `doctor`, `toolchain`, `info`) | [docs/dev/deployment/configuration.md](docs/dev/deployment/configuration.md) |
-| `.mpy` precompilation and deployment | [docs/tools/mpy-runtime-workflow.md](docs/tools/mpy-runtime-workflow.md) |
-| Releases only | [docs/workflow/release.md](docs/workflow/release.md) |
-| Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Using the app (setup, views, node reference, add-ons) | [user-docs/index.md](https://github.com/dodeka12/micro-otter/blob/main/user-docs/index.md) |
+| Dev container, USB serial forwarding, commit signing | [docs/dev/guides/devcontainer.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/guides/devcontainer.md) |
+| Running, building and hosting the web app | [docs/dev/guides/build-and-deployment.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/guides/build-and-deployment.md) |
+| Tests (Node, Vitest, Playwright, pytest) | [docs/dev/guides/testing-architecture.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/guides/testing-architecture.md) |
+| Coding standards and lint gates | [docs/dev/guides/coding-style-guide.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/guides/coding-style-guide.md) |
+| Node types and node packages | [docs/dev/nodes/node-definition-reference.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/nodes/node-definition-reference.md) |
+| Add-on node packages | [docs/dev/nodes/addons/index.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/nodes/addons/index.md) |
+| Git hooks and manifest version bumps | [docs/dev/guides/git-hooks.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/guides/git-hooks.md) |
+| CLI (`serve`, `doctor`, `toolchain`, `info`) | [docs/dev/deployment/configuration.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/deployment/configuration.md) |
+| `.mpy` precompilation and deployment | [docs/tools/mpy-runtime-workflow.md](https://github.com/dodeka12/micro-otter/blob/main/docs/tools/mpy-runtime-workflow.md) |
+| Releases only | [docs/workflow/release.md](https://github.com/dodeka12/micro-otter/blob/main/docs/workflow/release.md) |
+| Contributing | [CONTRIBUTING.md](https://github.com/dodeka12/micro-otter/blob/main/CONTRIBUTING.md) |
 
 ## Commands
 
@@ -73,7 +76,9 @@ Two trees, one site:
 
 - `user-docs/` is rendered by MkDocs (`mkdocs.yml`, Material theme, `mike` versioning).
 - `docs/` stays raw markdown in the repository; its index is
-  [docs/dev/README.md](docs/dev/README.md), and `user-docs/developer-docs.md` is the pointer into it.
+  [docs/dev/README.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/README.md), and
+  [user-docs/developer-docs.md](https://github.com/dodeka12/micro-otter/blob/main/user-docs/developer-docs.md)
+  is the pointer into it.
 
 `npm run check:docs` is the strict build gate and part of `npm run check:ci-local`; both need
 `uv sync --group docs` for the MkDocs toolchain. A development checkout never pushes:

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Since 1.45.0] — 2026-12-05
+- The package installs from PyPI · the index page carries a real summary, a GPL-3.0-only licence expression, keywords and links instead of the template · uploading is a reviewer-gated run of the wheel the published release carries, TestPyPI first, with no token stored and nothing rebuilt
+→ [Details](2026/12/05_feat-pypi-publication.md)
+
 ## [Since 1.44.2] — 2026-12-04
 - A merge to the public `main` mints the next version tag and stops there · building the wheel from that tag and opening the release as a **draft** is a second workflow, started by hand with **Run workflow** · the version comes from the pull request title, body and commits, so a publication's features count as a minor release · `#major`/`#minor`/`#patch` force the level and `#none` tags nothing · the exe and the publish step stay manual, and a tree without a baseline tag fails instead of minting `v0.0.1`
 → [Details](2026/12/04_feat-auto-release-on-merge.md)

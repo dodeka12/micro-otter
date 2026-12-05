@@ -1,7 +1,10 @@
 # Install on Windows
 
 The Windows distribution is a single `micro-otter.exe` — no Python or `uv` needed to run the server.
-Firmware building stays on Docker/WSL, because the Windows exe does not bundle the ESP-IDF toolchain.
+The very same wheel also installs from [PyPI](https://pypi.org/project/micro-otter/) with
+`uv tool install micro-otter` when Python 3.12+ is present, so the exe stays the path for a machine
+without Python. Firmware building stays on Docker/WSL, because the Windows exe does not bundle the
+ESP-IDF toolchain.
 
 ## Install and run the exe
 

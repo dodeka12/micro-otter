@@ -3,12 +3,34 @@
 [project]
 name = "micro-otter"
 dynamic = ["version"]
-description = "Add your description here"
+# The index page shows `description` directly under the project name, and
+# `README.md` is the long description, so both have to read for a visitor who
+# arrives from PyPI rather than from a clone.
+description = "Node-based editor for designing MicroPython firmware for ESP32 boards"
 readme = "README.md"
 authors = [
     { name = "Christian Perwass", email = "christian@perwass.de" }
 ]
+# PEP 639 metadata, which is what an index renders as the licence: an SPDX
+# expression plus the licence file it refers to. There is deliberately no
+# `License ::` classifier — an expression and the legacy classifiers are
+# mutually exclusive, and `twine check` (the publish action's `verify-metadata`)
+# rejects a distribution that carries both.
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
+keywords = ["esp32", "firmware", "micropython", "node-editor", "visual-programming"]
+# Only what is true: this is the host package (console entry points), not a
+# device runtime.
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development",
+]
 dependencies = [
     "esptool>=5.1.0",
     "micropython-esp32-stubs>=1.26.0.post1",
@@ -24,9 +46,22 @@ dependencies = [
 micro-otter = "micro_otter.cli:main"
 mo = "micro_otter.cli:main"
 
+# Absolute targets only: this file is read by an index as well as from a clone,
+# so `Documentation` points at the published site (the docs tree is not rendered
+# from the repository) and the rest stay in the raw-markdown tree.
+[project.urls]
+Homepage = "https://github.com/dodeka12/micro-otter"
+Documentation = "https://dodeka12.github.io/micro-otter/"
+Source = "https://github.com/dodeka12/micro-otter"
+Issues = "https://github.com/dodeka12/micro-otter/issues"
+
 [build-system]
+# `hatchling>=1.27` writes core metadata 2.4, the version that carries
+# `License-Expression` and `License-File` (PEP 639). Older hatchling silently
+# drops both, and a version an index has accepted cannot be replaced, so the
+# floor is a hard requirement rather than a preference.
 requires = [
-    "hatchling>=1.25.0",
+    "hatchling>=1.27.0",
     "hatch-vcs>=0.4.0",
 ]
 build-backend = "hatchling.build"

@@ -3,8 +3,8 @@
 The one procedure a maintainer follows to publish Micro-Otter: a firmware release (one flashable
 image per board, plus its exported package) and an app release (the wheel and the Windows exe). Every
 command below exists in `src/micro_otter/cli/app.py`, `deploy/packaging/`, or `tools/`. The app
-release's tag is minted by a workflow on a merge, and its wheel comes from a second workflow you
-start; everything else is run by hand.
+release's tag is minted by a workflow on a merge, its wheel comes from a second workflow you start,
+and that wheel reaches TestPyPI and PyPI through a third one; everything else is run by hand.
 
 A release is an immutable tag: `firmware-v<base>` names the firmware release, `v<version>` names the
 app release. The tag **is** the release, and the assets live on it.
@@ -26,6 +26,10 @@ Two things happen without a command from you, and neither is a finished release:
   start yourself (`release-draft.yml`, part 2), and the Windows exe and the decision to publish stay
   with you, so nothing downloadable can appear by accident.
 
+Three things are left for you to start: **Release draft** (part 2, step 2), the exe build (step 3),
+and — once the release is published — the two index uploads (step 5). The last one is manual because
+a version an index accepted can never be replaced, so it has to be a decision, not a side effect.
+
 A firmware release is built entirely by hand: no workflow tags, builds, or uploads one.
 
 ## Why `firmware-v` and not `v`
@@ -42,9 +46,45 @@ is not optional.
   builds run inside it, never on the host toolchain.
 - A Windows host for the exe (`build-exe.ps1` cannot cross-compile).
 - An authenticated `gh` (`gh auth status`). Only a hand-made tag needs a `git` identity whose tags are
-  signed; the workflow's tag carries the bot as its author (part 2, step 5).
+  signed; the workflow's tag carries the bot as its author (part 2, step 6).
 - `npm run check:firmware-release` green, and `uv sync --group dev` run once so `uv run mo …`
   resolves.
+- For the index uploads (part 2, step 5): the `testpypi` and `pypi` GitHub environments, each with a
+  required reviewer, and one pending trusted publisher per index — both are settings in the two web
+  interfaces, not files in this repository, and the next section sets them up.
+
+## Preparing the two indexes (once)
+
+The uploads in part 2 authenticate through a **pending trusted publisher** on each index and nothing
+else, so four values have to agree exactly. A typo in any one of them shows up as a permission error
+on the first run, never as a hint.
+
+| Field | Value |
+| --- | --- |
+| Repository owner | `dodeka12` |
+| Repository name | `micro-otter` |
+| Workflow name | `pypi-publish.yml` — the file name, not the `name:` line inside the file |
+| Environment | `testpypi` on TestPyPI, `pypi` on PyPI |
+
+No token, secret or repository variable takes part, so *Settings → Secrets and variables* holds
+nothing for this.
+
+**Create the environments first.** Under *Settings → Environments*, add `testpypi` and `pypi` by
+hand and tick **Required reviewers** in each, with your account listed. A job that names an
+environment GitHub does not know creates it silently and without protection rules, so skipping this
+step does not fail — it removes the approval and publishes without asking. Leave **Prevent
+self-review** unticked, or list a second reviewer, otherwise you cannot approve your own run.
+Restricting **Deployment branches and tags** to `main` is worth the minute: a manual run executes the
+workflow file from the ref you select, and the index matches that file's *name* alone, so without the
+rule a push to a branch is all it takes to change what the upload does.
+
+**Then the two pending publishers.** TestPyPI keeps a database of its own and therefore needs an
+account of its own (<https://test.pypi.org/account/register/>), and both indexes require two-factor.
+In each account's sidebar open **Publishing → Add a new pending publisher → GitHub** and fill in the
+three identifiers and the environment from the table. A pending publisher creates the project on the
+first successful upload and turns into an ordinary one — and that upload is what reserves the name,
+because until it lands anyone else may register the same name and invalidate the entry. A wrong
+value therefore costs one failed run and nothing more.
 
 ## Part 1 — Firmware release (`firmware-v<base>`)
 
@@ -177,6 +217,14 @@ version from the merge and pushes the resulting `v<version>` tag onto the merge 
 else. No wheel is built and no release is created, so a tag with no release yet is a normal
 intermediate state, not a failure.
 
+Nothing has to be switched on before a change to these rules applies. A `pull_request: closed`
+run uses the workflow file from the pull request's own branch rather than from the `main` that
+stood before it, so a merge that reworks the tag pipeline mints its tag with the reworked
+pipeline — the publication of 2026-12-05 did exactly that, tagging `v1.45.0` from the branch that
+introduced the split. The manual half is the other way round: **Run workflow** always runs the copy
+on the default branch, so a change to `release-draft.yml` takes effect from the next run after it
+is on `main`, and an unmerged branch can never be exercised that way.
+
 The version is the highest bump read from the merge: every line of the pull request title, its body
 and its commit messages is scanned for a conventional `type(scope):` prefix (`feat` → minor,
 `fix`/`chore`/`docs`/`perf`/… → patch, `!` or `BREAKING CHANGE` → major). A merge into the public
@@ -254,7 +302,37 @@ Run it from a clone of this repository that has push access: mike builds the pag
 built from the tagged tree. A repeated run is safe: mike overwrites that version's directory instead
 of adding a second copy.
 
-### 5. Releasing by hand
+### 5. Upload the released wheel to TestPyPI, then to PyPI
+
+The install pages tell readers to run `uv tool install micro-otter`, which only works once the wheel
+is on an index. `pypi-publish.yml` (**Publish to PyPI** in the Actions list) does that, one index per
+run, from the file the published release already carries:
+
+```bash
+gh workflow run pypi-publish.yml -f target=testpypi --repo dodeka12/micro-otter
+# approve the run at the "testpypi" environment prompt, wait for green, then run the rehearsal:
+uvx --default-index https://test.pypi.org/simple --index https://pypi.org/simple micro-otter serve
+gh workflow run pypi-publish.yml -f target=pypi --repo dodeka12/micro-otter
+```
+
+Three properties of that run matter:
+
+- it downloads the wheel the release carries and installs it in a throwaway environment before
+  anything is uploaded, so no step of it rebuilds the wheel — the bytes on the index are the bytes on
+  the release;
+- a version an index accepted can never be replaced, which is why TestPyPI goes first and PyPI
+  second: the rehearsal is the only chance to catch a broken page, and re-running an upload for a
+  version that already exists fails on purpose instead of reporting success;
+- the second index is what makes the rehearsal installable, because TestPyPI carries none of the
+  dependencies: `--default-index` puts TestPyPI first, so the package comes from there, and `--index`
+  supplies PyPI for everything the package pulls in. Ordered or not, the rehearsal reads from an index
+  anybody may upload to, so it stays your check and never an install path to hand to users.
+
+The run needs the `testpypi`/`pypi` environments and the two pending trusted publishers from
+*Prerequisites*; the approval prompt is the environment's required reviewer, and there is no token to
+put anywhere.
+
+### 6. Releasing by hand
 
 **Run workflow** on `bump-version.yml` does step 1 on demand, at a patch level unless the merge
 markers say otherwise — useful when a release must be cut without a new pull request, for example
@@ -283,7 +361,10 @@ gh release create v<version> --draft --verify-tag --title "Micro-Otter <version>
     dist/micro_otter-*.whl
 ```
 
-Either way, the exe and the publish step are steps 3 and 4.
+Either way, the exe and the publish step are steps 3 and 4, and the index uploads stay with
+`pypi-publish.yml` in every route: trusted publishing is the only credential, and a hand upload would
+need an API token this repository deliberately does not keep. A hand-made release therefore still
+ends at the published release.
 
 ## Part 2b — Hosted web app
 
@@ -328,13 +409,23 @@ Flashing an imported image on a real board is still a separate, deferred check: 
 
 - Never move or delete a pushed `firmware-v*` or `v*` tag, and never reuse a version number: after a
   release is published, its name stays locked even if the tag is removed.
+- Never reuse or replace a version an index accepted: it refuses a second file under the same
+  version, so a mistake there can only be fixed by releasing a higher number.
+- Never upload a wheel that is not the asset of a published release. The upload takes the released
+  file, re-verifies it, and uploads it unchanged.
+- No sdist is published: it cannot carry the built web app, so it is not an install path.
+- The index upload is workflow-only. Trusted publishing is the only credential, so there is no token
+  to paste into a terminal and no hand upload to fall back on.
 - Never bump `release.json` except when cutting a new tag.
 - `release.json` is metadata, not the version source — the tag is.
 - Never upload a `-dev.` artifact, a firmware image to the app release, or an exe to the firmware
   release.
 - A merge publishes the documentation site and mints the app release's tag. The wheel and the draft
-  release follow from a manual run of **Release draft**, and a maintainer publishes the release once
-  the exe is on it.
+  release follow from a manual run of **Release draft**, a maintainer publishes the release once the
+  exe is on it, and the index upload follows from **Publish to PyPI**.
+- Which copy of a workflow runs is part of the contract: a `pull_request` run uses the merging
+  branch's file, a **Run workflow** run uses `main`'s. A pipeline change therefore takes effect
+  on the merge that ships it, and cannot be rehearsed from an unmerged branch.
 - Freeze a version into the documentation site from the tag (`mike deploy <version>`), never from a
   branch, and never delete a frozen version.
 - A hosted publish uploads static files only; it never rewrites, moves or deletes a release asset.
