@@ -2,498 +2,498 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/developer-docs/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/install-linux/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/install-macos/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/install-windows/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/addons/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/addons/create-package/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/collection-view/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/console-view/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/demos/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/deploy-view/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/device-view/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/firmware-view/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/graph-panel/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/hosted/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/app/settings-view/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/bitcrusher/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/downsampler/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/filter/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/gain/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/i2s-input/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/i2s-output/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/noise/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/oscillator/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/overdrive/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/pitch-shifter/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/ring-mod/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/audio/square-fuzz/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/adc-array/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/adc-input/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/compare/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/compose/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/const/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/dac-output/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/decompose/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/digital-input/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/digital-output/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/logic/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/math/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/memoryInfo/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/print/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/range-adapt/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/range-convert/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/select-index/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/select/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/time/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/tuple-select/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/core/voltage-divider/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-availability/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-binary-sensor/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-bridge/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-button/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-number/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-select/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-sensor/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-switch/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/hass/hass-text/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/irq/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/irq/interrupt-enable/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/irq/interrupt-input/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/led/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/led/led-neopixel-output/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/led/led-pwm-strip-output/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/led/led-single-output/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/mqtt/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/mqtt/mqtt-announce/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/mqtt/mqtt-read/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/mqtt/mqtt-status/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/mqtt/mqtt-will/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/mqtt/mqtt-write/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/power/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/power/battery-monitor/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/stdmo/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/stdmo/servo/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/time/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/time/time-between/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/time/time-clock-parts/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/time/time-date-parts/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/time/time-format/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/time/time-service/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/time/time-status/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/array-generate/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/array-math/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/array-modify/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/array-select/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/array-set/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/random-seed/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/random-value/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/signal-post/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/var-read/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/var-store-load/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/var-store-save/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/vars/var-write/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/column/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/content/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/graph-display/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/joystick-display/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/radar-display/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/row/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/title-content/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/value-table/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-page/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-root/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-store-load/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-store-read/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-store-save/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-store-write/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-view-button/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-view-checkbox/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-view-number-input/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-view-select/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-view-slider/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-view-string-input/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/nodes/webview/web-view-tile/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/setup/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/setup/connect/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
     <url>
          <loc>https://dodeka12.github.io/micro-otter/latest/setup/targets/</loc>
-         <lastmod>2026-12-04</lastmod>
+         <lastmod>2026-12-05</lastmod>
     </url>
 </urlset>
