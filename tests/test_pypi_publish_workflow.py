@@ -134,6 +134,14 @@ def test_the_downloaded_wheel_must_be_the_released_file() -> None:
     ), "the filename has to carry the version tag; anything else is another release's wheel"
     assert "sha256sum" in step, "the log has to show the hash of the uploaded file"
     assert ".digest" in step, "and it has to sit beside the hash the release recorded"
+    assert "release digest verified" in step and "${digest}" in step, (
+        "the recorded digest has to be compared with the downloaded file, not only printed"
+    )
+    assert '${digest}" != "${actual}' in step, "a mismatch has to stop the run"
+    assert "--jq --arg" not in step, (
+        "gh has no jq variable flag: the asset name reaches jq through the environment, because "
+        "the flag made the first real run fail before it looked at the wheel"
+    )
 
 
 def test_a_draft_release_is_refused_with_its_reason() -> None:
