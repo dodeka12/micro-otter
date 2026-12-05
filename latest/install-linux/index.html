@@ -417,10 +417,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#install-and-run-the-wheel" class="md-nav__link">
+  <a href="#install-and-run-the-package" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install and run the wheel
+        Install and run the package
       
     </span>
   </a>
@@ -4668,10 +4668,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#install-and-run-the-wheel" class="md-nav__link">
+  <a href="#install-and-run-the-package" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install and run the wheel
+        Install and run the package
       
     </span>
   </a>
@@ -4737,14 +4737,19 @@ wheel is the simplest start.</p>
 <li>For USB serial access: membership in the <code>dialout</code> group.</li>
 <li>Docker + the Compose plugin, only for the container path.</li>
 </ul>
-<h2 id="install-and-run-the-wheel">Install and run the wheel<a class="headerlink" href="#install-and-run-the-wheel" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>micro-otter
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># or: pipx install micro-otter</span>
+<h2 id="install-and-run-the-package">Install and run the package<a class="headerlink" href="#install-and-run-the-package" title="Permanent link">&para;</a></h2>
+<p>The package comes from <a href="https://pypi.org/project/micro-otter/">PyPI</a>, so the shortest start installs
+nothing: <code>uvx</code> downloads it and runs it once.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># run it once, without installing anything</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uvx<span class="w"> </span>micro-otter<span class="w"> </span>serve<span class="w">      </span><span class="c1"># http://127.0.0.1:8000</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>micro-otter<span class="w"> </span>serve<span class="w">          </span><span class="c1"># http://127.0.0.1:8000</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>micro-otter<span class="w"> </span>doctor<span class="w">         </span><span class="c1"># reports what is missing, with hints</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># or install it once and use the command</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>micro-otter<span class="w">    </span><span class="c1"># or: pipx install micro-otter</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>micro-otter<span class="w"> </span>serve<span class="w">          </span><span class="c1"># http://127.0.0.1:8000</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>micro-otter<span class="w"> </span>doctor<span class="w">         </span><span class="c1"># reports what is missing, with hints</span>
 </code></pre></div>
-<p>State lives under <code>~/.micro-otter</code> (override with <code>MICRO_OTTER_HOME</code>).</p>
+<p>State lives under <code>~/.micro-otter</code> (override with <code>MICRO_OTTER_HOME</code>). The same wheel is the one
+attached to a release, so the two routes run identical code.</p>
 <h2 id="build-firmware-native-toolchain">Build firmware (native toolchain)<a class="headerlink" href="#build-firmware-native-toolchain" title="Permanent link">&para;</a></h2>
 <p>To build and flash firmware images from the Firmware tab, install the pinned ESP-IDF/MicroPython
 toolchain:</p>
