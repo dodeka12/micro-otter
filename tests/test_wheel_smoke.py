@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+from email import message_from_string
+from email.message import Message
+from importlib.metadata import metadata as distribution_metadata
 from pathlib import Path
 
 import pytest
@@ -11,6 +14,7 @@ from tools.wheel_smoke import (
     check_capabilities,
     check_index_html,
     check_installed_layout,
+    check_metadata,
     main,
 )
 
@@ -19,6 +23,44 @@ from micro_otter.toolchain import ASSETS_ENV_VAR
 from micro_otter.tools.server_capabilities import CAPABILITY_KEYS, SERVER_TYPE
 
 VERSION = "1.43.0"
+
+HEALTHY_METADATA: dict[str, str] = {
+    "Metadata-Version": "2.4",
+    "Name": "micro-otter",
+    "Version": "1.45.0",
+    "Summary": "Node-based editor for designing MicroPython firmware for ESP32 boards",
+    "License-Expression": "GPL-3.0-only",
+}
+"""Single-valued fields of a wheel whose metadata is finished, as ``METADATA`` records them."""
+
+HEALTHY_PROJECT_URLS: tuple[str, ...] = (
+    "Homepage, https://github.com/dodeka12/micro-otter",
+    "Documentation, https://dodeka12.github.io/micro-otter/",
+    "Issues, https://github.com/dodeka12/micro-otter/issues",
+)
+"""The repeated ``Project-URL`` headers of the same wheel."""
+
+
+def _metadata(
+    *,
+    project_urls: tuple[str, ...] = HEALTHY_PROJECT_URLS,
+    **overrides: str | None,
+) -> Message:
+    """Builds a ``METADATA`` message from the healthy field set, applying *overrides*.
+
+    Args:
+        project_urls: The ``Project-URL`` headers to write; empty writes none.
+        **overrides: Header values to replace; ``None`` drops the header, which is
+            how a missing field is written.
+
+    Returns:
+        The parsed message, in the shape ``importlib.metadata`` returns.
+    """
+
+    fields = {**HEALTHY_METADATA, **overrides}
+    lines = [f"{name}: {value}" for name, value in fields.items() if value is not None]
+    lines.extend(f"Project-URL: {url}" for url in project_urls)
+    return message_from_string("\n".join(lines) + "\n")
 
 
 def _make_layout(
@@ -191,6 +233,41 @@ def _healthy_payload() -> dict:
     payload["serverType"] = SERVER_TYPE
     payload["version"] = installed_version
     return payload
+
+
+def test_check_metadata_accepts_the_installed_distribution() -> None:
+    """The metadata the installed wheel carries is finished enough for an index page."""
+
+    assert check_metadata(distribution_metadata("micro-otter")) == []
+
+
+def test_check_metadata_accepts_a_finished_metadata_message() -> None:
+    """A summary, a license expression, project URLs and metadata 2.4 are healthy."""
+
+    assert check_metadata(_metadata()) == []
+
+
+@pytest.mark.parametrize(
+    ("override", "project_urls", "expected"),
+    [
+        ({"Summary": "Add your description here"}, HEALTHY_PROJECT_URLS, "placeholder"),
+        ({"Summary": "   "}, HEALTHY_PROJECT_URLS, "Summary is blank"),
+        ({"License-Expression": None}, HEALTHY_PROJECT_URLS, "License-Expression"),
+        ({}, (), "no Project-URL"),
+        ({"Metadata-Version": "2.1"}, HEALTHY_PROJECT_URLS, "Metadata-Version"),
+    ],
+    ids=["placeholder-summary", "blank-summary", "no-license", "no-urls", "old-metadata"],
+)
+def test_check_metadata_reports_one_failure_per_unfinished_field(
+    override: dict[str, str | None],
+    project_urls: tuple[str, ...],
+    expected: str,
+) -> None:
+    """Each unfinished field yields exactly one failure line naming it."""
+
+    failures = check_metadata(_metadata(project_urls=project_urls, **override))
+    assert len(failures) == 1, failures
+    assert expected in failures[0], failures[0]
 
 
 def test_main_capabilities_exits_zero_for_a_healthy_payload(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 import zipfile
 from pathlib import Path
@@ -16,6 +17,10 @@ from tools.inspect_wheel import (
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = REPO_ROOT / "pyproject.toml"
+README = REPO_ROOT / "README.md"
+
+# A markdown inline link target: `[label](target)`, not an image and not an anchor.
+MARKDOWN_LINK = re.compile(r"(?<!!)\[[^\]]*\]\((?P<target>[^)\s]+)\)")
 
 
 def _write_wheel(tmp_path: Path, entries: list[str]) -> Path:
@@ -123,3 +128,63 @@ def test_pyproject_sdist_keeps_an_explicit_include() -> None:
     project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
     sdist = project["tool"]["hatch"]["build"]["targets"]["sdist"]
     assert "include" in sdist
+
+
+def _project() -> dict:
+    """Loads ``pyproject.toml`` and returns its ``[project]`` table."""
+
+    return tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
+
+
+def test_the_summary_is_not_the_template_placeholder() -> None:
+    """The index shows the summary under the project name, so it has to be a real one."""
+
+    summary = _project()["description"].strip()
+    assert summary, "a blank summary renders as nothing at all on the index page"
+    assert "your description here" not in summary.lower(), summary
+
+
+def test_the_license_is_a_pep_639_expression_and_names_the_license_file() -> None:
+    """``license`` is an SPDX string in the PEP 639 form, and ``license-files`` lists LICENSE."""
+
+    project = _project()
+    assert isinstance(
+        project["license"], str
+    ), "a table here is the legacy form; an index renders the SPDX expression instead"
+    assert project["license"] == "GPL-3.0-only", project["license"]
+    assert project["license-files"] == ["LICENSE"], project["license-files"]
+
+
+def test_no_license_classifier_contradicts_the_expression() -> None:
+    """A license expression and the legacy ``License ::`` classifiers are mutually exclusive."""
+
+    classifiers = _project()["classifiers"]
+    assert not [name for name in classifiers if name.startswith("License ::")], classifiers
+
+
+def test_the_keywords_are_present() -> None:
+    """Keywords are what an index uses for search, so the list cannot be empty."""
+
+    assert _project()["keywords"]
+
+
+@pytest.mark.parametrize("label", ["Homepage", "Documentation", "Issues"])
+def test_the_project_urls_are_absolute_and_cover_the_index_links(label: str) -> None:
+    """Every project URL is absolute ``https://`` and the index-linked labels exist."""
+
+    urls = _project()["urls"]
+    assert label in urls, urls
+    for name, url in urls.items():
+        assert url.startswith("https://"), f"{name} is not absolute: {url}"
+
+
+def test_the_readme_links_are_absolute_because_the_index_renders_it() -> None:
+    """``README.md`` is the index project description, so a relative target cannot resolve."""
+
+    readme = README.read_text(encoding="utf-8")
+    targets = [match.group("target") for match in MARKDOWN_LINK.finditer(readme)]
+    assert targets, "the README's links have to be found before they can be checked"
+    relative = [
+        target for target in targets if not target.startswith(("https://", "http://", "mailto:"))
+    ]
+    assert relative == [], f"a relative target resolves against pypi.org and 404s: {relative}"

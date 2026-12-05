@@ -9,17 +9,23 @@ wheel is the simplest start.
 - For USB serial access: membership in the `dialout` group.
 - Docker + the Compose plugin, only for the container path.
 
-## Install and run the wheel
+## Install and run the package
+
+The package comes from [PyPI](https://pypi.org/project/micro-otter/), so the shortest start installs
+nothing: `uvx` downloads it and runs it once.
 
 ```bash
-uv tool install micro-otter
-# or: pipx install micro-otter
+# run it once, without installing anything
+uvx micro-otter serve      # http://127.0.0.1:8000
 
+# or install it once and use the command
+uv tool install micro-otter    # or: pipx install micro-otter
 micro-otter serve          # http://127.0.0.1:8000
 micro-otter doctor         # reports what is missing, with hints
 ```
 
-State lives under `~/.micro-otter` (override with `MICRO_OTTER_HOME`).
+State lives under `~/.micro-otter` (override with `MICRO_OTTER_HOME`). The same wheel is the one
+attached to a release, so the two routes run identical code.
 
 ## Build firmware (native toolchain)
 

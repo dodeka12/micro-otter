@@ -534,7 +534,9 @@ The installable artifacts are the wheel, the runtime/compile images, and the Win
 
 - `bash deploy/packaging/build-wheel.sh` builds the self-contained wheel (web app + toolchain assets)
   and inspects it with `tools/inspect_wheel.py`.
-- `bash deploy/packaging/verify-wheel.sh` installs it into a throwaway venv and smokes `serve`.
+- `bash deploy/packaging/verify-wheel.sh` installs it into a throwaway venv and smokes `serve`; the
+  same run checks the wheel's index metadata — summary, SPDX license expression, project URLs — with
+  `tools/wheel_smoke.py`, so an unfinished `pyproject.toml` cannot reach an index.
 - `deploy/packaging/build-exe.ps1` builds `micro-otter.exe` on Windows (PyInstaller).
 - `deploy/docker/Dockerfile.runtime` / `Dockerfile.compile` + `compose.yaml` build the images; see
   [docker-images.md](../deployment/docker-images.md).
@@ -543,7 +545,10 @@ None of these artifacts carries a firmware image: the wheel, the exe and the ima
 the device tree and the toolchain assets only, and `tools/inspect_wheel.py` enforces that list. A
 firmware release and the Windows exe are assembled by hand; the wheel is built by the release
 workflow from an existing `v*` tag, on demand, and attached to a **draft** release, which the
-maintainer publishes after adding the exe. See [release.md](../../workflow/release.md).
+maintainer publishes after adding the exe. From that published release the wheel reaches TestPyPI and
+then PyPI through `pypi-publish.yml`, which uploads the file the release already carries after
+re-verifying it: the wheel is never rebuilt for an index, because a rebuild is a different file under
+the same version number. See [release.md](../../workflow/release.md).
 
 ---
 
@@ -635,9 +640,10 @@ mike rewrites it per version, which is what makes canonical links and the versio
 
 ### App release pipeline
 
-The app release is two workflows with one decision between them. A merged pull request mints the
-version tag and stops; the wheel and the release a user can see come from a run started by hand. A
-tagged version number is permanent, so it stays automatic, while anything downloadable stays
+The app release is three workflows with one decision between them. A merged pull request mints the
+version tag and stops; the wheel and the release a user can see come from a run started by hand, and
+the upload to an index comes from a third run after that release is published. A tagged version
+number is permanent, so it stays automatic, while anything a user can download or install stays
 deliberate — and a published release here is immutable
 ([release.md](../../workflow/release.md)).
 
@@ -645,6 +651,7 @@ deliberate — and a published release here is immutable
 | --- | --- | --- | --- |
 | [`bump-version.yml`](../../../.github/workflows/bump-version.yml) | `tag` | `pull_request: closed` (merged), `workflow_dispatch` | derives the next version, pushes the `v*` tag, and nothing else |
 | [`release-draft.yml`](../../../.github/workflows/release-draft.yml) | `draft` | `workflow_dispatch` only | resolves an existing tag, builds the wheel **at that tag**, verifies it, creates the draft release |
+| [`pypi-publish.yml`](../../../.github/workflows/pypi-publish.yml) | `publish` | `workflow_dispatch` only | downloads the wheel from the **published** release, re-verifies it, uploads it to TestPyPI or PyPI through a reviewer-gated environment |
 
 The version is the highest bump read from the merge: every line of the pull request title, body and
 commit messages is scanned for a conventional `type(scope):` prefix (`feat` → minor,
@@ -653,7 +660,7 @@ titled `chore(publish): …` and lists its commits as body bullets, so scanning 
 would release it as a patch. `#major`, `#minor` or `#patch` in the description forces a level, and
 `#none` skips tagging entirely for a merge that ships nothing.
 
-Four details are load-bearing:
+Five details are load-bearing:
 
 - **the wheel is built from the tag, not from `main`** — hatch-vcs stamps the version from `git
   describe`, so a build of `main` after an untagged commit would carry `-dev`;
@@ -662,13 +669,24 @@ Four details are load-bearing:
 - **the tag needs a baseline** — the action derives the next version from existing `v*` tags alone and
   falls back to `0.0.0`, so a checkout without one fails instead of minting `v0.0.1`;
 - **the release is a draft** — its assets can still be added, which a published release here does not
-  allow.
+  allow;
+- **the index upload takes the released asset, not a fresh build** — it downloads the wheel from the
+  published release and re-verifies that file, so the bytes on TestPyPI and PyPI are the bytes on the
+  release, and a version the index already holds fails the run instead of passing quietly.
 
-Each workflow has a single job, is public-repository-only, and raises `contents: write` itself: the
-workflow default is `contents: read`. A pull request opened from a fork gets a read-only token even
+Each workflow has a single job and is public-repository-only, and each raises the one permission it
+needs itself, because the workflow default is `contents: read`: `contents: write` for the tag and the
+draft, `id-token: write` for the upload. A pull request opened from a fork gets a read-only token even
 after it merges, so the tag push fails there and **Run workflow** on the tagging workflow finishes
 the job instead. The bump classifier is exercised by `tests/dev/bump-version-classify.test.js`;
-`tests/test_bump_version_workflow.py` and `tests/test_release_draft_workflow.py` pin the two halves.
+`tests/test_bump_version_workflow.py`, `tests/test_release_draft_workflow.py` and
+`tests/test_pypi_publish_workflow.py` pin the three parts.
+
+Which copy of a file runs is part of the contract. A `pull_request: closed` run takes the workflow
+from the pull request's own branch, not from the `main` that stood before it, so a merge that reworks
+the tag pipeline tags its own publication with the reworked pipeline. A `workflow_dispatch` run takes
+the copy on the default branch, so **Run workflow** on `release-draft.yml` behaves as `main` has it
+and an unmerged branch cannot be tried that way.
 
 
 ### Deployment example

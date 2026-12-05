@@ -1,0 +1,238 @@
+name: Publish to PyPI
+
+# The app release, part 3, started by hand: it downloads the wheel a **published**
+# GitHub release carries, re-verifies that file, and uploads it unchanged to
+# TestPyPI or to PyPI. The bytes on the index are therefore the bytes on the
+# release, and the install pages' `uv tool install micro-otter` finally resolves.
+#
+# Why manual: a version an index accepted can never be replaced, so the upload is
+# a decision taken by a human after the release is published and the wheel on it
+# has been looked at — never a side effect of a merge or a tag.
+#
+# Why an environment: `testpypi` and `pypi` are GitHub environments whose required
+# reviewer is the approval. The job's `environment` is the `target` input, so the
+# run stops at the environment prompt before the publish step's OIDC token can be
+# minted. Trusted publishing is the only credential: no token secret exists here,
+# and the PEP 740 attestations come from that same token.
+#
+# Why it never rebuilds: a rebuild is a different file with the same version
+# number, so the build script must not appear in this workflow at all. The wheel
+# is fetched with `gh release download`, then re-verified by installing it, and
+# only then uploaded.
+#
+# This file is published verbatim. The job is public-repository-only because the
+# release it reads, and the tags it resolves, live in that repository alone.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Index to upload to; testpypi is the rehearsal"
+        required: true
+        type: choice
+        options:
+          - testpypi
+          - pypi
+        default: testpypi
+      tag:
+        description: "Tag whose published release carries the wheel, as v<version>; leave empty for the newest v* tag"
+        required: false
+        default: ""
+        type: string
+
+# Least privilege: `id-token: write` is raised on the one publishing job, and
+# nowhere else.
+permissions:
+  contents: read
+
+# One upload at a time per target and tag: a cancelled run could leave a
+# half-uploaded file on the index, so a second click waits instead of racing the
+# first, while the other target may proceed in parallel.
+concurrency:
+  group: pypi-publish-${{ inputs.target }}-${{ inputs.tag || 'newest' }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'dodeka12/micro-otter'
+    runs-on: ubuntu-latest
+    # The input values *are* the environment names, which is what turns the
+    # required reviewer of `testpypi` or `pypi` into this run's approval step.
+    environment: ${{ inputs.target }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        # The tag is resolved from the tags themselves, so the checkout that
+        # carries them has to happen first. Nothing is built from this tree.
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+
+      - name: Validate the target and resolve the tag
+        id: resolve
+        env:
+          TARGET: ${{ inputs.target }}
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          case "${TARGET}" in
+            testpypi | pypi) ;;
+            *)
+              echo "::error::'${TARGET}' is not an index this workflow uploads to; use testpypi or pypi."
+              exit 1
+              ;;
+          esac
+          git fetch --tags --quiet origin
+          tag="${REQUESTED_TAG:-}"
+          if [[ -n "${tag}" && "${tag}" != v* ]]; then
+            echo "::error::'${tag}' is not an app release tag; the version tags are v<version>."
+            exit 1
+          fi
+          if [[ -z "${tag}" ]]; then
+            # Same idiom as the tagging job's baseline check: the tags are the only source.
+            tag="$(git tag --list 'v[0-9]*' | sort -V | tail -n 1)"
+            if [[ -z "${tag}" ]]; then
+              echo "::error::No 'v*' tag exists, so there is nothing to publish."
+              exit 1
+            fi
+          fi
+          if ! git rev-parse --verify --quiet "refs/tags/${tag}" > /dev/null; then
+            echo "::error::Tag ${tag} does not exist. Merge into main first; this workflow never creates a tag."
+            exit 1
+          fi
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "Publishing ${tag} to ${TARGET}"
+
+      - name: Refuse a development version
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          version="${TAG#v}"
+          if [[ "${version}" == *-dev* || "${version}" == *.dev* ]]; then
+            echo "::error::${TAG} is a development version. An index version is permanent, so a development build must never be the first upload; tag a release first."
+            exit 1
+          fi
+          if [[ "${version}" == "0.0.0" ]]; then
+            echo "::error::${TAG} carries the unversioned placeholder. An index version is permanent, so 0.0.0 must never be uploaded."
+            exit 1
+          fi
+
+      - name: Refuse a draft or malformed release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          draft="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq '.isDraft')"
+          if [[ "${draft}" != "false" ]]; then
+            echo "::error::${TAG} is still a draft. Publish the GitHub release first; this workflow uploads the asset it carries."
+            exit 1
+          fi
+          wheels="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" \
+            --json assets --jq '.assets[] | select(.name | endswith(".whl")) | .name')"
+          count="$(printf '%s\n' "${wheels}" | grep -c . || true)"
+          if [[ "${count}" -eq 0 ]]; then
+            echo "::error::${TAG} carries no wheel asset, so there is nothing to upload."
+            exit 1
+          fi
+          if [[ "${count}" -gt 1 ]]; then
+            echo "::error::${TAG} carries ${count} wheel assets; exactly one is expected, and this workflow will not guess which one is the released file."
+            exit 1
+          fi
+          echo "wheel=${wheels}" >> "${GITHUB_OUTPUT}"
+          echo "Released wheel: ${wheels}"
+
+      - name: Checkout the released tag
+        # The verification step installs the downloaded wheel and checks it with
+        # the tooling of the tree that produced it, so the tag is checked out.
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.resolve.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Download the released wheel
+        id: download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          WHEEL: ${{ steps.release.outputs.wheel }}
+        run: |
+          version="${TAG#v}"
+          gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" \
+            --pattern '*.whl' --dir dist/
+          count=0
+          path=""
+          for candidate in dist/*.whl; do
+            [[ -f "${candidate}" ]] || continue
+            count=$((count + 1))
+            path="${candidate}"
+          done
+          if [[ "${count}" -ne 1 ]]; then
+            echo "::error::Expected exactly one downloaded wheel, found ${count}."
+            exit 1
+          fi
+          expected="micro_otter-${version}-py3-none-any.whl"
+          if [[ "$(basename "${path}")" != "${expected}" ]]; then
+            echo "::error::Expected ${expected}, downloaded $(basename "${path}")."
+            exit 1
+          fi
+          digest="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json assets \
+            --jq --arg name "${WHEEL}" '.assets[] | select(.name == $name) | .digest')"
+          echo "release digest: ${digest}"
+          sha256sum "${path}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "wheel=${path}" >> "${GITHUB_OUTPUT}"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify the downloaded wheel
+        # The same gate the release went through, run again on the file that is
+        # about to be uploaded: install it, serve it, probe it, and check the
+        # index metadata an index page would show.
+        env:
+          WHEEL: ${{ steps.download.outputs.wheel }}
+        run: bash deploy/packaging/verify-wheel.sh --wheel "${WHEEL}"
+
+      - name: Publish the wheel to ${{ inputs.target }}
+        # The last step to hold the OIDC token is the upload itself. No username
+        # and no stored secret: trusted publishing is the credential. A version the
+        # index already accepted makes this step fail, and that is intended.
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ inputs.target == 'pypi' && 'https://upload.pypi.org/legacy/' || 'https://test.pypi.org/legacy/' }}
+          packages-dir: dist/
+          attestations: true
+          print-hash: true
+
+      - name: Read the uploaded page back from the index
+        # Proof in the run log that the metadata an index page shows is finished,
+        # not the placeholder the first wheel carried.
+        env:
+          TARGET: ${{ inputs.target }}
+          VERSION: ${{ steps.download.outputs.version }}
+        run: |
+          if [[ "${TARGET}" == "testpypi" ]]; then
+            index_url="https://test.pypi.org"
+          else
+            index_url="https://pypi.org"
+          fi
+          json="$(curl -fsS --retry 10 --retry-delay 6 --retry-all-errors \
+            "${index_url}/pypi/micro-otter/${VERSION}/json")"
+          reported="$(printf '%s' "${json}" | jq -r '.info.version')"
+          if [[ "${reported}" != "${VERSION}" ]]; then
+            echo "::error::${index_url} reports version '${reported}', not ${VERSION}."
+            exit 1
+          fi
+          printf '%s' "${json}" | jq -r '
+            "version: \(.info.version)",
+            "summary: \(.info.summary)",
+            "license expression: \(.info.license_expression // "none")",
+            (.info.project_urls // {} | to_entries[] | "project url: \(.key) \(.value)")
+          '
+

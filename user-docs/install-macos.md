@@ -8,15 +8,22 @@ image.
 - Python 3.12 and [uv](https://docs.astral.sh/uv/) (or `pipx`).
 - For USB serial: the Silicon Labs CP210x driver if your board uses that chip.
 
-## Install and run
+## Install and run the package
+
+The package comes from [PyPI](https://pypi.org/project/micro-otter/): `uvx` runs it once without
+installing anything, and `uv tool install` gives you the command.
 
 ```bash
-uv tool install micro-otter
-# or: pipx install micro-otter
+# run it once, without installing anything
+uvx micro-otter serve      # http://127.0.0.1:8000
 
+# or install it once and use the command
+uv tool install micro-otter    # or: pipx install micro-otter
 micro-otter serve          # http://127.0.0.1:8000
 micro-otter doctor         # reports what is missing, with hints
 ```
+
+The same wheel is the one attached to a release, so both routes run identical code.
 
 ## Build firmware (native toolchain)
 

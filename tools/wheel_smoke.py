@@ -5,7 +5,9 @@
 These checks prove that an installed wheel (in a throwaway venv with no
 repository checkout) is a working server: the package resolves its own web app,
 the bundle stamp matches the package version, the toolchain assets resolve from
-inside the package, and the capability payload identifies itself correctly.
+inside the package, and the capability payload identifies itself correctly. The
+installed ``METADATA`` is checked too, because the wheel is what an index would
+render and a published version can never be replaced.
 
 Each checker is a pure function returning human-readable failure lines (an empty
 list means healthy); :func:`main` composes them for an installed interpreter or
@@ -17,6 +19,8 @@ from __future__ import annotations
 
 import json
 import sys
+from email.message import Message
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 
 from micro_otter.toolchain import (
@@ -35,6 +39,18 @@ from micro_otter.tools.server_capabilities import (
 
 TITLE_MARKER = "<title>Micro-Otter Node Editor</title>"
 """Title element that identifies the built editor bundle's ``index.html``."""
+
+DISTRIBUTION_NAME = "micro-otter"
+"""Distribution whose installed ``METADATA`` the index-facing checks read."""
+
+PLACEHOLDER_SUMMARIES: frozenset[str] = frozenset({"Add your description here"})
+"""Template summaries that ship when nobody has edited the project metadata."""
+
+MINIMUM_METADATA_VERSION: tuple[int, int] = (2, 4)
+"""Core-metadata version that first carries ``License-Expression`` and ``License-File``."""
+
+METADATA_REQUIRED_URLS: tuple[str, ...] = ("Homepage", "Documentation", "Issues")
+"""Project-URL labels an index page needs to link to; extra labels are allowed."""
 
 
 def _read_bundle_version(webapp: Path) -> str | None:
@@ -160,8 +176,76 @@ def check_capabilities(payload: dict, version: str) -> list[str]:
     return failures
 
 
+def _metadata_version_at_least(raw: str) -> bool:
+    """Return whether core-metadata version *raw* is at least the required one.
+
+    Args:
+        raw: The ``Metadata-Version`` header value, e.g. ``"2.4"``.
+
+    Returns:
+        ``True`` when *raw* parses as ``<major>.<minor>`` and is not older than
+        :data:`MINIMUM_METADATA_VERSION`.
+    """
+
+    try:
+        major, minor = (int(part) for part in raw.split(".", 1))
+    except ValueError:
+        return False
+    return (major, minor) >= MINIMUM_METADATA_VERSION
+
+
+def check_metadata(metadata: Message) -> list[str]:
+    """Return failures when a wheel's ``METADATA`` is unfinished for an index page.
+
+    A published version is immutable, so the metadata an index renders has to be
+    final before the first upload: a real summary, a PEP 639 license expression
+    (which needs core metadata 2.4 to travel at all), and at least one project
+    URL. A wheel carrying the template placeholder or a pre-2.4 metadata version
+    is refused rather than published and then regretted.
+
+    Args:
+        metadata: A parsed ``METADATA`` message, as
+            ``importlib.metadata.metadata(<distribution>)`` returns it.
+
+    Returns:
+        Human-readable failure lines; empty when the metadata is finished.
+    """
+
+    failures: list[str] = []
+
+    summary = (metadata.get("Summary") or "").strip()
+    if not summary:
+        failures.append("Summary is blank; an index page shows it under the project name")
+    elif summary in PLACEHOLDER_SUMMARIES:
+        failures.append(f"Summary is still the template placeholder: {summary!r}")
+
+    if not (metadata.get("License-Expression") or "").strip():
+        failures.append(
+            "License-Expression is missing; the license has to be a PEP 639 SPDX expression"
+        )
+
+    project_urls = metadata.get_all("Project-URL") or []
+    labels = {url.split(",", 1)[0].strip() for url in project_urls if "," in url}
+    if not project_urls:
+        failures.append("no Project-URL metadata; an index page would link nowhere")
+    else:
+        for label in METADATA_REQUIRED_URLS:
+            if label not in labels:
+                failures.append(f"no Project-URL labelled {label!r}")
+
+    raw_version = (metadata.get("Metadata-Version") or "").strip()
+    if not _metadata_version_at_least(raw_version):
+        expected = ".".join(str(part) for part in MINIMUM_METADATA_VERSION)
+        failures.append(
+            f"Metadata-Version is {raw_version or 'missing'!r}; "
+            f"License-Expression and License-File need {expected} or newer"
+        )
+
+    return failures
+
+
 def _run_installed() -> list[str]:
-    """Run the layout and index checks against the imported ``micro_otter`` package.
+    """Run the layout, metadata and index checks against the imported ``micro_otter``.
 
     Returns:
         The combined failure lines from the installed-package checks.
@@ -172,6 +256,9 @@ def _run_installed() -> list[str]:
     package_dir = Path(micro_otter.__file__).resolve().parent
     version = micro_otter.__version__
     failures = check_installed_layout(package_dir, version)
+    # The metadata the index will render, read from the installed distribution
+    # rather than from `pyproject.toml`: the wheel is what an upload carries.
+    failures.extend(check_metadata(importlib_metadata.metadata(DISTRIBUTION_NAME)))
     index_html = package_dir / "dist" / "webapp" / "index.html"
     if index_html.is_file():
         failures.extend(check_index_html(index_html.read_text(encoding="utf-8"), version))

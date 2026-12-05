@@ -6,7 +6,7 @@ same editor and the same node packages.
 | Mode | What it is | How you get it | Documentation |
 |---|---|---|---|
 | Hosted web app | the editor in a browser tab; connects to the board through Web Serial only | open the hosted URL, no install | lands with M9 |
-| Local install | Micro-Otter served from your own machine as a wheel, a `uv tool` install, or a Docker runtime image | install the package or pull the image, then start the server | [Linux](../install-linux.md), [macOS](../install-macos.md), [Windows](../install-windows.md) |
+| Local install | Micro-Otter served from your own machine: run the wheel from PyPI with `uvx micro-otter serve`, install it with `uv tool install micro-otter`, or use the Docker runtime image | install the package or pull the image, then start the server | [Linux](../install-linux.md), [macOS](../install-macos.md), [Windows](../install-windows.md) |
 | Developer install | a checkout plus the ESP-IDF toolchain, so you can build firmware images as well as run the editor | clone the repository and set up both toolchains | the [Linux](../install-linux.md) compile profile or the [developer docs](../developer-docs.md) |
 
 What each mode gives you:
