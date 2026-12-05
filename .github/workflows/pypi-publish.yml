@@ -179,10 +179,25 @@ jobs:
             echo "::error::Expected ${expected}, downloaded $(basename "${path}")."
             exit 1
           fi
-          digest="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json assets \
-            --jq --arg name "${WHEEL}" '.assets[] | select(.name == $name) | .digest')"
-          echo "release digest: ${digest}"
-          sha256sum "${path}"
+          # The release records a sha256 of every asset. Compare it with the file
+          # that is about to be uploaded: a mismatch means these are not the bytes
+          # that were published, and an index version can never be replaced. An
+          # older release may predate the field, so a missing digest is reported
+          # and not fatal, while a wrong one stops the run here. The asset name
+          # reaches jq through the environment: `gh` has no `--arg`, and passing
+          # one made the whole step die before the wheel was even looked at.
+          digest="$(ASSET="${WHEEL}" gh api \
+            "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" \
+            --jq '.assets[] | select(.name == env.ASSET) | .digest')"
+          actual="sha256:$(sha256sum "${path}" | cut -d' ' -f1)"
+          if [[ -z "${digest}" || "${digest}" == "null" ]]; then
+            echo "::warning::The release records no digest for ${WHEEL}; using ${actual}."
+          elif [[ "${digest}" != "${actual}" ]]; then
+            echo "::error::Downloaded ${WHEEL} is ${actual}, but the release records ${digest}."
+            exit 1
+          else
+            echo "release digest verified: ${digest}"
+          fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
           echo "wheel=${path}" >> "${GITHUB_OUTPUT}"
 

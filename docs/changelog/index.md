@@ -1,5 +1,9 @@
 # Changelog
 
+## [Since 1.46.0] — 2026-12-05
+- The upload run stopped before touching the index · it read the release's hash of the wheel with an option the GitHub CLI does not have, so the first real run failed and nothing was uploaded · the digest is now read from the release API and a mismatch stops the run
+→ [Details](2026/12/05_fix-pypi-publish-release-digest.md)
+
 ## [Since 1.45.0] — 2026-12-05
 - The package installs from PyPI · the index page carries a real summary, a GPL-3.0-only licence expression, keywords and links instead of the template · uploading is a reviewer-gated run of the wheel the published release carries, TestPyPI first, with no token stored and nothing rebuilt
 → [Details](2026/12/05_feat-pypi-publication.md)
