@@ -7,6 +7,9 @@ when started by hand, the index is an explicit input, a required reviewer of the
 is the approval, trusted publishing is the only credential, the wheel is downloaded and re-verified
 instead of rebuilt, and a version the index already holds fails the run instead of passing quietly.
 
+One asymmetry is deliberate and pinned too: the TestPyPI run may read a **draft** release, because a
+rehearsal is worth most before publication, while PyPI waits for the published one.
+
 ``tests/test_release_draft_workflow.py`` covers the part that builds and drafts the release.
 """
 
@@ -100,9 +103,10 @@ def test_the_environment_input_is_the_approval_gate() -> None:
 def test_the_oidc_token_is_scoped_to_the_publishing_job() -> None:
     workflow = _workflow()
     assert workflow["permissions"] == {"contents": "read"}, workflow.get("permissions")
-    assert _job()["permissions"] == {"contents": "read", "id-token": "write"}, (
-        "trusted publishing needs the OIDC token and nothing else; a write scope at workflow "
-        "level would hand it to every step"
+    assert _job()["permissions"] == {"contents": "write", "id-token": "write"}, (
+        "trusted publishing needs the OIDC token, and a draft release cannot be read "
+        "without write access: both belong to this job alone, because a write scope at "
+        "workflow level would hand it to every step"
     )
 
 
@@ -134,9 +138,9 @@ def test_the_downloaded_wheel_must_be_the_released_file() -> None:
     ), "the filename has to carry the version tag; anything else is another release's wheel"
     assert "sha256sum" in step, "the log has to show the hash of the uploaded file"
     assert ".digest" in step, "and it has to sit beside the hash the release recorded"
-    assert "release digest verified" in step and "${digest}" in step, (
-        "the recorded digest has to be compared with the downloaded file, not only printed"
-    )
+    assert (
+        "release digest verified" in step and "${digest}" in step
+    ), "the recorded digest has to be compared with the downloaded file, not only printed"
     assert '${digest}" != "${actual}' in step, "a mismatch has to stop the run"
     assert "--jq --arg" not in step, (
         "gh has no jq variable flag: the asset name reaches jq through the environment, because "
@@ -144,14 +148,44 @@ def test_the_downloaded_wheel_must_be_the_released_file() -> None:
     )
 
 
-def test_a_draft_release_is_refused_with_its_reason() -> None:
-    refusals = [run for run in _runs() if "isDraft" in run]
-    assert len(refusals) == 1, "one step decides whether the release may be read at all"
-    step = refusals[0]
+def _release_step() -> dict:
+    """Returns the step that decides whether the release may be read.
+
+    It is the step that asks the release API for `isDraft`; a second one would make the
+    decision ambiguous, so that is asserted here as well.
+    """
+    steps = [step for step in _job()["steps"] if "isDraft" in step.get("run", "")]
+    assert len(steps) == 1, "one step decides whether the release may be read at all"
+    return steps[0]
+
+
+def test_a_draft_release_reaches_the_rehearsal_index_only() -> None:
+    step = _release_step()
     assert (
-        "still a draft" in step and "Publish the GitHub release first" in step
-    ), "the failure has to say that the asset of a published release is the only accepted input"
-    assert ".whl" in step, "a release without a wheel asset has nothing to upload"
+        step["env"]["TARGET"] == "${{ inputs.target }}"
+    ), "the decision turns on the index the run chose, not on the release alone"
+    body = step["run"]
+    assert '[[ "${TARGET}" != "testpypi" ]]' in body, (
+        "the rehearsal is the one target that may read a draft, because trying the version "
+        "out is what TestPyPI is for"
+    )
+    assert (
+        "Publish the GitHub release first" in body
+    ), "a draft offered to PyPI has to say what to do about it"
+    assert ".whl" in body, "a release without a wheel asset has nothing to upload"
+
+
+def test_a_release_that_cannot_be_read_says_which_step_is_missing() -> None:
+    body = _release_step()["run"]
+    assert "if ! draft=" in body, (
+        "the lookup itself has to be caught: a draft is invisible to a token without write "
+        "access, so its failure used to read as a missing release and stop the step before "
+        "the explanation below it could print"
+    )
+    assert "Release draft" in body, (
+        "the message has to name the workflow that creates the release, because the run is "
+        "the only place a maintainer sees the failure"
+    )
 
 
 def test_a_development_version_or_the_placeholder_is_refused() -> None:

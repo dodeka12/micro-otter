@@ -1,13 +1,20 @@
 name: Publish to PyPI
 
-# The app release, part 3, started by hand: it downloads the wheel a **published**
-# GitHub release carries, re-verifies that file, and uploads it unchanged to
-# TestPyPI or to PyPI. The bytes on the index are therefore the bytes on the
-# release, and the install pages' `uv tool install micro-otter` finally resolves.
+# The app release, part 3, started by hand: it downloads the wheel the GitHub
+# release carries, re-verifies that file, and uploads it unchanged to TestPyPI or
+# to PyPI. The bytes on the index are therefore the bytes on the release, and the
+# install pages' `uv tool install micro-otter` finally resolves.
+#
+# Why the two indexes differ: PyPI takes the wheel of a **published** release,
+# because a version it accepted can never be replaced. TestPyPI is the rehearsal,
+# and a rehearsal is worth most *before* publication, so that run reads the
+# **draft** release instead. That is also why the job raises `contents: write`: a
+# draft release is invisible to a token without push access, and an invisible
+# draft answers exactly like a release that does not exist.
 #
 # Why manual: a version an index accepted can never be replaced, so the upload is
-# a decision taken by a human after the release is published and the wheel on it
-# has been looked at — never a side effect of a merge or a tag.
+# a decision taken by a human who has looked at the wheel — never a side effect of
+# a merge or a tag.
 #
 # Why an environment: `testpypi` and `pypi` are GitHub environments whose required
 # reviewer is the approval. The job's `environment` is the `target` input, so the
@@ -27,7 +34,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "Index to upload to; testpypi is the rehearsal"
+        description: "Index to upload to; testpypi rehearses a draft or a published release"
         required: true
         type: choice
         options:
@@ -35,13 +42,14 @@ on:
           - pypi
         default: testpypi
       tag:
-        description: "Tag whose published release carries the wheel, as v<version>; leave empty for the newest v* tag"
+        description: "Tag whose release carries the wheel, as v<version>; leave empty for the newest v* tag"
         required: false
         default: ""
         type: string
 
-# Least privilege: `id-token: write` is raised on the one publishing job, and
-# nowhere else.
+# Least privilege: the workflow itself is read-only, and the publish job raises
+# exactly two scopes — `id-token: write` for trusted publishing, and
+# `contents: write`, without which the rehearsal cannot even see a draft release.
 permissions:
   contents: read
 
@@ -60,7 +68,7 @@ jobs:
     # required reviewer of `testpypi` or `pypi` into this run's approval step.
     environment: ${{ inputs.target }}
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
       - name: Checkout repository
@@ -120,16 +128,33 @@ jobs:
             exit 1
           fi
 
-      - name: Refuse a draft or malformed release
+      - name: Refuse a release this target may not take
         id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.resolve.outputs.tag }}
+          TARGET: ${{ inputs.target }}
         run: |
-          draft="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq '.isDraft')"
-          if [[ "${draft}" != "false" ]]; then
-            echo "::error::${TAG} is still a draft. Publish the GitHub release first; this workflow uploads the asset it carries."
+          # A draft release is visible only to a token with write access, which is
+          # what `contents: write` on this job buys. With a read-only token a draft
+          # answers with the same "release not found" as a release that was never
+          # created, and the run stopped there without saying which of the two it
+          # was or what to do about it.
+          if ! draft="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" \
+                --json isDraft --jq '.isDraft' 2>&1)"; then
+            echo "::error::No release for ${TAG} could be read, so there is no wheel to upload. Start the Release draft workflow for this tag (part 2, step 2) and run this again."
+            echo "${draft}"
             exit 1
+          fi
+          # TestPyPI is the rehearsal, and a rehearsal is worth most before the
+          # release is published, so that target reads a draft. PyPI is permanent
+          # and waits for the published release.
+          if [[ "${draft}" != "false" ]]; then
+            if [[ "${TARGET}" != "testpypi" ]]; then
+              echo "::error::${TAG} is still a draft. Publish the GitHub release first (part 2, step 4): PyPI takes the wheel of a published release, and an index version can never be replaced. Only the TestPyPI rehearsal reads a draft."
+              exit 1
+            fi
+            echo "::notice::${TAG} is still a draft: this rehearsal uploads the wheel it carries, so the version can be tried on TestPyPI before the release is published."
           fi
           wheels="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" \
             --json assets --jq '.assets[] | select(.name | endswith(".whl")) | .name')"
@@ -185,7 +210,9 @@ jobs:
           # older release may predate the field, so a missing digest is reported
           # and not fatal, while a wrong one stops the run here. The asset name
           # reaches jq through the environment: `gh` has no `--arg`, and passing
-          # one made the whole step die before the wheel was even looked at.
+          # one made the whole step die before the wheel was even looked at. This
+          # endpoint answers for a draft release too, for the same reason the guard
+          # can read one: the job holds `contents: write`.
           digest="$(ASSET="${WHEEL}" gh api \
             "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" \
             --jq '.assets[] | select(.name == env.ASSET) | .digest')"

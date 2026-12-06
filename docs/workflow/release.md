@@ -27,8 +27,10 @@ Two things happen without a command from you, and neither is a finished release:
   with you, so nothing downloadable can appear by accident.
 
 Three things are left for you to start: **Release draft** (part 2, step 2), the exe build (step 3),
-and — once the release is published — the two index uploads (step 5). The last one is manual because
-a version an index accepted can never be replaced, so it has to be a decision, not a side effect.
+and the two index uploads (step 5). The first upload is the TestPyPI rehearsal, which can run as soon
+as the draft exists; the second is the PyPI upload, which waits for the published release (step 4).
+Both are manual because a version an index accepted can never be replaced, so they have to be a
+decision, not a side effect.
 
 A firmware release is built entirely by hand: no workflow tags, builds, or uploads one.
 
@@ -280,6 +282,10 @@ dist\micro-otter.exe serve --port 8123   # then open http://localhost:8123 and s
 Add the exe to the draft, then publish it. Publishing is the last step on purpose: a published
 release here is immutable, so its assets cannot be added, replaced or deleted afterwards.
 
+The TestPyPI rehearsal (step 5) does not wait for this. It reads the **draft** release and the wheel
+on it, so the version can be tried on TestPyPI while you are still building the exe — the ordinary
+order is draft, rehearsal, publish, PyPI. Only the PyPI upload needs the published release.
+
 ```bash
 TAG=v<version>
 gh release upload "$TAG" dist/micro-otter.exe --repo dodeka12/micro-otter
@@ -306,11 +312,22 @@ of adding a second copy.
 
 The install pages tell readers to run `uv tool install micro-otter`, which only works once the wheel
 is on an index. `pypi-publish.yml` (**Publish to PyPI** in the Actions list) does that, one index per
-run, from the file the published release already carries:
+run, from the file the release already carries. The two targets follow different rules:
+
+- **`testpypi` uploads a draft.** It is the rehearsal, and trying the version out is what TestPyPI is
+  for, so it reads the release whether or not it is published — which is how the version can be tried
+  right after step 2, before the exe exists and before anyone can download the release.
+- **`pypi` takes a published release only.** A draft is refused with a message that says so, because
+  a version PyPI accepted is permanent and its assets can no longer be changed.
+
+A run whose tag has no release at all stops even earlier and names **Release draft**, the workflow that
+creates one — the two states are different mistakes and the log says which one you are in. Choose the
+target and start the run; the tag field may stay empty for the newest `v*` tag:
 
 ```bash
 gh workflow run pypi-publish.yml -f target=testpypi --repo dodeka12/micro-otter
-# approve the run at the "testpypi" environment prompt, wait for green, then run the rehearsal:
+# the draft release will do here; approve at the "testpypi" environment prompt,
+# wait for green, then run the rehearsal:
 uvx --index https://test.pypi.org/simple --default-index https://pypi.org/simple \
     --index-strategy unsafe-best-match micro-otter serve
 gh workflow run pypi-publish.yml -f target=pypi --repo dodeka12/micro-otter
@@ -326,6 +343,10 @@ Three properties of that run matter:
   version that already exists fails on purpose instead of reporting success;
 - the rehearsal is the one install in this procedure that reads two indexes at once — the package
   from TestPyPI, its dependencies from PyPI — and it resolves only with the flag explained below.
+
+Because nothing is rebuilt, the wheel the rehearsal uploads is the file the published release will
+carry, so publishing does not need a second TestPyPI run — the page the first one read back is the
+page a reader will see. Re-run only the `uvx` line if you want the install rehearsed again.
 
 `--index` names TestPyPI and `--default-index` names PyPI, and uv searches a named index before the
 default one, so the package itself is taken from TestPyPI. Precedence alone does not make the install

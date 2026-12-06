@@ -3,6 +3,7 @@
 ## [Since 1.47.0] — 2026-12-06
 - The index rehearsal tests TestPyPI again · the step had the two indexes in the order that resolves the package from PyPI, so a broken TestPyPI page could never be caught, and with TestPyPI first it could not install at all · the command now compares both indexes and a guard test keeps it that way
 - An inserted demo now appears · the insert activated the demo only on the collection manager, whose events the canvas and the title bar do not watch, so the app stayed on the old collection and a reload lost the demo · activation now runs through the workspace and persists the active id · collection target dropdowns no longer hide targets the connected board's firmware cannot run; an incompatible pairing is refused at deploy instead of silently removing the choice
+- The TestPyPI rehearsal runs while the release is still a draft · the upload refused a draft and could not even read one, so a release that existed failed as "release not found" · the rehearsal target now reads the draft and uploads its wheel, PyPI still refuses a draft, and a missing release names the step that creates it
 → [Details](2026/12/06_feat-clean-up.md)
 
 ## [Since 1.46.0] — 2026-12-05
