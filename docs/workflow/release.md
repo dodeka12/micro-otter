@@ -311,7 +311,8 @@ run, from the file the published release already carries:
 ```bash
 gh workflow run pypi-publish.yml -f target=testpypi --repo dodeka12/micro-otter
 # approve the run at the "testpypi" environment prompt, wait for green, then run the rehearsal:
-uvx --default-index https://test.pypi.org/simple --index https://pypi.org/simple micro-otter serve
+uvx --index https://test.pypi.org/simple --default-index https://pypi.org/simple \
+    --index-strategy unsafe-best-match micro-otter serve
 gh workflow run pypi-publish.yml -f target=pypi --repo dodeka12/micro-otter
 ```
 
@@ -323,10 +324,20 @@ Three properties of that run matter:
 - a version an index accepted can never be replaced, which is why TestPyPI goes first and PyPI
   second: the rehearsal is the only chance to catch a broken page, and re-running an upload for a
   version that already exists fails on purpose instead of reporting success;
-- the second index is what makes the rehearsal installable, because TestPyPI carries none of the
-  dependencies: `--default-index` puts TestPyPI first, so the package comes from there, and `--index`
-  supplies PyPI for everything the package pulls in. Ordered or not, the rehearsal reads from an index
-  anybody may upload to, so it stays your check and never an install path to hand to users.
+- the rehearsal is the one install in this procedure that reads two indexes at once — the package
+  from TestPyPI, its dependencies from PyPI — and it resolves only with the flag explained below.
+
+`--index` names TestPyPI and `--default-index` names PyPI, and uv searches a named index before the
+default one, so the package itself is taken from TestPyPI. Precedence alone does not make the install
+work: TestPyPI carries old rows under several of our dependency names (`esptool` 0.1.0, `typer`
+0.0.1, `rich` 0.0.0, `websockets` 9.0), and uv's default strategy reads a package name from the first
+index that has it, which leaves the package's version floors unsatisfiable.
+`--index-strategy unsafe-best-match` makes uv read all indexes and keep the highest version that
+satisfies the requirement, so a stale row is simply skipped.
+
+The flag is called unsafe for a reason: a distribution uploaded to TestPyPI may carry a dependency's
+name and would then be installed in its place. That is why the rehearsal stays your check, and the
+only install path handed to a user is `uvx micro-otter serve` after the PyPI upload.
 
 The run needs the `testpypi`/`pypi` environments and the two pending trusted publishers from
 *Prerequisites*; the approval prompt is the environment's required reviewer, and there is no token to

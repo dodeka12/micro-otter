@@ -1015,13 +1015,27 @@ class Workspace extends AppEventEmitter {
      * history, no inherited confirmed-run record, the demo's own title and metadata, and the
      * provenance note in `metadata.source`. A refusal leaves no collection behind.
      *
+     * The inserted collection is then activated through {@link setActiveCollectionId}, not by the
+     * inserter: the inserter writes through the `CollectionManager`, whose events the manager-side
+     * consumers watch, while the graph canvas and the title bar listen on this workspace's
+     * `activeCollectionChanged`. Activating here is what switches the canvas to the demo and
+     * persists the id, so the demo survives a reload.
+     *
      * @param demoFile - Catalogue file name of the demo, as the shelf reported it.
      * @returns The saved, now active collection.
      * @throws {DemoInsertError} When the demo is unknown, unreadable, or does not fit the loaded
      *   runtime.
      */
     async insertDemoCollection(demoFile: string): Promise<Collection> {
-        return this.demoCollections.insert(demoFile);
+        const collection = await this.demoCollections.insert(demoFile);
+        try {
+            await this.setActiveCollectionId(collection.getId());
+        } catch (error) {
+            // The collection is saved and already the manager's active collection; a failing
+            // activation must not turn a successful insert into a refusal dialog.
+            this._log('demo-activation-failed', 'warn', { error: describeErrorLike(error) });
+        }
+        return collection;
     }
 
     /**
