@@ -51,9 +51,9 @@ is not optional.
   signed; the workflow's tag carries the bot as its author (part 2, step 6).
 - `npm run check:firmware-release` green, and `uv sync --group dev` run once so `uv run mo …`
   resolves.
-- For the index uploads (part 2, step 5): the `testpypi` and `pypi` GitHub environments, each with a
-  required reviewer, and one pending trusted publisher per index — both are settings in the two web
-  interfaces, not files in this repository, and the next section sets them up.
+- For the index uploads (part 2, step 5): the `testpypi` and `pypi` GitHub environments and one
+  pending trusted publisher per index — both are settings in the two web interfaces, not files in
+  this repository, and the next section sets them up.
 
 ## Preparing the two indexes (once)
 
@@ -72,13 +72,14 @@ No token, secret or repository variable takes part, so *Settings → Secrets and
 nothing for this.
 
 **Create the environments first.** Under *Settings → Environments*, add `testpypi` and `pypi` by
-hand and tick **Required reviewers** in each, with your account listed. A job that names an
-environment GitHub does not know creates it silently and without protection rules, so skipping this
-step does not fail — it removes the approval and publishes without asking. Leave **Prevent
-self-review** unticked, or list a second reviewer, otherwise you cannot approve your own run.
-Restricting **Deployment branches and tags** to `main` is worth the minute: a manual run executes the
-workflow file from the ref you select, and the index matches that file's *name* alone, so without the
-rule a push to a branch is all it takes to change what the upload does.
+hand. Their names are what the trusted publisher was registered with, so a run that names an
+environment GitHub does not know creates it silently on the spot — and a name that differs from the
+publisher's is a permission error on the first upload. Leave **Required reviewers** unticked: starting
+the run by hand is already the decision that a permanent version may be uploaded, and a reviewer rule
+only asks the same person for that decision a second time. Restrict **Deployment branches and tags**
+to `main` instead, which is the rule that earns its keep: a manual run executes the workflow file from
+the ref you select, and the index matches that file's *name* alone, so without the rule a push to a
+branch is all it takes to change what the upload does.
 
 **Then the two pending publishers.** TestPyPI keeps a database of its own and therefore needs an
 account of its own (<https://test.pypi.org/account/register/>), and both indexes require two-factor.
@@ -326,7 +327,7 @@ target and start the run; the tag field may stay empty for the newest `v*` tag:
 
 ```bash
 gh workflow run pypi-publish.yml -f target=testpypi --repo dodeka12/micro-otter
-# the draft release will do here; approve at the "testpypi" environment prompt,
+# the draft release will do here; nothing else to approve, the run starts at once,
 # wait for green, then run the rehearsal:
 uvx --index https://test.pypi.org/simple --default-index https://pypi.org/simple \
     --index-strategy unsafe-best-match micro-otter serve
@@ -361,8 +362,8 @@ name and would then be installed in its place. That is why the rehearsal stays y
 only install path handed to a user is `uvx micro-otter serve` after the PyPI upload.
 
 The run needs the `testpypi`/`pypi` environments and the two pending trusted publishers from
-*Prerequisites*; the approval prompt is the environment's required reviewer, and there is no token to
-put anywhere.
+*Prerequisites*: the environment name is what the index matches the OIDC token against, and there is
+no token to put anywhere. Starting the run is the only confirmation it asks for.
 
 ### 6. Releasing by hand
 

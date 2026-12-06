@@ -16,16 +16,27 @@ name: Publish to PyPI
 # a decision taken by a human who has looked at the wheel — never a side effect of
 # a merge or a tag.
 #
-# Why an environment: `testpypi` and `pypi` are GitHub environments whose required
-# reviewer is the approval. The job's `environment` is the `target` input, so the
-# run stops at the environment prompt before the publish step's OIDC token can be
-# minted. Trusted publishing is the only credential: no token secret exists here,
-# and the PEP 740 attestations come from that same token.
+# Why an environment: each index's trusted publisher is configured with an
+# environment name, and the index compares that name with the OIDC token, so the job
+# runs in the environment the `target` input names. Neither environment carries a
+# required reviewer: dispatching the run by hand is the human decision that a
+# permanent version may be uploaded, and a reviewer rule asked for the same decision
+# a second time. The environment still bounds *what* may deploy — its branch rule
+# admits `main` alone. Trusted publishing is the only credential: no token secret
+# exists here, and the PEP 740 attestations come from that same token.
 #
 # Why it never rebuilds: a rebuild is a different file with the same version
 # number, so the build script must not appear in this workflow at all. The wheel
-# is fetched with `gh release download`, then re-verified by installing it, and
+# is fetched from the release by asset id, then re-verified by installing it, and
 # only then uploaded.
+#
+# Why by asset id: the release is read through `/releases`, the only release API
+# that returns a draft to a token with push access. `gh release download` and
+# `/releases/tags/<tag>` resolve the tag through a by-tag endpoint that answers 404
+# for a draft, so they looked like a release that does not exist, and `gh release
+# download` failed the first real rehearsal after the guard had already read the
+# draft. `/releases/assets/<id>` with `Accept: application/octet-stream` serves the
+# file itself, for a draft and a published release alike.
 #
 # This file is published verbatim. The job is public-repository-only because the
 # release it reads, and the tags it resolves, live in that repository alone.
@@ -64,8 +75,10 @@ jobs:
   publish:
     if: github.repository == 'dodeka12/micro-otter'
     runs-on: ubuntu-latest
-    # The input values *are* the environment names, which is what turns the
-    # required reviewer of `testpypi` or `pypi` into this run's approval step.
+    # The input values *are* the environment names, and the index matches the OIDC
+    # token's environment against its trusted publisher, so the job has to run in the
+    # environment the publisher names. No reviewer rule sits on either environment:
+    # the dispatch is the decision, and this run must not ask for it a second time.
     environment: ${{ inputs.target }}
     permissions:
       contents: write
@@ -135,15 +148,21 @@ jobs:
           TAG: ${{ steps.resolve.outputs.tag }}
           TARGET: ${{ inputs.target }}
         run: |
-          # A draft release is visible only to a token with write access, which is
-          # what `contents: write` on this job buys. With a read-only token a draft
-          # answers with the same "release not found" as a release that was never
-          # created, and the run stopped there without saying which of the two it
-          # was or what to do about it.
-          if ! draft="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" \
-                --json isDraft --jq '.isDraft' 2>&1)"; then
-            echo "::error::No release for ${TAG} could be read, so there is no wheel to upload. Start the Release draft workflow for this tag (part 2, step 2) and run this again."
+          # The release is read from `/releases`, not from `gh release view` and not
+          # from `/releases/tags/<tag>`: those resolve the tag through an endpoint
+          # that answers 404 for a draft. A draft is visible only to a token with
+          # write access — which is what `contents: write` on this job buys — and the
+          # list endpoint is the one that returns it, assets and their recorded
+          # sha256 included. With a read-only token the draft is simply absent, so a
+          # draft once answered exactly like a release that was never created.
+          if ! draft="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+                --paginate --jq '.[] | select(.tag_name == env.TAG) | .draft' 2>&1)"; then
+            echo "::error::The releases of ${GITHUB_REPOSITORY} could not be listed, so no wheel can be read. This job reads a draft through that list, which a token without push access cannot see; check the job's 'contents: write' permission and run this again."
             echo "${draft}"
+            exit 1
+          fi
+          if [[ -z "${draft}" ]]; then
+            echo "::error::No release for ${TAG} could be read, so there is no wheel to upload. Start the Release draft workflow for this tag (part 2, step 2) and run this again."
             exit 1
           fi
           # TestPyPI is the rehearsal, and a rehearsal is worth most before the
@@ -156,9 +175,19 @@ jobs:
             fi
             echo "::notice::${TAG} is still a draft: this rehearsal uploads the wheel it carries, so the version can be tried on TestPyPI before the release is published."
           fi
-          wheels="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" \
-            --json assets --jq '.assets[] | select(.name | endswith(".whl")) | .name')"
-          count="$(printf '%s\n' "${wheels}" | grep -c . || true)"
+          # The asset id, its recorded digest and its name come out of the same list,
+          # selected through the environment because `gh` has no jq variable flag:
+          # passing one made the whole step die before the wheel was ever looked at.
+          # The id is what the download step fetches, because a by-tag download of a
+          # draft answers 404.
+          if ! found="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+                --paginate \
+                --jq '.[] | select(.tag_name == env.TAG) | .assets[] | select(.name | endswith(".whl")) | "\(.id)\t\(.digest)\t\(.name)"' 2>&1)"; then
+            echo "::error::The assets of ${TAG} could not be listed, so there is nothing to download."
+            echo "${found}"
+            exit 1
+          fi
+          count="$(printf '%s\n' "${found}" | grep -c . || true)"
           if [[ "${count}" -eq 0 ]]; then
             echo "::error::${TAG} carries no wheel asset, so there is nothing to upload."
             exit 1
@@ -167,8 +196,11 @@ jobs:
             echo "::error::${TAG} carries ${count} wheel assets; exactly one is expected, and this workflow will not guess which one is the released file."
             exit 1
           fi
-          echo "wheel=${wheels}" >> "${GITHUB_OUTPUT}"
-          echo "Released wheel: ${wheels}"
+          IFS=$'\t' read -r asset_id digest wheel <<< "${found}"
+          echo "asset-id=${asset_id}" >> "${GITHUB_OUTPUT}"
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
+          echo "wheel=${wheel}" >> "${GITHUB_OUTPUT}"
+          echo "Released wheel: ${wheel}"
 
       - name: Checkout the released tag
         # The verification step installs the downloaded wheel and checks it with
@@ -184,49 +216,51 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.resolve.outputs.tag }}
           WHEEL: ${{ steps.release.outputs.wheel }}
+          ASSET_ID: ${{ steps.release.outputs.asset-id }}
+          RECORDED: ${{ steps.release.outputs.digest }}
         run: |
           version="${TAG#v}"
-          gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" \
-            --pattern '*.whl' --dir dist/
-          count=0
-          path=""
-          for candidate in dist/*.whl; do
-            [[ -f "${candidate}" ]] || continue
-            count=$((count + 1))
-            path="${candidate}"
-          done
-          if [[ "${count}" -ne 1 ]]; then
-            echo "::error::Expected exactly one downloaded wheel, found ${count}."
+          if [[ -z "${ASSET_ID}" ]]; then
+            echo "::error::No asset id was resolved for ${WHEEL}, so the download has no address. The guard step above reports why it found no asset."
+            exit 1
+          fi
+          # The asset is fetched by id, not by tag: `gh release download` and the
+          # `/releases/tags/<tag>` endpoint resolve the tag through a by-tag lookup
+          # that answers 404 for a draft, which is how the first real rehearsal failed
+          # after the guard had already read the draft. `Accept: application/octet-stream`
+          # is what turns the asset endpoint into the file instead of its metadata.
+          mkdir -p dist
+          if ! gh api "repos/${GITHUB_REPOSITORY}/releases/assets/${ASSET_ID}" \
+                -H 'Accept: application/octet-stream' > "dist/${WHEEL}"; then
+            rm -f "dist/${WHEEL}"
+            echo "::error::${WHEEL} could not be downloaded from release asset ${ASSET_ID}, so there is nothing to upload."
+            exit 1
+          fi
+          if [[ ! -s "dist/${WHEEL}" ]]; then
+            echo "::error::The download of ${WHEEL} wrote no bytes, so there is nothing to upload."
             exit 1
           fi
           expected="micro_otter-${version}-py3-none-any.whl"
-          if [[ "$(basename "${path}")" != "${expected}" ]]; then
-            echo "::error::Expected ${expected}, downloaded $(basename "${path}")."
+          if [[ "${WHEEL}" != "${expected}" ]]; then
+            echo "::error::Expected ${expected}, but the release carries ${WHEEL}."
             exit 1
           fi
-          # The release records a sha256 of every asset. Compare it with the file
-          # that is about to be uploaded: a mismatch means these are not the bytes
-          # that were published, and an index version can never be replaced. An
-          # older release may predate the field, so a missing digest is reported
-          # and not fatal, while a wrong one stops the run here. The asset name
-          # reaches jq through the environment: `gh` has no `--arg`, and passing
-          # one made the whole step die before the wheel was even looked at. This
-          # endpoint answers for a draft release too, for the same reason the guard
-          # can read one: the job holds `contents: write`.
-          digest="$(ASSET="${WHEEL}" gh api \
-            "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" \
-            --jq '.assets[] | select(.name == env.ASSET) | .digest')"
-          actual="sha256:$(sha256sum "${path}" | cut -d' ' -f1)"
-          if [[ -z "${digest}" || "${digest}" == "null" ]]; then
+          # The release records a sha256 of every asset. Compare it with the file that
+          # is about to be uploaded: a mismatch means these are not the bytes that were
+          # released, and an index version can never be replaced. An older release may
+          # predate the field, so a missing digest is reported and not fatal, while a
+          # wrong one stops the run here.
+          actual="sha256:$(sha256sum "dist/${WHEEL}" | cut -d' ' -f1)"
+          if [[ -z "${RECORDED}" || "${RECORDED}" == "null" ]]; then
             echo "::warning::The release records no digest for ${WHEEL}; using ${actual}."
-          elif [[ "${digest}" != "${actual}" ]]; then
-            echo "::error::Downloaded ${WHEEL} is ${actual}, but the release records ${digest}."
+          elif [[ "${RECORDED}" != "${actual}" ]]; then
+            echo "::error::Downloaded ${WHEEL} is ${actual}, but the release records ${RECORDED}."
             exit 1
           else
-            echo "release digest verified: ${digest}"
+            echo "release digest verified: ${RECORDED}"
           fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
-          echo "wheel=${path}" >> "${GITHUB_OUTPUT}"
+          echo "wheel=dist/${WHEEL}" >> "${GITHUB_OUTPUT}"
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v5

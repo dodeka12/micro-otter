@@ -653,7 +653,7 @@ deliberate — and a published release here is immutable
 | --- | --- | --- | --- |
 | [`bump-version.yml`](../../../.github/workflows/bump-version.yml) | `tag` | `pull_request: closed` (merged), `workflow_dispatch` | derives the next version, pushes the `v*` tag, and nothing else |
 | [`release-draft.yml`](../../../.github/workflows/release-draft.yml) | `draft` | `workflow_dispatch` only | resolves an existing tag, builds the wheel **at that tag**, verifies it, creates the draft release |
-| [`pypi-publish.yml`](../../../.github/workflows/pypi-publish.yml) | `publish` | `workflow_dispatch` only | downloads the wheel from the release (a draft for the TestPyPI rehearsal, the published release for PyPI), re-verifies it, uploads it to TestPyPI or PyPI through a reviewer-gated environment |
+| [`pypi-publish.yml`](../../../.github/workflows/pypi-publish.yml) | `publish` | `workflow_dispatch` only | downloads the wheel from the release (a draft for the TestPyPI rehearsal, the published release for PyPI), re-verifies it, uploads it to TestPyPI or PyPI from the environment the index's trusted publisher names |
 
 The version is the highest bump read from the merge: every line of the pull request title, body and
 commit messages is scanned for a conventional `type(scope):` prefix (`feat` → minor,
