@@ -2,6 +2,13 @@
 
 ## Bug Fixes
 
+- **The TestPyPI rehearsal is taken from a draft release.** The upload run refused a draft and could
+  not even read one, because a draft release is invisible to a token without write access: a run that
+  plainly had a release to rehearse stopped on "release not found", and the step's own explanation
+  never printed. The rehearsal target now reads the draft and uploads the wheel it carries, so a
+  version can be tried on TestPyPI before the release is published and while the exe is still being
+  built. PyPI still refuses a draft, and a tag with no release at all now says that the draft step
+  comes first.
 - **The index rehearsal tests TestPyPI again.** The release step ran its install with the two indexes
   in the order that takes the package from PyPI, so a broken TestPyPI page could never be caught;
   with TestPyPI actually first the install could not resolve at all, because TestPyPI carries old

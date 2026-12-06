@@ -545,10 +545,12 @@ None of these artifacts carries a firmware image: the wheel, the exe and the ima
 the device tree and the toolchain assets only, and `tools/inspect_wheel.py` enforces that list. A
 firmware release and the Windows exe are assembled by hand; the wheel is built by the release
 workflow from an existing `v*` tag, on demand, and attached to a **draft** release, which the
-maintainer publishes after adding the exe. From that published release the wheel reaches TestPyPI and
-then PyPI through `pypi-publish.yml`, which uploads the file the release already carries after
-re-verifying it: the wheel is never rebuilt for an index, because a rebuild is a different file under
-the same version number. See [release.md](../../workflow/release.md).
+maintainer publishes after adding the exe. From that release the wheel reaches TestPyPI and, once the
+release is published, PyPI, through `pypi-publish.yml`, which uploads the file the release already
+carries after re-verifying it: the wheel is never rebuilt for an index, because a rebuild is a
+different file under the same version number. The rehearsal is the one run allowed to read a draft,
+so a version can be tried on TestPyPI before it is published. See
+[release.md](../../workflow/release.md).
 
 ---
 
@@ -651,7 +653,7 @@ deliberate — and a published release here is immutable
 | --- | --- | --- | --- |
 | [`bump-version.yml`](../../../.github/workflows/bump-version.yml) | `tag` | `pull_request: closed` (merged), `workflow_dispatch` | derives the next version, pushes the `v*` tag, and nothing else |
 | [`release-draft.yml`](../../../.github/workflows/release-draft.yml) | `draft` | `workflow_dispatch` only | resolves an existing tag, builds the wheel **at that tag**, verifies it, creates the draft release |
-| [`pypi-publish.yml`](../../../.github/workflows/pypi-publish.yml) | `publish` | `workflow_dispatch` only | downloads the wheel from the **published** release, re-verifies it, uploads it to TestPyPI or PyPI through a reviewer-gated environment |
+| [`pypi-publish.yml`](../../../.github/workflows/pypi-publish.yml) | `publish` | `workflow_dispatch` only | downloads the wheel from the release (a draft for the TestPyPI rehearsal, the published release for PyPI), re-verifies it, uploads it to TestPyPI or PyPI through a reviewer-gated environment |
 
 The version is the highest bump read from the merge: every line of the pull request title, body and
 commit messages is scanned for a conventional `type(scope):` prefix (`feat` → minor,
@@ -671,12 +673,15 @@ Five details are load-bearing:
 - **the release is a draft** — its assets can still be added, which a published release here does not
   allow;
 - **the index upload takes the released asset, not a fresh build** — it downloads the wheel from the
-  published release and re-verifies that file, so the bytes on TestPyPI and PyPI are the bytes on the
-  release, and a version the index already holds fails the run instead of passing quietly.
+  release and re-verifies that file, so the bytes on TestPyPI and PyPI are the bytes on the release,
+  and a version the index already holds fails the run instead of passing quietly. The TestPyPI run may
+  read a **draft** release, because a rehearsal is worth most before publication; the PyPI run may not,
+  because a version it accepted is permanent.
 
 Each workflow has a single job and is public-repository-only, and each raises the one permission it
 needs itself, because the workflow default is `contents: read`: `contents: write` for the tag and the
-draft, `id-token: write` for the upload. A pull request opened from a fork gets a read-only token even
+draft, and, for the upload, `contents: write` (a draft release is invisible without it) plus
+`id-token: write` for trusted publishing. A pull request opened from a fork gets a read-only token even
 after it merges, so the tag push fails there and **Run workflow** on the tagging workflow finishes
 the job instead. The bump classifier is exercised by `tests/dev/bump-version-classify.test.js`;
 `tests/test_bump_version_workflow.py`, `tests/test_release_draft_workflow.py` and
