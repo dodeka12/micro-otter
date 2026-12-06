@@ -3,12 +3,15 @@
 ``.github/workflows/pypi-publish.yml`` is the last part of the app release: a maintainer starts it
 after a GitHub release is **published**, and it uploads the wheel that release already carries to
 TestPyPI and then to PyPI. The assertions here pin the properties that make that safe — it runs only
-when started by hand, the index is an explicit input, a required reviewer of the chosen environment
-is the approval, trusted publishing is the only credential, the wheel is downloaded and re-verified
-instead of rebuilt, and a version the index already holds fails the run instead of passing quietly.
+when started by hand, the index is an explicit input, the job runs in the environment the index's
+trusted publisher names, trusted publishing is the only credential, the wheel is downloaded and
+re-verified instead of rebuilt, and a version the index already holds fails the run instead of
+passing quietly.
 
 One asymmetry is deliberate and pinned too: the TestPyPI run may read a **draft** release, because a
-rehearsal is worth most before publication, while PyPI waits for the published one.
+rehearsal is worth most before publication, while PyPI waits for the published one. A draft is
+reached through the releases *list* and its asset by id, because every by-tag lookup — `gh release
+download` included — answers 404 for one.
 
 ``tests/test_release_draft_workflow.py`` covers the part that builds and drafts the release.
 """
@@ -55,6 +58,22 @@ def _runs() -> list[str]:
     return [step["run"] for step in _job()["steps"] if "run" in step]
 
 
+def _commands(step: dict) -> str:
+    """Returns the shell a step actually runs, with its comment lines removed.
+
+    The steps explain themselves in comments, and those comments name the commands that are
+    deliberately absent — `gh release download`, the by-tag release endpoint. A property about what
+    a step *runs* therefore has to look past them.
+    """
+    lines = step.get("run", "").splitlines()
+    return "\n".join(line for line in lines if not line.strip().startswith("#"))
+
+
+def _all_commands() -> str:
+    """Returns the shell of the whole job with every comment line removed."""
+    return "\n".join(_commands(step) for step in _job()["steps"])
+
+
 def _text() -> str:
     """Returns the raw workflow text, for the assertions that are about wording."""
     return PUBLISH.read_text(encoding="utf-8")
@@ -94,10 +113,17 @@ def test_the_job_is_public_repository_only() -> None:
     )
 
 
-def test_the_environment_input_is_the_approval_gate() -> None:
-    assert (
-        _job()["environment"] == "${{ inputs.target }}"
-    ), "the input values are the environment names, so the required reviewer is the approval"
+def test_the_environment_input_names_the_trusted_publisher() -> None:
+    """Pins the environment the job runs in, which is a trusted-publisher requirement.
+
+    Whether an approval prompt stands in front of that environment is a repository setting, not
+    something this file can hold; it is deliberately unset, because dispatching the run by hand is
+    already the decision to upload a permanent version.
+    """
+    assert _job()["environment"] == "${{ inputs.target }}", (
+        "the index compares the OIDC token's environment against its trusted publisher, so the job "
+        "has to run in the environment the publisher was registered with"
+    )
 
 
 def test_the_oidc_token_is_scoped_to_the_publishing_job() -> None:
@@ -120,7 +146,10 @@ def test_one_upload_per_target_and_tag_at_a_time() -> None:
 
 def test_the_wheel_is_downloaded_rather_than_rebuilt() -> None:
     runs = _runs()
-    assert any("gh release download" in run for run in runs), "the released asset is the source"
+    assert any("application/octet-stream" in run for run in runs), (
+        "the released asset is the source, and it is fetched through the asset endpoint, which is "
+        "the one that answers for a draft"
+    )
     body = _text()
     for marker in ("build-wheel.sh", "python -m build", "python3 -m build"):
         assert marker not in body, (
@@ -130,31 +159,54 @@ def test_the_wheel_is_downloaded_rather_than_rebuilt() -> None:
 
 
 def test_the_downloaded_wheel_must_be_the_released_file() -> None:
-    downloads = [run for run in _runs() if "gh release download" in run]
+    downloads = [run for run in _runs() if "application/octet-stream" in run]
     assert len(downloads) == 1, "one download per run"
     step = downloads[0]
     assert (
         "micro_otter-${version}-py3-none-any.whl" in step
     ), "the filename has to carry the version tag; anything else is another release's wheel"
     assert "sha256sum" in step, "the log has to show the hash of the uploaded file"
-    assert ".digest" in step, "and it has to sit beside the hash the release recorded"
-    assert (
-        "release digest verified" in step and "${digest}" in step
-    ), "the recorded digest has to be compared with the downloaded file, not only printed"
-    assert '${digest}" != "${actual}' in step, "a mismatch has to stop the run"
-    assert "--jq --arg" not in step, (
-        "gh has no jq variable flag: the asset name reaches jq through the environment, because "
-        "the flag made the first real run fail before it looked at the wheel"
+    assert "release digest verified" in step and "${RECORDED}" in step, (
+        "the digest the release recorded has to be compared with the downloaded file, not only "
+        "printed"
     )
+    assert '${RECORDED}" != "${actual}' in step, "a mismatch has to stop the run"
+    assert "--jq --arg" not in _text(), (
+        "gh has no jq variable flag: the tag and the asset name reach jq through the environment, "
+        "because the flag made the first real run fail before it looked at the wheel"
+    )
+
+
+def test_the_wheel_is_reached_without_a_by_tag_lookup() -> None:
+    commands = _all_commands()
+    assert "gh release download" not in commands, (
+        "`gh release download` resolves the tag through a by-tag endpoint that answers 404 for a "
+        "draft, which is where the first real rehearsal failed after the guard had read the draft"
+    )
+    assert (
+        "/releases/tags/" not in commands
+    ), "the by-tag release endpoint cannot see a draft at all, so nothing may depend on it"
+    assert (
+        "releases?per_page=100" in commands and "--paginate" in commands
+    ), "the releases list is the one endpoint that returns a draft to a token with push access"
+    assert (
+        "releases/assets/${ASSET_ID}" in commands
+    ), "the asset is addressed by the id the list reported, which works for a draft"
+    download = next(
+        step for step in _job()["steps"] if "application/octet-stream" in step.get("run", "")
+    )
+    assert (
+        download["env"]["ASSET_ID"] == "${{ steps.release.outputs.asset-id }}"
+    ), "the id comes from the step that resolved the release, so one place decides what is read"
 
 
 def _release_step() -> dict:
     """Returns the step that decides whether the release may be read.
 
-    It is the step that asks the release API for `isDraft`; a second one would make the
-    decision ambiguous, so that is asserted here as well.
+    It is the step identified as `release`; a second one would make the decision ambiguous, so that
+    is asserted here as well.
     """
-    steps = [step for step in _job()["steps"] if "isDraft" in step.get("run", "")]
+    steps = [step for step in _job()["steps"] if step.get("id") == "release"]
     assert len(steps) == 1, "one step decides whether the release may be read at all"
     return steps[0]
 
@@ -178,9 +230,12 @@ def test_a_draft_release_reaches_the_rehearsal_index_only() -> None:
 def test_a_release_that_cannot_be_read_says_which_step_is_missing() -> None:
     body = _release_step()["run"]
     assert "if ! draft=" in body, (
-        "the lookup itself has to be caught: a draft is invisible to a token without write "
-        "access, so its failure used to read as a missing release and stop the step before "
-        "the explanation below it could print"
+        "the lookup itself has to be caught: a token that cannot list the releases would otherwise "
+        "abort the step before the explanation below it could print"
+    )
+    assert "releases?per_page=100" in body and "--paginate" in body, (
+        "the list has to be read from the endpoint that returns a draft, and through every page, "
+        "or an old tag falls out of sight once there are more than a hundred releases"
     )
     assert "Release draft" in body, (
         "the message has to name the workflow that creates the release, because the run is "
@@ -213,7 +268,7 @@ def test_the_downloaded_wheel_is_verified_before_it_is_uploaded() -> None:
     )
     assert (
         upload[0] == len(steps) - 2
-    ), "only the read-back step may follow the upload, which keeps the environment gate meaningful"
+    ), "only the read-back step may follow the upload, so nothing can upload an unproven wheel"
 
 
 def test_trusted_publishing_is_the_only_credential() -> None:

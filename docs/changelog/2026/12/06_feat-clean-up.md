@@ -9,6 +9,19 @@
   version can be tried on TestPyPI before the release is published and while the exe is still being
   built. PyPI still refuses a draft, and a tag with no release at all now says that the draft step
   comes first.
+- **The rehearsal downloads the draft's wheel again.** The guard could read a draft, but the next
+  step still failed, because the wheel was fetched by tag and every by-tag lookup answers 404 for a
+  draft: the run read the release, named the correct wheel, printed the notice that it was a draft,
+  and then stopped on "Not Found" as if the file did not exist. The release is now read from the
+  releases list — the one endpoint that returns a draft to a token with push access — and the wheel
+  is fetched by the asset id that list reports, so the rehearsal both sees and downloads the draft.
+  A published release goes through the same two calls, which keeps a single path rather than two.
+- **The index upload asks for one decision, not two.** The `testpypi` and `pypi` environments each
+  carried a required reviewer, so a run that had already been started by hand stopped again at an
+  approval prompt and waited for the same person to confirm what the dispatch had just confirmed.
+  The reviewer rule is gone from both environments; the branch rule that limits a deployment to
+  `main` stays, because that is the one that keeps a branch push from changing what an upload does.
+  Starting the run is now the only confirmation an index upload asks for.
 - **The index rehearsal tests TestPyPI again.** The release step ran its install with the two indexes
   in the order that takes the package from PyPI, so a broken TestPyPI page could never be caught;
   with TestPyPI actually first the install could not resolve at all, because TestPyPI carries old
