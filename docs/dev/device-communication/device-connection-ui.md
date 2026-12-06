@@ -151,15 +151,22 @@ only writer of the port during a flash - see
 ## The filtered onboarding surface
 
 When a device's firmware records `target.buildBaseTargetId` (M4x), the app resolves a chosen target
-through its derivation chain and offers only targets whose base id matches — the Firmware tab's
-Target dropdown (`FirmwareBuildView._selectableTargets()`), the collection settings and workspace
-title-bar target dropdowns (both via `CollectionManager.listTargetsForRuntime()`), and the embedded
-onboarding dialog (`_promptTargetSelection`). The base id comes from the embedded metadata probe in
+through its derivation chain and offers only targets whose base id matches — but only where the
+choice is *about the connected board*: the Firmware tab's Target dropdown
+(`FirmwareBuildView._selectableTargets()`) and the embedded onboarding dialog
+(`_promptTargetSelection`). The base id comes from the embedded metadata probe in
 `device-connection.ts` and lands in `DeviceState.buildBaseTargetId`. Images built before M4x carry
 only `target.allowedWebTargetIds`, which the app expands through the resolver to base ids; an absent
 or empty list means "no filter". The host also refuses an incompatible collection target before
 upload with `target-not-compatible`, and the device-side onboarding predicate enforces the same
 constraint, so a stale client cannot force an incompatible upload.
+
+The design-time collection target dropdowns are deliberately **not** filtered by the connected board:
+the collection settings dropdown and the workspace title bar (both via
+`CollectionManager.listTargetsForRuntime()`) list every target the runtime offers, because a
+collection is authored before a board is chosen and its pairing is judged when it is deployed. A
+collection whose target the flashed image cannot run is therefore visible and selectable, and the
+deploy attempt is what refuses it with `target-not-compatible`.
 
 The workspace title-bar dropdown is a second writer for the same collection field, not a second
 source of truth: it calls `Collection.setTargetId()` like the settings dropdown, and

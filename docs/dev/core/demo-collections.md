@@ -122,9 +122,13 @@ Nothing is written before every check has passed, so a refused insert leaves no 
 | Code | Meaning |
 |------|---------|
 | `runtime-missing` | the runtime the demo was authored for is not loaded |
-| `target-missing` | the runtime does not offer the demo's target |
+| `target-missing` | the loaded runtime does not offer the demo's target |
 | `node-type-missing` | a node type in one of the graphs does not resolve |
 | `document-invalid` | the file could not be fetched or parsed (raised by the inserter, not the check) |
+
+The connected board plays no part in the verdict: `target-missing` is about the loaded runtime's
+target catalogue, not about the firmware on a plugged-in device. A demo the flashed image cannot run
+can still be inserted; the pairing is refused when it is deployed.
 
 A blocked demo still gets a shelf row — greyed out, with the reason in the Status column — so a
 missing runtime never hides what the build ships.
@@ -136,6 +140,14 @@ compatibility verdict of that file. `Workspace.openDemoPicker()` shows
 [`DemoCollectionPickerDialogView`](../view-system/demo-collection-picker-dialog.md) and inserts the
 file the user chose; a refusal is reported in the error dialog with the same issue table the Status
 column uses.
+
+An insert ends by activating the collection through `Workspace.setActiveCollectionId()`, so the graph
+canvas switches to the demo, the title bar names it, and `activeCollectionId` is persisted with the
+workspace config — the demo survives a reload. The activation has to happen on the workspace: the
+inserter writes through the `CollectionManager`, whose events only the manager-side consumers watch,
+while the canvas and the title bar listen on the workspace's `activeCollectionChanged`. A failing
+activation is not a failed insert: the collection is already saved, so the failure is logged as
+`demo-activation-failed` (warn) and the insert still resolves.
 
 `Workspace.showFirstRunWelcome()` offers the `starter` demo once per `major.minor` app version, and
 remembers the version it was offered for in the workspace config key `demoWelcomeVersion`. Patch
@@ -162,5 +174,6 @@ two descriptions that must be kept in step.
 | `tests/core/demo-collection-inserter.test.js` | the fetches, the shelf rows, the write-once guarantee, the logging |
 | `tests/views/demo-collection-picker-dialog-view.test.js` | the table, filter, sorting, blocked rows, selection |
 | `tests/core/workspace-demo-picker.test.js`, `tests/core/workspace-demo-welcome.test.js` | the two flows the workspace owns |
+| `tests/core/workspace-demo-activation.test.js` | the insert activating through the workspace: the emitted event, the persisted id, the demo's own settings, the refusal, the log-only activation failure |
 | `npm run check:demo-catalog` | the committed catalogue matches the folder (part of `check:ci-local`) |
 

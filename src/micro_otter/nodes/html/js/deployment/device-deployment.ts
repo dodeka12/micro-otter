@@ -4657,22 +4657,6 @@ print(sys.version)
         // Create new immutable DeviceState instance with updates
         this._deviceState = this._deviceState.update(updates);
 
-        const collectionManager = this._collectionManager as {
-            setAllowedWebTargetIds?: (ids: string[] | null) => void;
-            setImageCompatibility?: (image: {
-                buildBaseTargetId?: string | null;
-                allowedWebTargetIds?: string[] | null;
-            }) => void;
-        } | null;
-        if (typeof collectionManager?.setImageCompatibility === 'function') {
-            collectionManager.setImageCompatibility({
-                buildBaseTargetId: this._deviceState.buildBaseTargetId,
-                allowedWebTargetIds: this._deviceState.allowedWebTargetIds,
-            });
-        } else if (typeof collectionManager?.setAllowedWebTargetIds === 'function') {
-            collectionManager.setAllowedWebTargetIds(this._deviceState.allowedWebTargetIds);
-        }
-
         this._runtimeDeployment?.setDeviceState?.(
             this._deviceState as unknown as RuntimeDeploymentStateType
         );

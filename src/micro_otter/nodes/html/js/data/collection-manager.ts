@@ -10,7 +10,6 @@ import { collectRuntimeDefinitionNodePatches } from './runtime-node-definition-m
 import { generateUuidV4 } from './uuid.js';
 import { AppPayload } from '../core/app-event.js';
 import { AppEventEmitter } from '../core/app-event-emitter.js';
-import { isTargetCompatibleWithImage } from './target-compatibility.js';
 
 type LoggerFn = ((...args: unknown[]) => void) | null;
 type GraphSource = NodeGraph | Record<string, unknown>;
@@ -161,8 +160,6 @@ export class CollectionManager extends AppEventEmitter {
     #runtimeCollection: DeviceRuntimeCollectionLike | null;
     #transpiler: CollectionTranspiler | null;
     #userTargetsById: Map<string, { id: string; name: string }>;
-    #allowedWebTargetIds: string[] | null;
-    #buildBaseTargetId: string | null;
 
     #isVersionDebugEnabled(): boolean {
         return (globalThis as Record<string, unknown>).__microOtterDebugVersionBump === true;
@@ -286,34 +283,6 @@ export class CollectionManager extends AppEventEmitter {
         this.#runtimeCollection = runtimeCollection;
         this.#transpiler = transpiler;
         this.#userTargetsById = new Map();
-        this.#allowedWebTargetIds = null;
-        this.#buildBaseTargetId = null;
-    }
-
-    /**
-     * Set the target ids the connected board's firmware can onboard, or null/empty
-     * for "no filter". The collection target dropdown offers only these ids when
-     * a non-empty list is provided.
-     */
-    setAllowedWebTargetIds(ids: string[] | null): void {
-        this.#allowedWebTargetIds =
-            ids && ids.length > 0 ? Array.from(new Set(ids)) : null;
-        this.#buildBaseTargetId = null;
-    }
-
-    /**
-     * Set the flashed image's compatibility metadata: its recorded build base id
-     * plus (for pre-M4x images) the legacy allowed-target list.
-     */
-    setImageCompatibility(image: {
-        buildBaseTargetId?: string | null;
-        allowedWebTargetIds?: string[] | null;
-    }): void {
-        this.#buildBaseTargetId = image.buildBaseTargetId ?? null;
-        this.#allowedWebTargetIds =
-            image.allowedWebTargetIds && image.allowedWebTargetIds.length > 0
-                ? Array.from(new Set(image.allowedWebTargetIds))
-                : null;
     }
 
     setUserTargets(targets: Array<{ id: string; name: string }>): void {
@@ -899,6 +868,16 @@ export class CollectionManager extends AppEventEmitter {
         return runtimes;
     }
 
+    /**
+     * List the targets a runtime offers, plus the runtime-independent user targets.
+     *
+     * The listing is deliberately unfiltered: a design-time collection may name any target its
+     * runtime offers, whatever board happens to be connected. Whether the flashed image can run a
+     * collection is judged at deploy, where a mismatch is refused with a translated message.
+     * @param runtimeId - Runtime whose targets are listed.
+     * @returns The runtime's targets in runtime order, then the user targets whose id the runtime
+     *   does not already offer.
+     */
     listTargetsForRuntime(runtimeId: string): Array<{ id: string; name: string }> {
         if (!this.#runtimeCollection || !runtimeId) {
             return Array.from(this.#userTargetsById.values());
@@ -918,16 +897,6 @@ export class CollectionManager extends AppEventEmitter {
                 continue;
             }
             targets.push(userTarget);
-        }
-
-        const image = {
-            buildBaseTargetId: this.#buildBaseTargetId,
-            allowedWebTargetIds: this.#allowedWebTargetIds,
-        };
-        if (image.buildBaseTargetId || image.allowedWebTargetIds !== null) {
-            return targets.filter((target) =>
-                isTargetCompatibleWithImage(target.id, image, runtime)
-            );
         }
 
         return targets;

@@ -148,8 +148,8 @@ Implementation: [workspace-view.ts](../../../src/micro_otter/nodes/html/js/views
    (`DeviceRuntime.setUserTargets()`) and the collection manager.
 3. `DeviceRuntime.listOnboardingTargets()` returns shipped targets plus resolved derived targets
    (deduplicated by id); `CollectionManager.listTargetsForRuntime(runtimeId)` exposes the same
-   merged list and filters it by `allowedWebTargetIds` when the connected board's firmware records
-   them.
+   merged list, unfiltered: a design-time collection may name any target its runtime offers, and
+   whether the connected board's firmware can run it is judged at deploy instead.
 
 Implementations:
 
