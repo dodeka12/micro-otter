@@ -1361,7 +1361,7 @@
         "welcome": {
             "title": "Willkommen bei Micro-Otter",
             "intro": "Sammlungen sind die Programme, die du baust. Starte mit einer Demo und ändere sie, oder entwirf deine eigene Sammlung.",
-            "pointerMenu": "- **Sammlung → Demos durchsuchen** listet jede mitgelieferte Demo mit Titel, Schlagwörtern und Autor.",
+            "pointerMenu": "- **Demos durchsuchen** im Menü listet jede mitgelieferte Demo mit Titel, Schlagwörtern und Autor.",
             "pointerSettings": "- In den Einstellungen findest du Sprache, Theme und die Optionen für Sammlung und Graph; ein Gerät verbindest du über das Kabel-Symbol in der Titelleiste.",
             "pointerDocs": "- Die [Dokumentation]({{url}}) erklärt die Knotenpalette, die Graph-Typen und wie eine Sammlung auf das Gerät kommt.",
             "browse": "Demos durchsuchen",
@@ -1582,6 +1582,7 @@
             "fontSizeSmall": "Klein",
             "fontSizeNormal": "Normal",
             "fontSizeLarge": "Groß",
+            "fontSizeXLarge": "Extra groß",
             "cut": "Ausschneiden",
             "copy": "Kopieren",
             "paste": "Einfügen",

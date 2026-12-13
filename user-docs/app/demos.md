@@ -7,7 +7,7 @@ the copy you open is yours — edit it, rename it, export it or delete it like a
 ## Opening a demo
 
 1. Open the hamburger menu in the title bar.
-2. Choose **Collection → Browse Demos**.
+2. Choose **Browse Demos**, the row directly under **Upload to Device**.
 3. Pick a demo and confirm.
 
 The new collection becomes the active one. Your existing collections are never overwritten: a title

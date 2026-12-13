@@ -1,0 +1,97 @@
+{
+    "id": "6f1c2a44-8b3d-4a51-9d0e-5c7f2b9e4d10",
+    "title": "Legacy Snapshot Fixture",
+    "targetId": "esp32",
+    "deviceRuntimeId": "general",
+    "version": {
+        "major": 2,
+        "minor": 4,
+        "patch": 0,
+        "dirty": { "major": false, "minor": false, "patch": false }
+    },
+    "metadata": {
+        "tags": ["fixture"],
+        "author": null,
+        "description": null
+    },
+    "graphs": [
+        {
+            "id": "graph-main",
+            "name": "Main",
+            "triggerIntervalMs": 100,
+            "nodes": [
+                {
+                    "id": "1",
+                    "type": "core.gain",
+                    "typeName": { "en": "Stale Gain Caption" },
+                    "userName": null,
+                    "title": "Stale Gain Caption",
+                    "icon": "stale-icon",
+                    "color": "#123456",
+                    "x": 40,
+                    "y": 60,
+                    "width": 220,
+                    "height": 140,
+                    "collapsed": false,
+                    "inputs": [
+                        {
+                            "id": "stale-in",
+                            "name": { "en": "Stale In" },
+                            "allowedTypes": ["float"]
+                        }
+                    ],
+                    "outputs": [
+                        { "id": "stale-out", "name": { "en": "Stale Out" }, "outputType": "float" }
+                    ],
+                    "controls": [
+                        {
+                            "id": "gain",
+                            "type": "number",
+                            "label": { "en": "Stale Gain" },
+                            "default": 0.5
+                        },
+                        {
+                            "id": "mode",
+                            "type": "text",
+                            "label": { "en": "Stale Mode" },
+                            "default": "stale"
+                        }
+                    ],
+                    "controlValues": { "gain": 7 },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "2",
+                    "type": "hello.unavailable",
+                    "typeName": { "en": "Unavailable" },
+                    "userName": null,
+                    "title": "Unavailable",
+                    "icon": "help",
+                    "color": "#654321",
+                    "x": 400,
+                    "y": 60,
+                    "width": 200,
+                    "height": 120,
+                    "collapsed": false,
+                    "inputs": [{ "id": "in", "name": { "en": "In" }, "allowedTypes": ["float"] }],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "count",
+                            "type": "number",
+                            "label": { "en": "Count" },
+                            "default": 1
+                        }
+                    ],
+                    "controlValues": { "count": 3 },
+                    "inputDefaults": {}
+                }
+            ],
+            "connections": [{ "fromNode": "1", "fromIndex": 0, "toNode": "2", "toIndex": 0 }],
+            "nodeCounter": 3,
+            "viewportConfig": { "translateX": 0, "translateY": 0, "scale": 1 }
+        }
+    ],
+    "activeGraphIdx": 0,
+    "history": null
+}

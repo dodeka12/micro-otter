@@ -1695,8 +1695,9 @@ export class WorkspaceView extends ViewBase {
 
     /**
      * Build the hamburger menu entries.
-     * The three daily actions stay leaves so they remain one click away; everything import/export-ish
-     * is grouped behind a noun row that opens a side menu (see `_buildMenuGroup()`).
+     * Upload to Device and Browse Demos stay leaves so the two daily actions remain one click away;
+     * every collection-lifecycle and import/export action is grouped behind a noun row that opens a
+     * side menu (see `_buildMenuGroup()`).
      * Graph deletion and rename live in the graph-tab context menu.
      * @param {object} options - Build options.
      * @param {boolean} options.canUpload - Whether the deploy entry is enabled.
@@ -1706,20 +1707,15 @@ export class WorkspaceView extends ViewBase {
     _buildMenuItems({ canUpload }) {
         return [
             {
-                id: 'create-collection',
-                label: 'menu.item.createCollection',
-                icon: IconProvider.addCollection,
-            },
-            {
                 id: 'upload-to-device',
                 label: 'menu.item.uploadToDevice',
                 icon: IconProvider.deployCollection,
                 disabled: !canUpload,
             },
             {
-                id: 'delete-collection',
-                label: 'menu.item.deleteCollection',
-                icon: IconProvider.delete,
+                id: 'browse-demos',
+                label: 'menu.item.browseDemos',
+                icon: IconProvider.fileOpen,
             },
             { type: 'separator' },
             this._buildMenuGroup({
@@ -1727,6 +1723,11 @@ export class WorkspaceView extends ViewBase {
                 label: 'menu.group.collection',
                 icon: IconProvider.syncCollection,
                 items: [
+                    {
+                        id: 'create-collection',
+                        label: 'menu.item.createCollection',
+                        icon: IconProvider.addCollection,
+                    },
                     {
                         id: 'download-json',
                         label: 'menu.item.downloadJSON',
@@ -1737,10 +1738,11 @@ export class WorkspaceView extends ViewBase {
                         label: 'menu.item.uploadJSON',
                         icon: IconProvider.upload,
                     },
+                    { type: 'separator' },
                     {
-                        id: 'browse-demos',
-                        label: 'menu.item.browseDemos',
-                        icon: IconProvider.fileOpen,
+                        id: 'delete-collection',
+                        label: 'menu.item.deleteCollection',
+                        icon: IconProvider.delete,
                     },
                 ],
             }),
@@ -2684,7 +2686,7 @@ export class WorkspaceView extends ViewBase {
     }
 
     /**
-     * Open the demo shelf for the *Collection → Browse demos* leaf.
+     * Open the demo shelf for the *Browse demos* row of the workspace menu.
      *
      * The flow itself lives in `Workspace.openDemoPicker()`, because the welcome dialog's
      * *Browse demos* button reaches the same picker without a view: the workspace owns the shelf

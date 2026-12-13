@@ -223,6 +223,11 @@ defaults; `--host`, `--port`, and `--open-browser/--no-open-browser` override th
 non-loopback address prints a warning (never an error) while `enable_compile` or `enable_deploy` is
 true, because those endpoints can build and flash firmware.
 
+A bare `micro-otter` — what double-clicking `micro-otter.exe` sends — runs the same server with the
+browser launch forced on, so the click lands in the editor; the address still comes from the
+configuration above. Ask for `serve` when nothing should open a browser: a script, a container entry
+point, or a headless host.
+
 ## Devcontainer parity
 
 The devcontainer keeps working with **zero** configuration: `/opt/micropython`, `/opt/esp-idf`,

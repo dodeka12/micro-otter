@@ -43,6 +43,12 @@ duplicate these rules in harness-specific files.
 - Use git only in the terminal. Commits are signed; never use `--no-gpg-sign` or another signing
   bypass. The first commit of the day may require the user to enter a PGP passphrase. See the
   [git workflow skill](ai/skills/git-terminal-workflow/SKILL.md).
+- **Implementing a plan is implementing a plan.** A plan run commits to the branch that is already
+  checked out and stops there. It never creates, switches or deletes a branch on its own: on `main`,
+  stop and ask whether to open a branch, with a proposed name; on a feature branch whose name does not
+  match the plan, ask whether to use it or to branch from it. It never pushes, never pushes to `main`,
+  never merges and never opens or edits a pull request — pushing during a plan implementation and the
+  pull request are the user's own steps, taken only on an explicit request in that turn.
 
 ## Reporting to the user
 
@@ -116,8 +122,9 @@ at [.github/copilot-instructions.md](.github/copilot-instructions.md) link to th
 | [create-plan](ai/skills/create-plan/SKILL.md) | Planning work as a short, multi-phase, or iterative plan; multi-phase plans include a cumulative `handoff.md` |
 | [create-skills](ai/skills/create-skills/SKILL.md) | Creating or updating skills and harness adapters |
 | [document](ai/skills/document/SKILL.md) | Updating in-code, developer, or user documentation |
-| [git-terminal-workflow](ai/skills/git-terminal-workflow/SKILL.md) | Staging, committing, pushing, or other git operations |
-| [implement-plan](ai/skills/implement-plan/SKILL.md) | Executing steps from a plan in the plan tree, including per-phase handoffs and optional context compaction |
+| [git-terminal-workflow](ai/skills/git-terminal-workflow/SKILL.md) | Staging, committing, or other git operations; branching, pushing and merging only on the user's instruction |
+| [graph-json](ai/skills/graph-json/SKILL.md) | Writing or editing a collection document by hand — a demo, a fixture, a bug reproduction: the nine-key node record, the connector indices from the generated reference, the type's user page for its run-time behaviour, the validator command, and the report of any gap the pages leave |
+| [implement-plan](ai/skills/implement-plan/SKILL.md) | Executing steps from a plan in the plan tree, including per-phase handoffs and optional context compaction; commits to the current branch only, never a branch, push or pull request |
 | [pull-request-workflow](ai/skills/pull-request-workflow/SKILL.md) | Creating or updating a pull request |
 
 ## Planning
@@ -131,6 +138,9 @@ at [.github/copilot-instructions.md](.github/copilot-instructions.md) link to th
   and committing it; the next phase re-reads `overview.md` (Locked Decisions), `handoff.md`, and the
   phase file before editing. Manual context compaction (`/smol` / `/newtask`) happens only after the
   handoff is committed.
+- A plan is implemented on the branch it was written on or names in its overview. Ask before creating
+  or switching a branch, and never implement a plan on `main`; see the
+  [implement-plan](ai/skills/implement-plan/SKILL.md) scope boundary.
 - Plans are contributed like code: open an issue or a pull request, and expect the plan itself to be
   reviewed before the implementation. A change is complete when the gates in *Tooling defaults* pass in
   this repository.

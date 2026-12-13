@@ -47,6 +47,10 @@
                                 "en": "Custom",
                                 "de": "Eigener Wert"
                             },
+                            "description": {
+                                "en": "Emits a value you type in, in the data type you pick below.",
+                                "de": "Gibt einen selbst eingegebenen Wert in dem unten gewählten Datentyp aus."
+                            },
                             "activeControls": [
                                 "valueType",
                                 "floatValue",
@@ -60,6 +64,10 @@
                             "label": {
                                 "en": "Special",
                                 "de": "Spezialkonstante"
+                            },
+                            "description": {
+                                "en": "Emits a built-in constant such as Pi, Euler's number, or a degrees/radians factor.",
+                                "de": "Gibt eine eingebaute Konstante wie Pi, Eulers Zahl oder einen Grad-/Bogenmaß-Faktor aus."
                             },
                             "activeControls": [
                                 "specialValue"
@@ -92,6 +100,10 @@
                                 "en": "Float",
                                 "de": "Fließkomma"
                             },
+                            "description": {
+                                "en": "Emits the number in the Float Value field, fractions included.",
+                                "de": "Gibt die Zahl im Feld Fließkommawert samt Nachkommastellen aus."
+                            },
                             "activeControls": [
                                 "floatValue"
                             ],
@@ -106,6 +118,10 @@
                             "label": {
                                 "en": "Int",
                                 "de": "Ganzzahl"
+                            },
+                            "description": {
+                                "en": "Emits the number in the Int Value field with the fractional part truncated.",
+                                "de": "Gibt die Zahl im Feld Ganzzahlwert ohne Nachkommastellen aus."
                             },
                             "activeControls": [
                                 "intValue"
@@ -122,6 +138,10 @@
                                 "en": "Bool",
                                 "de": "Boolesch"
                             },
+                            "description": {
+                                "en": "Emits the state of the Bool Value checkbox as True or False.",
+                                "de": "Gibt den Zustand des Kontrollkästchens Boolescher Wert als True oder False aus."
+                            },
                             "activeControls": [
                                 "boolValue"
                             ],
@@ -136,6 +156,10 @@
                             "label": {
                                 "en": "String",
                                 "de": "Text"
+                            },
+                            "description": {
+                                "en": "Emits the text of the String Value field unchanged.",
+                                "de": "Gibt den Text des Felds Textwert unverändert aus."
                             },
                             "activeControls": [
                                 "stringValue"
@@ -461,6 +485,10 @@
                                 "en": "Add",
                                 "de": "Addieren"
                             },
+                            "description": {
+                                "en": "Adds the second operand to the first.",
+                                "de": "Addiert den zweiten Operanden zum ersten."
+                            },
                             "activeInputs": [
                                 "in0",
                                 "in1"
@@ -471,6 +499,10 @@
                             "label": {
                                 "en": "Subtract",
                                 "de": "Subtrahieren"
+                            },
+                            "description": {
+                                "en": "Subtracts the second operand from the first.",
+                                "de": "Subtrahiert den zweiten Operanden vom ersten."
                             },
                             "activeInputs": [
                                 "in0",
@@ -483,6 +515,10 @@
                                 "en": "Multiply",
                                 "de": "Multiplizieren"
                             },
+                            "description": {
+                                "en": "Multiplies the two operands.",
+                                "de": "Multipliziert die beiden Operanden."
+                            },
                             "activeInputs": [
                                 "in0",
                                 "in1"
@@ -493,6 +529,10 @@
                             "label": {
                                 "en": "Divide",
                                 "de": "Dividieren"
+                            },
+                            "description": {
+                                "en": "Divides the first operand by the second; a divisor of zero is an error at run time.",
+                                "de": "Dividiert den ersten Operanden durch den zweiten; ein Divisor von null ist zur Laufzeit ein Fehler."
                             },
                             "activeInputs": [
                                 "in0",
@@ -505,6 +545,10 @@
                                 "en": "Modulus",
                                 "de": "Modulo"
                             },
+                            "description": {
+                                "en": "Returns the remainder of the first operand divided by the second.",
+                                "de": "Liefert den Rest der Division des ersten Operanden durch den zweiten."
+                            },
                             "activeInputs": [
                                 "in0",
                                 "in1"
@@ -515,6 +559,10 @@
                             "label": {
                                 "en": "Power",
                                 "de": "Potenz"
+                            },
+                            "description": {
+                                "en": "Raises the first operand to the power of the second.",
+                                "de": "Potenziert den ersten Operanden mit dem zweiten."
                             },
                             "activeInputs": [
                                 "in0",
@@ -528,6 +576,10 @@
                                 "en": "Nth Root",
                                 "de": "N-te Wurzel"
                             },
+                            "description": {
+                                "en": "Returns the root of the first operand whose degree is the second operand.",
+                                "de": "Liefert die Wurzel des ersten Operanden, deren Grad der zweite Operand ist."
+                            },
                             "activeInputs": [
                                 "in0",
                                 "in1"
@@ -540,6 +592,10 @@
                                 "en": "Square Root",
                                 "de": "Quadratwurzel"
                             },
+                            "description": {
+                                "en": "Returns the square root of the first operand.",
+                                "de": "Liefert die Quadratwurzel des ersten Operanden."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -550,6 +606,10 @@
                             "label": {
                                 "en": "Square",
                                 "de": "Quadrat"
+                            },
+                            "description": {
+                                "en": "Multiplies the first operand by itself.",
+                                "de": "Multipliziert den ersten Operanden mit sich selbst."
                             },
                             "activeInputs": [
                                 "in0"
@@ -562,6 +622,10 @@
                                 "en": "Fraction",
                                 "de": "Bruchteil"
                             },
+                            "description": {
+                                "en": "Returns the fractional part of the first operand.",
+                                "de": "Liefert den Nachkommaanteil des ersten Operanden."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -572,6 +636,10 @@
                             "label": {
                                 "en": "Round",
                                 "de": "Runden"
+                            },
+                            "description": {
+                                "en": "Rounds the first operand to the number of decimal places you set.",
+                                "de": "Rundet den ersten Operanden auf die eingestellten Dezimalstellen."
                             },
                             "activeInputs": [
                                 "in0"
@@ -586,6 +654,10 @@
                                 "en": "Floor",
                                 "de": "Abrunden"
                             },
+                            "description": {
+                                "en": "Rounds the first operand down to the next whole number.",
+                                "de": "Rundet den ersten Operanden auf die nächste ganze Zahl ab."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -596,6 +668,10 @@
                             "label": {
                                 "en": "Ceiling",
                                 "de": "Aufrunden"
+                            },
+                            "description": {
+                                "en": "Rounds the first operand up to the next whole number.",
+                                "de": "Rundet den ersten Operanden auf die nächste ganze Zahl auf."
                             },
                             "activeInputs": [
                                 "in0"
@@ -608,6 +684,10 @@
                                 "en": "Exponential",
                                 "de": "Exponentialfunktion"
                             },
+                            "description": {
+                                "en": "Raises Euler's number to the first operand.",
+                                "de": "Potenziert Eulers Zahl mit dem ersten Operanden."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -618,6 +698,10 @@
                             "label": {
                                 "en": "Natural Log",
                                 "de": "Natürlicher Logarithmus"
+                            },
+                            "description": {
+                                "en": "Returns the natural logarithm of the first operand.",
+                                "de": "Liefert den natürlichen Logarithmus des ersten Operanden."
                             },
                             "activeInputs": [
                                 "in0"
@@ -630,6 +714,10 @@
                                 "en": "Logarithm",
                                 "de": "Logarithmus"
                             },
+                            "description": {
+                                "en": "Returns the logarithm of the first operand to the base of the second.",
+                                "de": "Liefert den Logarithmus des ersten Operanden zur Basis des zweiten."
+                            },
                             "activeInputs": [
                                 "in0",
                                 "in1"
@@ -641,6 +729,10 @@
                             "label": {
                                 "en": "sin",
                                 "de": "sin"
+                            },
+                            "description": {
+                                "en": "Returns the sine of the first operand, read in the angle unit you set.",
+                                "de": "Liefert den Sinus des ersten Operanden in der eingestellten Winkeleinheit."
                             },
                             "activeInputs": [
                                 "in0"
@@ -655,6 +747,10 @@
                                 "en": "cos",
                                 "de": "cos"
                             },
+                            "description": {
+                                "en": "Returns the cosine of the first operand, read in the angle unit you set.",
+                                "de": "Liefert den Kosinus des ersten Operanden in der eingestellten Winkeleinheit."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -667,6 +763,10 @@
                             "label": {
                                 "en": "tan",
                                 "de": "tan"
+                            },
+                            "description": {
+                                "en": "Returns the tangent of the first operand, read in the angle unit you set.",
+                                "de": "Liefert den Tangens des ersten Operanden in der eingestellten Winkeleinheit."
                             },
                             "activeInputs": [
                                 "in0"
@@ -681,6 +781,10 @@
                                 "en": "asin",
                                 "de": "asin"
                             },
+                            "description": {
+                                "en": "Returns the arc sine of the first operand, reported in the angle unit you set.",
+                                "de": "Liefert den Arkussinus des ersten Operanden in der eingestellten Winkeleinheit."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -693,6 +797,10 @@
                             "label": {
                                 "en": "acos",
                                 "de": "acos"
+                            },
+                            "description": {
+                                "en": "Returns the arc cosine of the first operand, reported in the angle unit you set.",
+                                "de": "Liefert den Arkuskosinus des ersten Operanden in der eingestellten Winkeleinheit."
                             },
                             "activeInputs": [
                                 "in0"
@@ -707,6 +815,10 @@
                                 "en": "atan",
                                 "de": "atan"
                             },
+                            "description": {
+                                "en": "Returns the arc tangent of the first operand, reported in the angle unit you set.",
+                                "de": "Liefert den Arkustangens des ersten Operanden in der eingestellten Winkeleinheit."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -719,6 +831,10 @@
                             "label": {
                                 "en": "atan2",
                                 "de": "atan2"
+                            },
+                            "description": {
+                                "en": "Returns the arc tangent of the first operand over the second, in the angle unit you set.",
+                                "de": "Liefert den Arkustangens des ersten Operanden über den zweiten in der eingestellten Winkeleinheit."
                             },
                             "activeInputs": [
                                 "in0",
@@ -734,6 +850,10 @@
                                 "en": "sinh",
                                 "de": "sinh"
                             },
+                            "description": {
+                                "en": "Returns the hyperbolic sine of the first operand, in radians.",
+                                "de": "Liefert den hyperbolischen Sinus des ersten Operanden im Bogenmaß."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -744,6 +864,10 @@
                             "label": {
                                 "en": "cosh",
                                 "de": "cosh"
+                            },
+                            "description": {
+                                "en": "Returns the hyperbolic cosine of the first operand, in radians.",
+                                "de": "Liefert den hyperbolischen Kosinus des ersten Operanden im Bogenmaß."
                             },
                             "activeInputs": [
                                 "in0"
@@ -756,6 +880,10 @@
                                 "en": "tanh",
                                 "de": "tanh"
                             },
+                            "description": {
+                                "en": "Returns the hyperbolic tangent of the first operand, in radians.",
+                                "de": "Liefert den hyperbolischen Tangens des ersten Operanden im Bogenmaß."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -766,6 +894,10 @@
                             "label": {
                                 "en": "asinh",
                                 "de": "asinh"
+                            },
+                            "description": {
+                                "en": "Returns the inverse hyperbolic sine of the first operand.",
+                                "de": "Liefert den Areasinus hyperbolicus des ersten Operanden."
                             },
                             "activeInputs": [
                                 "in0"
@@ -778,6 +910,10 @@
                                 "en": "acosh",
                                 "de": "acosh"
                             },
+                            "description": {
+                                "en": "Returns the inverse hyperbolic cosine of the first operand.",
+                                "de": "Liefert den Areakosinus hyperbolicus des ersten Operanden."
+                            },
                             "activeInputs": [
                                 "in0"
                             ],
@@ -788,6 +924,10 @@
                             "label": {
                                 "en": "atanh",
                                 "de": "atanh"
+                            },
+                            "description": {
+                                "en": "Returns the inverse hyperbolic tangent of the first operand.",
+                                "de": "Liefert den Areatangens hyperbolicus des ersten Operanden."
                             },
                             "activeInputs": [
                                 "in0"
@@ -1067,6 +1207,10 @@
                                 "en": "Clamp",
                                 "de": "Begrenzen"
                             },
+                            "description": {
+                                "en": "Limits the value to the Minimum..Maximum range, both bounds included.",
+                                "de": "Begrenzt den Wert auf den Bereich Minimum..Maximum, beide Grenzen eingeschlossen."
+                            },
                             "activeInputs": [
                                 "value",
                                 "min",
@@ -1079,6 +1223,10 @@
                             "label": {
                                 "en": "Wrap",
                                 "de": "Umlaufen"
+                            },
+                            "description": {
+                                "en": "Shifts a value outside the range by whole range widths, so the upper bound maps back to the lower one.",
+                                "de": "Verschiebt einen Wert außerhalb des Bereichs um ganze Bereichsbreiten, sodass die obere Grenze wieder auf die untere abbildet."
                             },
                             "activeInputs": [
                                 "value",
@@ -1093,6 +1241,10 @@
                                 "en": "Ping-Pong",
                                 "de": "Ping-Pong"
                             },
+                            "description": {
+                                "en": "Mirrors a value outside the range at each bound, so it bounces back and forth.",
+                                "de": "Spiegelt einen Wert außerhalb des Bereichs an jeder Grenze, sodass er hin und her läuft."
+                            },
                             "activeInputs": [
                                 "value",
                                 "min",
@@ -1105,6 +1257,10 @@
                             "label": {
                                 "en": "To Default",
                                 "de": "Auf Standard"
+                            },
+                            "description": {
+                                "en": "Replaces a value outside the range with the Default input.",
+                                "de": "Ersetzt einen Wert außerhalb des Bereichs durch den Eingang Default."
                             },
                             "activeInputs": [
                                 "value",
@@ -1418,6 +1574,10 @@
                                 "en": "Linear",
                                 "de": "Linear"
                             },
+                            "description": {
+                                "en": "Maps the value proportionally onto the output range.",
+                                "de": "Bildet den Wert proportional auf den Ausgangsbereich ab."
+                            },
                             "activeInputs": [
                                 "value",
                                 "inMin",
@@ -1431,6 +1591,10 @@
                             "label": {
                                 "en": "Power",
                                 "de": "Potenz"
+                            },
+                            "description": {
+                                "en": "Shapes the mapped position with the Exponent input, which gives a gamma curve.",
+                                "de": "Formt die abgebildete Position mit dem Eingang Exponent, was eine Gammakurve ergibt."
                             },
                             "activeInputs": [
                                 "value",
@@ -1447,6 +1611,10 @@
                                 "en": "Exponential",
                                 "de": "Exponentiell"
                             },
+                            "description": {
+                                "en": "Shapes the mapped position with an exponential curve whose steepness is the Sigma input.",
+                                "de": "Formt die abgebildete Position mit einer Exponentialkurve, deren Steilheit der Eingang Sigma ist."
+                            },
                             "activeInputs": [
                                 "value",
                                 "inMin",
@@ -1461,6 +1629,10 @@
                             "label": {
                                 "en": "Stepped",
                                 "de": "Stufen"
+                            },
+                            "description": {
+                                "en": "Splits the output range into the Steps levels and holds each one, with Quantization deciding where the next level starts.",
+                                "de": "Teilt den Ausgangsbereich in die Stufen des Eingangs Steps und hält jede, wobei Quantisierung entscheidet, wo die nächste Stufe beginnt."
                             },
                             "activeInputs": [
                                 "value",
@@ -1799,6 +1971,10 @@
                                 "en": "AND",
                                 "de": "UND"
                             },
+                            "description": {
+                                "en": "Emits True only when both operands are true.",
+                                "de": "Gibt nur True aus, wenn beide Operanden wahr sind."
+                            },
                             "activeInputs": [
                                 "in0",
                                 "in1"
@@ -1809,6 +1985,10 @@
                             "label": {
                                 "en": "OR",
                                 "de": "ODER"
+                            },
+                            "description": {
+                                "en": "Emits True when either operand is true.",
+                                "de": "Gibt True aus, wenn einer der Operanden wahr ist."
                             },
                             "activeInputs": [
                                 "in0",
@@ -1821,6 +2001,10 @@
                                 "en": "NOT",
                                 "de": "NICHT"
                             },
+                            "description": {
+                                "en": "Emits the inverse of the first operand and ignores the second.",
+                                "de": "Gibt die Umkehrung des ersten Operanden aus und ignoriert den zweiten."
+                            },
                             "activeInputs": [
                                 "in0"
                             ]
@@ -1830,6 +2014,10 @@
                             "label": {
                                 "en": "NOR",
                                 "de": "NOR"
+                            },
+                            "description": {
+                                "en": "Emits True only when neither operand is true.",
+                                "de": "Gibt nur True aus, wenn kein Operand wahr ist."
                             },
                             "activeInputs": [
                                 "in0",
@@ -1842,6 +2030,10 @@
                                 "en": "NAND",
                                 "de": "NAND"
                             },
+                            "description": {
+                                "en": "Emits True unless both operands are true.",
+                                "de": "Gibt True aus, außer wenn beide Operanden wahr sind."
+                            },
                             "activeInputs": [
                                 "in0",
                                 "in1"
@@ -1852,6 +2044,10 @@
                             "label": {
                                 "en": "XOR",
                                 "de": "XOR"
+                            },
+                            "description": {
+                                "en": "Emits True when exactly one operand is true.",
+                                "de": "Gibt True aus, wenn genau ein Operand wahr ist."
                             },
                             "activeInputs": [
                                 "in0",
@@ -3084,6 +3280,10 @@
                                 "en": "2",
                                 "de": "2"
                             },
+                            "description": {
+                                "en": "Forwards one of the 2 value inputs, chosen by the zero-based index.",
+                                "de": "Leitet einen der 2 Werteingänge weiter, gewählt über den nullbasierten Index."
+                            },
                             "activeInputs": [
                                 "index",
                                 "value_1",
@@ -3095,6 +3295,10 @@
                             "label": {
                                 "en": "3",
                                 "de": "3"
+                            },
+                            "description": {
+                                "en": "Forwards one of the 3 value inputs, chosen by the zero-based index.",
+                                "de": "Leitet einen der 3 Werteingänge weiter, gewählt über den nullbasierten Index."
                             },
                             "activeInputs": [
                                 "index",
@@ -3108,6 +3312,10 @@
                             "label": {
                                 "en": "4",
                                 "de": "4"
+                            },
+                            "description": {
+                                "en": "Forwards one of the 4 value inputs, chosen by the zero-based index.",
+                                "de": "Leitet einen der 4 Werteingänge weiter, gewählt über den nullbasierten Index."
                             },
                             "activeInputs": [
                                 "index",
@@ -3123,6 +3331,10 @@
                                 "en": "5",
                                 "de": "5"
                             },
+                            "description": {
+                                "en": "Forwards one of the 5 value inputs, chosen by the zero-based index.",
+                                "de": "Leitet einen der 5 Werteingänge weiter, gewählt über den nullbasierten Index."
+                            },
                             "activeInputs": [
                                 "index",
                                 "value_1",
@@ -3137,6 +3349,10 @@
                             "label": {
                                 "en": "6",
                                 "de": "6"
+                            },
+                            "description": {
+                                "en": "Forwards one of the 6 value inputs, chosen by the zero-based index.",
+                                "de": "Leitet einen der 6 Werteingänge weiter, gewählt über den nullbasierten Index."
                             },
                             "activeInputs": [
                                 "index",
@@ -3154,6 +3370,10 @@
                                 "en": "7",
                                 "de": "7"
                             },
+                            "description": {
+                                "en": "Forwards one of the 7 value inputs, chosen by the zero-based index.",
+                                "de": "Leitet einen der 7 Werteingänge weiter, gewählt über den nullbasierten Index."
+                            },
                             "activeInputs": [
                                 "index",
                                 "value_1",
@@ -3170,6 +3390,10 @@
                             "label": {
                                 "en": "8",
                                 "de": "8"
+                            },
+                            "description": {
+                                "en": "Forwards one of the 8 value inputs, chosen by the zero-based index.",
+                                "de": "Leitet einen der 8 Werteingänge weiter, gewählt über den nullbasierten Index."
                             },
                             "activeInputs": [
                                 "index",
@@ -3378,6 +3602,10 @@
                                 "en": "2",
                                 "de": "2"
                             },
+                            "description": {
+                                "en": "Collects the 2 item inputs into one tuple; an unconnected position becomes None.",
+                                "de": "Sammelt die 2 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                            },
                             "activeInputs": [
                                 "item_1",
                                 "item_2"
@@ -3388,6 +3616,10 @@
                             "label": {
                                 "en": "3",
                                 "de": "3"
+                            },
+                            "description": {
+                                "en": "Collects the 3 item inputs into one tuple; an unconnected position becomes None.",
+                                "de": "Sammelt die 3 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
                             },
                             "activeInputs": [
                                 "item_1",
@@ -3400,6 +3632,10 @@
                             "label": {
                                 "en": "4",
                                 "de": "4"
+                            },
+                            "description": {
+                                "en": "Collects the 4 item inputs into one tuple; an unconnected position becomes None.",
+                                "de": "Sammelt die 4 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
                             },
                             "activeInputs": [
                                 "item_1",
@@ -3414,6 +3650,10 @@
                                 "en": "5",
                                 "de": "5"
                             },
+                            "description": {
+                                "en": "Collects the 5 item inputs into one tuple; an unconnected position becomes None.",
+                                "de": "Sammelt die 5 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                            },
                             "activeInputs": [
                                 "item_1",
                                 "item_2",
@@ -3427,6 +3667,10 @@
                             "label": {
                                 "en": "6",
                                 "de": "6"
+                            },
+                            "description": {
+                                "en": "Collects the 6 item inputs into one tuple; an unconnected position becomes None.",
+                                "de": "Sammelt die 6 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
                             },
                             "activeInputs": [
                                 "item_1",
@@ -3443,6 +3687,10 @@
                                 "en": "7",
                                 "de": "7"
                             },
+                            "description": {
+                                "en": "Collects the 7 item inputs into one tuple; an unconnected position becomes None.",
+                                "de": "Sammelt die 7 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                            },
                             "activeInputs": [
                                 "item_1",
                                 "item_2",
@@ -3458,6 +3706,10 @@
                             "label": {
                                 "en": "8",
                                 "de": "8"
+                            },
+                            "description": {
+                                "en": "Collects the 8 item inputs into one tuple; an unconnected position becomes None.",
+                                "de": "Sammelt die 8 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
                             },
                             "activeInputs": [
                                 "item_1",
@@ -3884,6 +4136,10 @@
                                 "en": "Default Value",
                                 "de": "Standardwert"
                             },
+                            "description": {
+                                "en": "Reads the Default input for a position outside the tuple.",
+                                "de": "Liest den Eingang Default für eine Position außerhalb des Tupels."
+                            },
                             "activeInputs": [
                                 "tuple",
                                 "index",
@@ -3896,6 +4152,10 @@
                                 "en": "Clamp",
                                 "de": "Begrenzen"
                             },
+                            "description": {
+                                "en": "Reads the first or last element for a position outside the tuple.",
+                                "de": "Liest das erste oder letzte Element für eine Position außerhalb des Tupels."
+                            },
                             "activeInputs": [
                                 "tuple",
                                 "index"
@@ -3906,6 +4166,10 @@
                             "label": {
                                 "en": "Wrap",
                                 "de": "Umlauf"
+                            },
+                            "description": {
+                                "en": "Wraps a position outside the tuple around its length.",
+                                "de": "Lässt eine Position außerhalb des Tupels um dessen Länge umlaufen."
                             },
                             "activeInputs": [
                                 "tuple",

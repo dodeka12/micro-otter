@@ -13,6 +13,7 @@
 
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 import { AppEvent, AppPayload } from '../../src/micro_otter/nodes/html/js/core/app-event.js';
@@ -23,6 +24,18 @@ import {
     normalizeFunctionPort,
     normalizeFunctionPorts,
 } from '../../src/micro_otter/nodes/html/js/data/graph-function-signature.js';
+
+/**
+ * The graph settings stylesheet with its `@import` lines removed: jsdom cannot resolve the
+ * relative imports, and the rules under test all live in this file.
+ */
+const GRAPH_SETTINGS_CSS = readFileSync(
+    new URL(
+        '../../src/micro_otter/nodes/html/styles/standard/graph-settings-view.css',
+        import.meta.url
+    ),
+    'utf-8'
+).replace(/^@import[^;]+;[ \t]*$/gm, '');
 
 /** Strings the view asks for; a missing key would otherwise surface as the raw key. */
 const TRANSLATIONS = {
@@ -988,6 +1001,40 @@ describe('GraphSettingsView function ports', () => {
         switchExecutionType('continuous');
 
         assert.equal(iconGroup().hidden, true);
+    });
+
+    it('keeps the hidden function rows off the page through the stylesheet', () => {
+        const style = document.createElement('style');
+        style.textContent = GRAPH_SETTINGS_CSS;
+        document.head.appendChild(style);
+
+        attachFunctionView();
+        assert.equal(
+            dom.window.getComputedStyle(iconGroup()).display,
+            'flex',
+            'a function graph shows the icon row'
+        );
+
+        switchExecutionType('continuous');
+        assert.equal(
+            dom.window.getComputedStyle(iconGroup()).display,
+            'none',
+            'the row display must not outrank the [hidden] attribute'
+        );
+        assert.equal(
+            dom.window.getComputedStyle(descriptionGroup()).display,
+            'none',
+            'the description row hides the same way'
+        );
+
+        switchExecutionType('function');
+        assert.equal(
+            dom.window.getComputedStyle(iconGroup()).display,
+            'flex',
+            'switching back shows the icon row again'
+        );
+
+        style.remove();
     });
 
     it('writes a typed icon into the graph on commit', () => {

@@ -62,9 +62,12 @@ import {
     RELATED_NODE_GLOW_BLUR,
     SELECTED_NODE_GLOW_BLUR,
     RELATED_NODE_BODY_BRIGHTEN,
+    NODE_PLACEHOLDER_FONT,
+    NODE_PLACEHOLDER_LINE_HEIGHT,
 } from './node-ui-constants.js';
 import { MDI_CANVAS_FONT } from './mdi-glyph-font.js';
 import type { NodeCapabilityIssue } from '../core/node-capability-validator.js';
+import { createMissingNodeTypeIssue } from '../core/missing-node-type-issue.js';
 
 type NodeId = string;
 type ConnectorKind = 'input' | 'output';
@@ -125,6 +128,12 @@ interface NodeDataLike extends HelperNodeDataLike {
     inputs?: NodeInputLike[];
     outputs?: NodeOutputLike[];
     capabilityIssues?: NodeCapabilityIssue[];
+    /**
+     * Placeholder accessor as `NodeData` exposes it; a plain node record may instead carry the
+     * `definitionMissing` flag directly.
+     */
+    isDefinitionMissing?: () => boolean;
+    definitionMissing?: unknown;
 }
 
 interface RuntimeNodeTypeLike {
@@ -149,6 +158,13 @@ interface NodeUiRenderingContext {
     inputDefaultControlInstances: Map<NodeId, ControlUiLike>;
     getCurrentLocale?: () => string;
     getWorkspace?: () => WorkspaceLike | null;
+    /**
+     * Translate function used for the placeholder message in a node body.
+     *
+     * Optional: without it the message falls back to its built-in English text, which is what
+     * `createMissingNodeTypeIssue()` already guarantees.
+     */
+    translate?: ((key: string, params?: Record<string, unknown>) => string) | null;
 }
 
 interface HoverConnectorLike {
@@ -214,6 +230,154 @@ function getCapabilityIssues(data: NodeDataLike | null | undefined): NodeCapabil
 
 function hasNodeCapabilityIssues(data: NodeDataLike | null | undefined): boolean {
     return getCapabilityIssues(data).length > 0;
+}
+
+/**
+ * Whether a node is a placeholder — its type is absent from every installed definition.
+ *
+ * Reads `NodeData.isDefinitionMissing()` when the node is a model instance and falls back to the
+ * plain `definitionMissing` flag for a hand-built record, so a renderer test needs no model.
+ *
+ * @param data - Node state to inspect.
+ * @returns `true` while the node's type has no definition.
+ */
+function isPlaceholderNode(data: NodeDataLike | null | undefined): boolean {
+    if (!data || typeof data !== 'object') {
+        return false;
+    }
+
+    if (typeof data.isDefinitionMissing === 'function') {
+        return data.isDefinitionMissing() === true;
+    }
+
+    return data.definitionMissing === true;
+}
+
+/**
+ * Split text into lines that fit a width, word by word.
+ *
+ * A word wider than the available width is cut at the last character that fits, so a long type id
+ * cannot overflow the node. The number of lines is not limited here; the caller decides how many
+ * it can draw.
+ *
+ * @param ctx - Context whose `font` is the measuring font.
+ * @param text - Text to wrap.
+ * @param maxWidth - Available width in pixels.
+ * @returns One string per line; empty when no line fits.
+ */
+function wrapTextLines(
+    ctx: { measureText: (text: string) => TextMetrics },
+    text: string,
+    maxWidth: number
+): string[] {
+    const words = String(text ?? '')
+        .split(/\s+/)
+        .filter(Boolean);
+    const lines: string[] = [];
+    let current = '';
+
+    const fits = (candidate: string): boolean => ctx.measureText(candidate).width <= maxWidth;
+    const pushBrokenWord = (word: string): string => {
+        // Hard cut: the longest prefix that still fits, so an id without spaces stays inside.
+        let prefix = '';
+        let rest = word;
+        while (rest.length > 0) {
+            const candidate = prefix + rest.slice(0, 1);
+            if (!fits(candidate)) {
+                break;
+            }
+            prefix = candidate;
+            rest = rest.slice(1);
+        }
+        if (prefix) {
+            lines.push(prefix);
+        }
+        return rest;
+    };
+
+    words.forEach((word) => {
+        const candidate = current ? `${current} ${word}` : word;
+        if (fits(candidate)) {
+            current = candidate;
+            return;
+        }
+        if (current) {
+            lines.push(current);
+            current = '';
+        }
+        current = fits(word) ? word : pushBrokenWord(word);
+    });
+
+    if (current) {
+        lines.push(current);
+    }
+
+    return lines;
+}
+
+/**
+ * Draw the explanation a placeholder node carries in its body.
+ *
+ * The text is the missing-type message `createMissingNodeTypeIssue()` produces — the same text the
+ * graph panel lists in the node tooltip — so the body explains the red border in the user's
+ * language without a second message text. Lines that do not fit the body height are cut and the
+ * last drawn line ends in an ellipsis.
+ *
+ * @param ctx - Canvas context.
+ * @param data - Placeholder node state.
+ * @param textColor - Colour the message is drawn in.
+ * @param nodeUi - Rendering context, read for its translate function.
+ */
+function drawPlaceholderMessage(
+    ctx: CanvasRenderingContext2D,
+    data: NodeDataLike,
+    textColor: string,
+    nodeUi: NodeUiRenderingContext | null | undefined
+): void {
+    const message = createMissingNodeTypeIssue({
+        nodeId: data.id ?? null,
+        typeId: data.type,
+        translate: nodeUi?.translate ?? null,
+    }).message;
+
+    const bodyTop = data.y + NODE_HEADER_HEIGHT;
+    const bodyHeight = data.height - NODE_HEADER_HEIGHT;
+    const left = data.x + NODE_BODY_PADDING;
+    const maxWidth = data.width - NODE_BODY_PADDING * 2;
+    const maxLines = Math.floor((bodyHeight - NODE_BODY_PADDING) / NODE_PLACEHOLDER_LINE_HEIGHT);
+
+    if (!(maxWidth > 0) || maxLines < 1) {
+        return;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(data.x, data.y, data.width, data.height, NODE_CORNER_RADIUS);
+    ctx.clip();
+    ctx.fillStyle = textColor;
+    ctx.font = NODE_PLACEHOLDER_FONT;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+
+    const lines = wrapTextLines(ctx, message, maxWidth);
+    const drawn = lines.slice(0, maxLines);
+    if (lines.length > drawn.length && drawn.length > 0) {
+        drawn[drawn.length - 1] = fitTextToWidth(
+            ctx,
+            `${drawn[drawn.length - 1]} …`,
+            maxWidth
+        ).text;
+    }
+
+    drawn.forEach((line, index) => {
+        ctx.fillText(
+            line,
+            left,
+            bodyTop + NODE_BODY_PADDING + NODE_PLACEHOLDER_LINE_HEIGHT * (index + 0.5)
+        );
+    });
+
+    ctx.restore();
 }
 
 function hasControlCapabilityIssue(
@@ -471,7 +635,10 @@ export function drawNode(
     ctx.fillStyle = relatedHighlight
         ? brightenColor(style.bodyColor, RELATED_NODE_BODY_BRIGHTEN)
         : style.bodyColor;
-    const hasCapabilityIssue = hasNodeCapabilityIssues(data);
+    // A placeholder is drawn with the capability-error border for the same reason a node with an
+    // invalid pin is: it cannot work, and the border is how the graph says so.
+    const definitionMissing = isPlaceholderNode(data);
+    const hasCapabilityIssue = hasNodeCapabilityIssues(data) || definitionMissing;
     ctx.strokeStyle = hasCapabilityIssue
         ? CAPABILITY_ISSUE_BORDER_COLOR
         : selected
@@ -528,12 +695,16 @@ export function drawNode(
     const locale = nodeUi?.getCurrentLocale?.() || 'en';
     const runtimeTypeName = getRuntimeTypeName(nodeUi, data.type);
     const resolvedTypeName = mergeLocalizedTypeName(data.typeName ?? data.title, runtimeTypeName);
-    const title = resolveNodeDisplayName({
-        userName: data.userName,
-        typeName: resolvedTypeName,
-        type: data.type,
-        locale,
-    });
+    // A placeholder has no type name to show, so its header names the type id the document
+    // asked for — that string is what the user has to search for when installing the package.
+    const title = definitionMissing
+        ? String(data.type ?? '')
+        : resolveNodeDisplayName({
+              userName: data.userName,
+              typeName: resolvedTypeName,
+              type: data.type,
+              locale,
+          });
     const safeLeft =
         bounds.x + NODE_HEADER_ICON_INSET + NODE_HEADER_ICON_SIZE + NODE_HEADER_TITLE_PADDING;
     const safeRight = bounds.x + bounds.width - COLLAPSE_BUTTON_SIZE + NODE_HEADER_TITLE_PADDING;
@@ -554,38 +725,45 @@ export function drawNode(
         style.textColor
     );
 
-    // Connectors
-    drawConnectors(
-        ctx,
-        'input',
-        data,
-        hoverConnector,
-        draggingConnection,
-        style,
-        getConnectorPositionsFn,
-        nodeUi
-    );
-    drawConnectors(
-        ctx,
-        'output',
-        data,
-        hoverConnector,
-        draggingConnection,
-        style,
-        getConnectorPositionsFn,
-        nodeUi
-    );
-
-    // Controls (only when not collapsed)
-    if (!data.collapsed) {
-        drawControls(ctx, data, style.textColor, getVisibleControlsFn, nodeUi);
-        drawControlsConnectorSeparator(
+    // Connectors — a placeholder draws none: it has no ports, and inventing them would promise
+    // connections the node cannot honour. Links to it are not drawn either (see `connections-ui`).
+    if (!definitionMissing) {
+        drawConnectors(
             ctx,
+            'input',
             data,
-            getVisibleControlsFn,
+            hoverConnector,
+            draggingConnection,
+            style,
             getConnectorPositionsFn,
             nodeUi
         );
+        drawConnectors(
+            ctx,
+            'output',
+            data,
+            hoverConnector,
+            draggingConnection,
+            style,
+            getConnectorPositionsFn,
+            nodeUi
+        );
+    }
+
+    // Controls (only when not collapsed); a placeholder has none, its body explains itself instead.
+    if (!data.collapsed) {
+        if (definitionMissing) {
+            drawPlaceholderMessage(ctx, data, CAPABILITY_ISSUE_BORDER_COLOR, nodeUi);
+        } else {
+            drawControls(ctx, data, style.textColor, getVisibleControlsFn, nodeUi);
+            drawControlsConnectorSeparator(
+                ctx,
+                data,
+                getVisibleControlsFn,
+                getConnectorPositionsFn,
+                nodeUi
+            );
+        }
     }
 
     ctx.restore();

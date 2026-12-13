@@ -69,7 +69,7 @@ function createRuntimeCollectionStub() {
     };
 }
 
-test('loadCollection applies runtime migration once and persists clean version', async () => {
+test('loadCollection hydrates the nodes from their definitions without touching a clean version', async () => {
     await deleteDatabase();
 
     const store = new CollectionStore();
@@ -125,22 +125,30 @@ test('loadCollection applies runtime migration once and persists clean version',
     const loaded = await manager.loadCollection(id);
 
     assert.ok(loaded, 'Expected collection to load');
-    assert.equal(loaded.getVersionString(), '1.1.0');
+
+    const hydratedNode = loaded.getGraphArray()[0].getNodes()[0];
+    assert.deepEqual(hydratedNode.typeName, { en: 'Demo Node' });
+    assert.equal(hydratedNode.icon, 'demo-icon');
+    assert.equal(hydratedNode.color, '#123456');
+    assert.equal(hydratedNode.width, 180);
+    assert.equal(hydratedNode.controls.length, 1);
+    assert.equal(hydratedNode.inputs.length, 1);
+    assert.equal(hydratedNode.outputs.length, 1);
+
+    // Hydration is quiet (Locked Decision 3): the version stays where it was and the
+    // snapshot-less record is not written back.
+    assert.equal(loaded.getVersionString(), '1.0.0');
     assert.equal(loaded.getVersion().isDirty(), false);
 
     const persistedAfterFirstLoad = await adapter.get(id);
-    assert.equal(persistedAfterFirstLoad.version.minor, 1);
+    assert.equal(persistedAfterFirstLoad.version.minor, 0);
     assert.equal(persistedAfterFirstLoad.version.patch, 0);
     assert.equal(persistedAfterFirstLoad.version.dirty.minor, false);
 
     const persistedNode = persistedAfterFirstLoad.graphs[0].nodes[0];
-    assert.deepEqual(persistedNode.typeName, { en: 'Demo Node' });
-    assert.equal(persistedNode.icon, 'demo-icon');
-    assert.equal(persistedNode.color, '#123456');
-    assert.equal(persistedNode.width, 180);
-    assert.equal(persistedNode.controls.length, 1);
-    assert.equal(persistedNode.inputs.length, 1);
-    assert.equal(persistedNode.outputs.length, 1);
+    assert.deepEqual(persistedNode.controls, []);
+    assert.deepEqual(persistedNode.inputs, []);
+    assert.equal(persistedNode.icon, undefined);
 
     const managerReload = new CollectionManager({
         collectionStore: store,
@@ -149,13 +157,85 @@ test('loadCollection applies runtime migration once and persists clean version',
     const reloaded = await managerReload.loadCollection(id);
 
     assert.ok(reloaded, 'Expected collection to reload');
-    assert.equal(reloaded.getVersionString(), '1.1.0');
+    assert.equal(reloaded.getVersionString(), '1.0.0');
     assert.equal(reloaded.getVersion().isDirty(), false);
+    assert.deepEqual(
+        reloaded
+            .getGraphArray()[0]
+            .getNodes()[0]
+            .controls.map((control) => control.id),
+        ['mode']
+    );
+});
 
-    const persistedAfterSecondLoad = await adapter.get(id);
-    assert.equal(persistedAfterSecondLoad.version.minor, 1);
-    assert.equal(persistedAfterSecondLoad.version.patch, 0);
-    assert.deepEqual(persistedAfterSecondLoad.version.dirty, {
+test('loadCollection still bumps and re-saves a document that was dirty before the load', async () => {
+    await deleteDatabase();
+
+    const store = new CollectionStore();
+    const adapter = await store.getAdapter();
+    const id = '123e4567-e89b-42d3-a456-426614174003';
+
+    await adapter.put({
+        id,
+        title: 'Dirty Collection',
+        targetId: 'generic_micropython',
+        deviceRuntimeId: 'general',
+        version: {
+            major: 1,
+            minor: 0,
+            patch: 0,
+            dirty: { major: false, minor: true, patch: false },
+        },
+        graphs: [
+            {
+                id: 'graph-1',
+                name: 'Graph 1',
+                triggerIntervalMs: 100,
+                highlightColor: '#16a34a',
+                nodes: [
+                    {
+                        id: 'node-1',
+                        type: 'demo-node',
+                        x: 0,
+                        y: 0,
+                        width: 140,
+                        height: 90,
+                        inputs: [],
+                        outputs: [],
+                        controls: [],
+                        controlValues: {},
+                        inputDefaults: {},
+                    },
+                ],
+                connections: [],
+                nodeCounter: 1,
+                viewportConfig: { translateX: 0, translateY: 0, scale: 1 },
+            },
+        ],
+        activeGraphIdx: 0,
+    });
+
+    const manager = new CollectionManager({
+        collectionStore: store,
+        runtimeCollection: createRuntimeCollectionStub(),
+    });
+    const loaded = await manager.loadCollection(id);
+
+    assert.ok(loaded, 'Expected collection to load');
+    assert.equal(loaded.getVersionString(), '1.1.0');
+    assert.equal(loaded.getVersion().isDirty(), false);
+    assert.deepEqual(
+        loaded
+            .getGraphArray()[0]
+            .getNodes()[0]
+            .controls.map((control) => control.id),
+        ['mode']
+    );
+
+    const persistedAfterLoad = await adapter.get(id);
+    assert.equal(persistedAfterLoad.version.minor, 1);
+    assert.equal(persistedAfterLoad.version.patch, 0);
+    assert.deepEqual(persistedAfterLoad.version.dirty, {
         major: false,
         minor: false,
         patch: false,

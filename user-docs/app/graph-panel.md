@@ -88,7 +88,7 @@ The toolbar above the canvas holds the graph-level settings.
 |---|---|
 | Align nodes to grid | snaps every node to the grid in one undoable step |
 | Execution Type | Startup, Loop, Interrupt, Event or Function |
-| Interval (ms) | Loop only; `0` yields without waiting |
+| Interval (ms) | Loop only; the period between the start of one pass and the next. `0` yields without waiting |
 | Interrupt | Interrupt only |
 | Signals, Trigger mode | Event only; Any or All, plus run once at startup |
 | Function fields | Function only; category, icon, description, inputs, outputs |
@@ -101,7 +101,10 @@ colours reflect the execution type.
 The palette also offers a Documentation Area: drag it onto the canvas for a coloured, resizable box of
 notes and formulas. It supports Markdown and `$…$` inline math, has its own menu for edit, colour,
 rename, font size, align, cut/copy/paste/duplicate, fit to selection and delete, and it can be
-duplicated with the rest of a selection.
+duplicated with the rest of a selection. Drag it by its title bar to move it and resize it from the
+bottom-right, top-right or bottom-left corner, or from its left, right or bottom edge; its body text
+comes in four sizes, up to Extra Large. Selecting it brings its frame and handles to the front, above
+any nodes inside it.
 
 ## Undo and redo
 

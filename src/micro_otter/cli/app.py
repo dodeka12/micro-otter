@@ -4,7 +4,9 @@ This module defines the top-level ``micro-otter`` Typer application. It exposes
 ``serve``, ``info``, ``compile-runtime``/``cr``, ``deploy-runtime``/``dr``,
 ``firmware``/``fw``, ``compile-mpy``/``cmpy``, the ``toolchain`` group
 (``status``/``install``), the ``webapp`` group (``build``/``upload``), and ``doctor``;
-every command resolves configuration through :mod:`micro_otter.config`.
+every command resolves configuration through :mod:`micro_otter.config`. A bare
+invocation — what a double-clicked ``micro-otter.exe`` sends — runs ``serve`` and
+launches the browser instead of printing usage.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from micro_otter.cli.info import (
     render_devices_table,
     render_targets_table,
 )
+from micro_otter.cli.nodes import nodes_app
 from micro_otter.cli.state import (
     CliState,
     SerialPort,
@@ -111,7 +114,11 @@ from micro_otter.tools.host_policy import is_loopback_host
 DEFAULT_LOG_LEVEL = "INFO"
 DEFAULT_LOG_FORMAT = "%(levelname)s %(name)s %(message)s"
 
-app = typer.Typer(add_completion=False, help="Micro-Otter command line interface")
+app = typer.Typer(
+    add_completion=False,
+    no_args_is_help=False,
+    help="Micro-Otter command line interface; with no command it serves the editor",
+)
 
 
 def _resolve_workspace_root(start: Path | None = None) -> Path:
@@ -311,7 +318,13 @@ def _root(
         help="Logging format string",
     ),
 ) -> None:
-    """Common options applied before subcommands run."""
+    """Apply the shared options, then serve when no subcommand was named.
+
+    A bare invocation — what double-clicking ``micro-otter.exe`` sends — starts the
+    server and launches the browser, so the click ends in the editor. ``serve``
+    keeps the configured browser behaviour, so a script, a container, or a
+    headless host asks for ``serve`` explicitly.
+    """
 
     try:
         _configure_logging(log_level, log_format)
@@ -320,8 +333,10 @@ def _root(
         raise typer.Exit(code=2) from exc
 
     if ctx.invoked_subcommand is None:
-        typer.echo(ctx.get_help())
-        raise typer.Exit()
+        # A bare invocation runs the body behind ``serve``; only the browser launch
+        # is forced on, so ``micro-otter.toml``, the ``MICRO_OTTER_*`` variables and
+        # the platform defaults still decide the address.
+        _serve(open_browser=True)
 
 
 def _display_host(host: str) -> str:
@@ -352,44 +367,20 @@ def _open_browser_when_ready(url: str, delay: float = 1.0) -> None:
     timer.start()
 
 
-@app.command()
-def serve(
-    host: str | None = typer.Option(
-        None,
-        "--host",
-        help="Host/IP to bind (default: 127.0.0.1)",
-    ),
-    port: int | None = typer.Option(
-        None,
-        "--port",
-        help="Port to serve the node editor (default: 8000)",
-        min=1,
-        max=65535,
-    ),
-    open_browser: bool | None = typer.Option(
-        None,
-        "--open-browser/--no-open-browser",
-        help="Open the editor in the default browser once the server is listening",
-    ),
-    no_protection: bool = typer.Option(
-        False,
-        "--no-protection",
-        help="Disable direct access protection (allows direct navigation to all paths)",
-    ),
-    config: Path | None = typer.Option(
-        None,
-        "--config",
-        help="Path to micro-otter.toml",
-    ),
+def _serve(
+    host: str | None = None,
+    port: int | None = None,
+    open_browser: bool | None = None,
+    no_protection: bool = False,
+    config: Path | None = None,
 ) -> None:
-    """Serve the Micro-Otter app and its WebSocket serial bridge on a single port.
+    """Serve the editor and the serial bridge on one port — the body behind ``serve``.
 
-    The bind address, port, and browser behaviour come from ``micro-otter.toml``,
-    the ``MICRO_OTTER_HOST`` / ``MICRO_OTTER_PORT`` / ``MICRO_OTTER_OPEN_BROWSER``
-    environment variables, or the platform defaults (``127.0.0.1:8000``), in that
-    order of precedence; ``--host`` / ``--port`` / ``--open-browser`` override all
-    of them.
+    ``None`` leaves a value to ``micro-otter.toml``, the ``MICRO_OTTER_*`` variables,
+    or the platform default, so a caller names only what it decides: the bare
+    invocation in :func:`_root` names the browser launch and nothing else.
     """
+
     # Imported lazily to avoid a circular import via micro_otter.cli.state.
     from micro_otter.tools.serial_bridge import run_bridge
 
@@ -428,6 +419,55 @@ def serve(
     except Exception as exc:  # pragma: no cover - unexpected
         typer.echo(f"Server error: {exc}")
         raise typer.Exit(code=1) from exc
+
+
+@app.command()
+def serve(
+    host: str | None = typer.Option(
+        None,
+        "--host",
+        help="Host/IP to bind (default: 127.0.0.1)",
+    ),
+    port: int | None = typer.Option(
+        None,
+        "--port",
+        help="Port to serve the node editor (default: 8000)",
+        min=1,
+        max=65535,
+    ),
+    open_browser: bool | None = typer.Option(
+        None,
+        "--open-browser/--no-open-browser",
+        help="Open the editor in the default browser once the server is listening",
+    ),
+    no_protection: bool = typer.Option(
+        False,
+        "--no-protection",
+        help="Disable direct access protection (allows direct navigation to all paths)",
+    ),
+    config: Path | None = typer.Option(
+        None,
+        "--config",
+        help="Path to micro-otter.toml",
+    ),
+) -> None:
+    """Serve the Micro-Otter app and its WebSocket serial bridge on a single port.
+
+    The bind address, port, and browser behaviour come from ``micro-otter.toml``,
+    the ``MICRO_OTTER_HOST`` / ``MICRO_OTTER_PORT`` / ``MICRO_OTTER_OPEN_BROWSER``
+    environment variables, or the platform defaults (``127.0.0.1:8000``), in that
+    order of precedence; ``--host`` / ``--port`` / ``--open-browser`` override all
+    of them. Running ``micro-otter`` with no command does the same with the browser
+    launch turned on, so a double-clicked exe lands in the editor.
+    """
+
+    _serve(
+        host=host,
+        port=port,
+        open_browser=open_browser,
+        no_protection=no_protection,
+        config=config,
+    )
 
 
 @app.command()
@@ -1859,6 +1899,9 @@ app.add_typer(toolchain_app, name="toolchain")
 
 # Add-on node package inventory and installation (see micro_otter.cli.addons).
 app.add_typer(addons_app, name="addons")
+
+# Node reference generation and drift check (see micro_otter.cli.nodes).
+app.add_typer(nodes_app, name="nodes")
 
 # Hosted web app build and upload (see micro_otter.cli.webapp).
 app.add_typer(webapp_app, name="webapp")

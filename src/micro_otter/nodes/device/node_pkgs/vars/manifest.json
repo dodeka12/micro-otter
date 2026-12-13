@@ -2,7 +2,7 @@
   "id": "vars",
   "name": "Variables",
   "description": "Collection-wide named variable store with a general array data type, scalar random value generation, and named pulse signals for cross-graph triggers.",
-  "version": "0.70.0",
+  "version": "0.72.1",
   "author": "Micro-Otter",
   "assetsRoot": "./",
   "nodeDefs": "node_definitions.json",

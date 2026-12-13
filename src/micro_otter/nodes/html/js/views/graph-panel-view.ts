@@ -117,10 +117,7 @@ import { createMissingNodeTypeIssue } from '../core/missing-node-type-issue.js';
 // bridges) into the shared registry at module load.
 import '../core/graph-topic-validator.js';
 import { resolveNodeWidth, resolveEffectiveMinWidth } from '../data/node-width.js';
-import {
-    buildControlValuesForRuntimeSnapshot,
-    collectRuntimeDefinitionNodePatches,
-} from '../data/runtime-node-definition-migration.js';
+import { buildControlValuesForRuntimeSnapshot, hasLocalizedText } from '../data/runtime-node-definition-migration.js';
 
 type NodeId = string;
 type Point = { x: number; y: number };
@@ -471,6 +468,8 @@ export class GraphPanelView extends ViewBase {
     _documentationAreaDrag: {
         areaId: string;
         mode: 'move' | 'resize';
+        /** The grabbed corner or edge; `null` outside a resize. */
+        edge: 'ne' | 'sw' | 'se' | 'e' | 'w' | 's' | null;
         startBounds: DocumentationAreaBounds;
         startWorld: { x: number; y: number };
     } | null;
@@ -1266,6 +1265,9 @@ export class GraphPanelView extends ViewBase {
                 type: control.type,
                 layout: control.layout,
                 label: this._cloneLocalizedValue(control.label),
+                ...(hasLocalizedText(control.description)
+                    ? { description: this._cloneLocalizedValue(control.description) }
+                    : {}),
                 default: control.defaultValue,
                 min: control.min,
                 max: control.max,
@@ -1385,33 +1387,6 @@ export class GraphPanelView extends ViewBase {
         });
 
         return nextInputDefaults;
-    }
-
-    _refreshExistingNodesFromRuntimeDefinitions() {
-        if (!this.graph?.getNodes || !this.graph?.updateNode) {
-            return;
-        }
-
-        const runtime = this._getCollectionRuntime();
-        if (!runtime?.getNodeType) {
-            return;
-        }
-
-        const { patches, updatedNodeIds } = collectRuntimeDefinitionNodePatches({
-            nodes: this.graph.getNodes(),
-            getNodeType: (typeId) => runtime.getNodeType(typeId),
-        });
-
-        patches.forEach((entry) => {
-            this.graph.updateNode(entry.nodeId, entry.patch);
-        });
-
-        if (
-            updatedNodeIds.length > 0 &&
-            typeof (this.graph as any).recomputeDynamicConnectorTyping === 'function'
-        ) {
-            (this.graph as any).recomputeDynamicConnectorTyping(updatedNodeIds);
-        }
     }
 
     async _resolveTargetCapabilitiesSnapshot(): Promise<TargetCapabilitySnapshot | null> {
@@ -3081,7 +3056,8 @@ export class GraphPanelView extends ViewBase {
     /**
      * Hit-test documentation areas under a world position.
      * @param {{x:number,y:number}} posWorld - Pointer position in world coordinates.
-     * @returns {{areaId:string, zone:string}|null} Hit or null.
+     * @returns {{areaId:string, zone:string, edge?:string}|null} Hit or null; `edge` names the
+     * grabbed corner or edge and is absent on header and body hits.
      * @private
      */
     _hitTestDocumentationArea(posWorld) {
@@ -3091,8 +3067,37 @@ export class GraphPanelView extends ViewBase {
     }
 
     /**
+     * Resize band of the *selected* documentation area under a world position.
+     *
+     * Only the selected box is tested, and only against its own bounds: its frame is painted on the
+     * chrome layer, above every node, so the band it covers is the one place where the painted
+     * affordance and the press order would otherwise disagree. Testing this one area — rather than
+     * filtering a general hit — is also what keeps a second box that overlaps the band from
+     * shadowing it, because the frame is painted above that box too.
+     * @param {{x:number,y:number}} posWorld - Pointer position in world coordinates.
+     * @returns {{areaId:string, zone:string, edge?:string}|null} Resize hit on the selected area, or
+     * null when nothing is selected or the pointer is off its band.
+     * @private
+     */
+    _hitTestActiveDocumentationAreaEdge(posWorld) {
+        const areaId = this.activeDocumentationAreaId;
+        if (!areaId) {
+            return null;
+        }
+        const areas = (this.graph?.getDocumentationAreas?.() ?? []).filter(
+            (area) => area.id === areaId
+        );
+        if (areas.length === 0) {
+            return null;
+        }
+        const hit = hitTestDocumentationAreas(posWorld, areas, this.viewport?.scale ?? 1);
+        return hit && hit.zone === 'resize' ? hit : null;
+    }
+
+    /**
      * Start a move/resize gesture on a documentation area.
-     * @param {{areaId:string, zone:string}} hit - Hit result from the interaction module.
+     * @param {{areaId:string, zone:string, edge?:string}} hit - Hit result from the interaction
+     * module; a resize hit without an `edge` resizes from the bottom-right corner.
      * @param {MouseEvent} event - Originating mouse event.
      * @private
      */
@@ -3110,15 +3115,17 @@ export class GraphPanelView extends ViewBase {
 
         const posWorld = this.screenToWorld(this.getCanvasPosScreenFromEvent(event));
         const mode = hit.zone === 'resize' ? 'resize' : 'move';
+        const edge = mode === 'resize' ? (hit.edge ?? 'se') : null;
 
         graph.startDocumentationAreaDrag?.(hit.areaId, mode);
         this._documentationAreaDrag = {
             areaId: hit.areaId,
             mode,
+            edge,
             startBounds: area.toData().bounds,
             startWorld: posWorld,
         };
-        this.setCursor(mode === 'resize' ? 'nwse-resize' : 'move');
+        this.setCursor(this.#documentationAreaCursor(hit));
         this.#attachDocumentDragListeners();
     }
 
@@ -3133,12 +3140,12 @@ export class GraphPanelView extends ViewBase {
         const graph = this.graph;
 
         if (!drag || !graph) {
-            const hit = this._hitTestDocumentationArea(posWorld);
+            const hit =
+                this._hitTestActiveDocumentationAreaEdge(posWorld) ??
+                this._hitTestDocumentationArea(posWorld);
             this.documentationLayer?.setHoveredArea(hit ? hit.areaId : null);
             if (hit) {
-                this.setCursor(
-                    hit.zone === 'resize' ? 'nwse-resize' : hit.zone === 'header' ? 'move' : 'grab'
-                );
+                this.setCursor(this.#documentationAreaCursor(hit));
             }
             return false;
         }
@@ -3161,37 +3168,142 @@ export class GraphPanelView extends ViewBase {
             }
             nextBounds = { x, y, width: start.width, height: start.height };
         } else {
-            let width = Math.max(DOCUMENTATION_AREA_MIN_SIZE.width, start.width + deltaX);
-            let height = Math.max(DOCUMENTATION_AREA_MIN_SIZE.height, start.height + deltaY);
-            if (snap) {
-                width = Math.max(
-                    DOCUMENTATION_AREA_MIN_SIZE.width,
-                    Math.round((start.x + width) / step) * step - start.x
-                );
-                height = Math.max(
-                    DOCUMENTATION_AREA_MIN_SIZE.height,
-                    Math.round((start.y + height) / step) * step - start.y
-                );
-            }
-            nextBounds = { x: start.x, y: start.y, width, height };
+            nextBounds = this.#resizeDocumentationAreaBounds(
+                start,
+                drag.edge,
+                deltaX,
+                deltaY,
+                step,
+                snap
+            );
         }
 
         graph.setDocumentationAreaBounds?.(
             drag.areaId,
-            this.#clampDocumentationAreaBounds(nextBounds)
+            this.#clampDocumentationAreaBounds(nextBounds, drag)
         );
         return true;
     }
 
     /**
-     * Keep an area inside the graph's world extent while leaving it reachable.
+     * Compute the bounds for one resize step, pinning the edges opposite the grabbed one.
+     *
+     * Every call recomputes from the bounds the gesture started with, never from the last emitted
+     * bounds, so a clamped or snapped intermediate value cannot ratchet the box. The minimum size is
+     * enforced on the moving edge both before and after snapping, which is what stops a snapped edge
+     * from crossing the pinned one.
+     * @param {{x:number,y:number,width:number,height:number}} start - Bounds when the gesture began.
+     * @param {'ne'|'sw'|'se'|'e'|'w'|'s'|null} edge - Grabbed direction; `null` means bottom-right.
+     * @param {number} deltaX - Horizontal pointer travel in world units.
+     * @param {number} deltaY - Vertical pointer travel in world units.
+     * @param {number} step - Grid spacing used when snapping.
+     * @param {boolean} snap - Whether the moving edge lands on the grid.
+     * @returns {{x:number,y:number,width:number,height:number}} Bounds before clamping.
+     * @private
+     */
+    #resizeDocumentationAreaBounds(start, edge, deltaX, deltaY, step, snap) {
+        const direction = edge ?? 'se';
+        const movesRight = direction === 'e' || direction === 'ne' || direction === 'se';
+        const movesLeft = direction === 'w' || direction === 'sw';
+        // The south-west corner is the only corner that moves a horizontal *and* a vertical edge
+        // other than the bottom-right one; without it the grip would duplicate the west strip.
+        const movesDown = direction === 's' || direction === 'se' || direction === 'sw';
+        const movesUp = direction === 'ne';
+        const minWidth = DOCUMENTATION_AREA_MIN_SIZE.width;
+        const minHeight = DOCUMENTATION_AREA_MIN_SIZE.height;
+
+        let left = start.x;
+        let top = start.y;
+        let right = start.x + start.width;
+        let bottom = start.y + start.height;
+
+        if (movesRight) {
+            right = Math.max(left + minWidth, right + deltaX);
+        }
+        if (movesLeft) {
+            left = Math.min(right - minWidth, left + deltaX);
+        }
+        if (movesDown) {
+            bottom = Math.max(top + minHeight, bottom + deltaY);
+        }
+        if (movesUp) {
+            top = Math.min(bottom - minHeight, top + deltaY);
+        }
+
+        if (snap) {
+            if (movesRight) {
+                right = Math.max(left + minWidth, Math.round(right / step) * step);
+            }
+            if (movesLeft) {
+                left = Math.min(right - minWidth, Math.round(left / step) * step);
+            }
+            if (movesDown) {
+                bottom = Math.max(top + minHeight, Math.round(bottom / step) * step);
+            }
+            if (movesUp) {
+                top = Math.min(bottom - minHeight, Math.round(top / step) * step);
+            }
+        }
+
+        return { x: left, y: top, width: right - left, height: bottom - top };
+    }
+
+    /**
+     * Keep an area inside the graph's world extent.
+     *
+     * For a resize, the world origin limits only the edge that moves: the anchored edge never moves
+     * and the size is recomputed from it, so a west drag through the origin stops its left edge there
+     * instead of sliding the whole box. Without a gesture the box is merely kept visible, which is
+     * what a freshly dropped area needs.
      * @param {{x:number,y:number,width:number,height:number}} bounds - Candidate bounds.
+     * @param {{mode:string, edge:string|null}|null} [drag=null] - The gesture being streamed; `null`
+     * when the box is being created and only needs to stay visible.
      * @returns {{x:number,y:number,width:number,height:number}} Clamped bounds.
      * @private
      */
-    #clampDocumentationAreaBounds(bounds) {
-        const keepVisible = 40;
+    #clampDocumentationAreaBounds(bounds, drag = null) {
         const world = this.viewportModule?.gridSizeWorld ?? { width: 0, height: 0 };
+
+        if (drag?.mode === 'resize') {
+            const direction = drag.edge ?? 'se';
+            const maxWidth = Math.max(world.width, DOCUMENTATION_AREA_MIN_SIZE.width);
+            const maxHeight = Math.max(world.height, DOCUMENTATION_AREA_MIN_SIZE.height);
+            const width = Math.max(
+                DOCUMENTATION_AREA_MIN_SIZE.width,
+                Math.min(bounds.width, maxWidth)
+            );
+            const height = Math.max(
+                DOCUMENTATION_AREA_MIN_SIZE.height,
+                Math.min(bounds.height, maxHeight)
+            );
+
+            let x = bounds.x;
+            let y = bounds.y;
+            let clampedWidth = width;
+            let clampedHeight = height;
+
+            // A west or south-west drag anchors the right edge; only the left edge may hit the origin.
+            if (direction === 'w' || direction === 'sw') {
+                const right = bounds.x + bounds.width;
+                x = Math.max(0, right - width);
+                clampedWidth = right - x;
+            }
+            // A north-east drag anchors the bottom edge.
+            if (direction === 'ne') {
+                const bottom = bounds.y + bounds.height;
+                y = Math.max(0, bottom - height);
+                clampedHeight = bottom - y;
+            }
+
+            return {
+                x,
+                y,
+                width: Math.max(DOCUMENTATION_AREA_MIN_SIZE.width, clampedWidth),
+                height: Math.max(DOCUMENTATION_AREA_MIN_SIZE.height, clampedHeight),
+            };
+        }
+
+        const keepVisible = 40;
         const maxX = Math.max(0, world.width - keepVisible);
         const maxY = Math.max(0, world.height - keepVisible);
         const width = Math.max(
@@ -3210,6 +3322,39 @@ export class GraphPanelView extends ViewBase {
             height,
         };
     }
+    /**
+     * Pick the pointer cursor for a documentation-area hit.
+     *
+     * `nesw` is the diagonal that runs bottom-left to top-right, the drag axis of the north-east and
+     * south-west corners; `nwse` is its counterpart at the bottom-right corner. The two names are
+     * easy to swap by accident.
+     * @param {{zone:string, edge?:string}} hit - Hit under the pointer.
+     * @returns {string} A CSS cursor value for the grabbed direction.
+     * @private
+     */
+    #documentationAreaCursor(hit) {
+        if (hit.zone === 'header') {
+            return 'move';
+        }
+        if (hit.zone !== 'resize') {
+            return 'grab';
+        }
+
+        switch (hit.edge ?? 'se') {
+            case 'ne':
+            case 'sw':
+                return 'nesw-resize';
+            case 'e':
+            case 'w':
+                return 'ew-resize';
+            case 's':
+                return 'ns-resize';
+            default:
+                return 'nwse-resize';
+        }
+    }
+
+
 
     /**
      * End the active documentation-area gesture (the single history step happens here).
@@ -3509,7 +3654,7 @@ export class GraphPanelView extends ViewBase {
      * Routed through `updateDocumentationArea()` so the change is one regular
      * `documentation-area-updated` history step and can be undone.
      * @param {string} areaId - Area to change.
-     * @param {'small'|'normal'|'large'} fontSize - Requested preset.
+     * @param {'small'|'normal'|'large'|'xlarge'} fontSize - Requested preset.
      * @returns {boolean} True when the graph was asked to change the area.
      * @private
      */
@@ -4244,6 +4389,8 @@ export class GraphPanelView extends ViewBase {
         const context = {
             attachDocumentDragListeners: () => this.#attachDocumentDragListeners(),
             hitTestDocumentationArea: (posWorld) => this._hitTestDocumentationArea(posWorld),
+            hitTestActiveDocumentationAreaEdge: (posWorld) =>
+                this._hitTestActiveDocumentationAreaEdge(posWorld),
             onDocumentationAreaMouseDown: (hit, evt) =>
                 this._handleDocumentationAreaMouseDown(hit, evt),
             onDocumentationAreaDoubleClick: (hit) => this._editDocumentationArea(hit.areaId),
@@ -4292,6 +4439,8 @@ export class GraphPanelView extends ViewBase {
             updateClipboard: (evt) => this.clipboard.updateLastPointerPosition(evt),
             onDocumentationAreaPointerMove: (posWorld) =>
                 this._handleDocumentationAreaPointerMove(posWorld),
+            hitTestActiveDocumentationAreaEdge: (posWorld) =>
+                this._hitTestActiveDocumentationAreaEdge(posWorld),
             canvasSize: this.getCanvasSizeScreen(),
             canvasClientSize: this.getCanvasClientSizeScreen(),
             gridEnabled: this.gridEnabled,

@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "irq",
+      "name": "Interrupts",
+      "version": "0.2.2",
+      "types": [
+        {
+          "typeId": "irq.interrupt-input",
+          "localTypeId": "interrupt-input",
+          "packageId": "irq",
+          "title": {
+            "en": "Interrupt Input",
+            "de": "Interrupt-Eingang"
+          },
+          "category": "hardware",
+          "icon": "icons/bolt_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Binds a digital pin to a GPIO interrupt and exposes the arriving edges as a boolean, a running edge count and the current pin level.\n\nThe interrupt name connects this input to the irq-mode graphs and enable nodes that use the same name.",
+            "de": "Bindet einen digitalen Pin an einen GPIO-Interrupt und stellt ankommende Flanken als booleschen Wert, laufende Flankenzahl und aktuellen Pin-Pegel bereit.\n\nDer Interrupt-Name verbindet diesen Eingang mit den irq-Graphen und Enable-Knoten, die denselben Namen verwenden."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "triggered",
+              "name": {
+                "en": "Triggered",
+                "de": "Ausgelöst"
+              },
+              "description": {
+                "en": "True when an edge arrived since the last read.",
+                "de": "Wahr, wenn seit dem letzten Lesen eine Flanke ankam."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "count",
+              "name": {
+                "en": "Count",
+                "de": "Anzahl"
+              },
+              "description": {
+                "en": "Edges seen since the program started.",
+                "de": "Seit Programmstart gesehene Flanken."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "state",
+              "name": {
+                "en": "State",
+                "de": "Pegel"
+              },
+              "description": {
+                "en": "Current pin level.",
+                "de": "Aktueller Pegel des Pins."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Pin",
+                "de": "Pin"
+              },
+              "description": {
+                "en": "Digital pin observed by the interrupt.",
+                "de": "Digitaler Pin, den der Interrupt beobachtet."
+              },
+              "default": 0,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            },
+            {
+              "id": "trigger",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Trigger",
+                "de": "Auslöser"
+              },
+              "description": {
+                "en": "Signal edge or level that fires the interrupt.",
+                "de": "Signalflanke oder -pegel, die den Interrupt auslöst."
+              },
+              "default": "rising",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "rising",
+                  "label": {
+                    "en": "Rising edge",
+                    "de": "Steigende Flanke"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "falling",
+                  "label": {
+                    "en": "Falling edge",
+                    "de": "Fallende Flanke"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "change",
+                  "label": {
+                    "en": "Any edge",
+                    "de": "Jede Flanke"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "low",
+                  "label": {
+                    "en": "Low level",
+                    "de": "Low-Pegel"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "high",
+                  "label": {
+                    "en": "High level",
+                    "de": "High-Pegel"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "pull",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Pull Resistor",
+                "de": "Pull-Widerstand"
+              },
+              "description": {
+                "en": "Optional internal pull resistor.",
+                "de": "Optionaler interner Pull-Widerstand."
+              },
+              "default": null,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinPull",
+              "options": []
+            },
+            {
+              "id": "debounceMs",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Debounce (ms)",
+                "de": "Entprellen (ms)"
+              },
+              "description": {
+                "en": "Minimum time between two accepted edges; 0 disables debouncing.",
+                "de": "Mindestzeit zwischen zwei akzeptierten Flanken; 0 deaktiviert das Entprellen."
+              },
+              "default": 0,
+              "min": 0,
+              "max": 10000,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "triggerName",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Interrupt name",
+                "de": "Interrupt-Name"
+              },
+              "description": {
+                "en": "Name that irq-mode graphs and interrupt-enable nodes use to reach this input.",
+                "de": "Name, über den irq-Graphen und Interrupt-Enable-Knoten diesen Eingang erreichen."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "pin": 0,
+            "trigger": "rising",
+            "debounceMs": 0,
+            "triggerName": ""
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "irq.interrupt-enable",
+          "localTypeId": "interrupt-enable",
+          "packageId": "irq",
+          "title": {
+            "en": "Interrupt Enable",
+            "de": "Interrupt-Freigabe"
+          },
+          "category": "hardware",
+          "icon": "icons/toggle_on_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Enables or disables the interrupt input selected by name.\n\nA disabled interrupt still latches edges, but irq-mode graphs waiting on that name stay suspended.",
+            "de": "Aktiviert oder deaktiviert den über den Namen gewählten Interrupt-Eingang.\n\nEin deaktivierter Interrupt merkt sich weiterhin Flanken, aber irq-Graphen, die auf diesen Namen warten, bleiben angehalten."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, waiting irq-mode graphs do not wake up.",
+                "de": "Wenn deaktiviert, wachen wartende irq-Graphen nicht auf."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "triggerName",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Interrupt name",
+                "de": "Interrupt-Name"
+              },
+              "description": {
+                "en": "Interrupt input this node enables or disables.",
+                "de": "Interrupt-Eingang, den dieser Knoten aktiviert oder deaktiviert."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "irqTriggerNames",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "triggerName": ""
+          },
+          "seededInputValues": {
+            "enabled": true
+          }
+        }
+      ]
+    }
+  ]
+}

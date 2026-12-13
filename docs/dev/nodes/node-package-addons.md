@@ -8,4 +8,5 @@
 > [capability checks](addons/capability-checks.md), [installation](addons/installation.md),
 > and [build & deploy](addons/build-and-deploy.md).
 >
-> This page is kept as a redirect for older links.
+> This page is kept as a redirect for older links. Documenting an add-on's nodes is part of
+> [node definitions](addons/node-definitions.md#documenting-the-installed-nodes).

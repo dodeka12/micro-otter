@@ -2,7 +2,7 @@
   "id": "core",
   "name": "Core Nodes",
   "description": "Baseline input, math, and print nodes",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "author": "Micro-Otter",
   "assetsRoot": "./",
   "nodeDefs": "node_definitions.json",

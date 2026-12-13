@@ -24,6 +24,9 @@ micro-otter serve          # http://127.0.0.1:8000
 micro-otter doctor         # reports what is missing, with hints
 ```
 
+`micro-otter` with no command is the same server with the editor opened in your browser, which is how
+a double-clicked Windows exe starts it; `micro-otter serve` leaves the browser to the configuration.
+
 State lives under `~/.micro-otter` (override with `MICRO_OTTER_HOME`). The same wheel is the one
 attached to a release, so the two routes run identical code.
 

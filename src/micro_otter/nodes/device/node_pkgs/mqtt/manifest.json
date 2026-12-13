@@ -2,7 +2,7 @@
   "id": "mqtt",
   "name": "MQTT",
   "description": "MQTT broker publish and subscribe nodes.",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "author": "Micro-Otter",
   "assetsRoot": "./",
   "nodeDefs": "node_definitions.json",

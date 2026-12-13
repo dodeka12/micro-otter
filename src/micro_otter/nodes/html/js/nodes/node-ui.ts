@@ -135,7 +135,7 @@ interface RuntimeCollectionLike {
 
 interface I18nServiceLike {
     currentLocale?: string;
-    t?: (key: string) => string;
+    t?: (key: string, params?: Record<string, unknown>) => string;
 }
 
 interface WorkspaceLike {
@@ -384,6 +384,25 @@ export class NodeUi {
 
     getI18nService(): I18nServiceLike | null {
         return this._i18nService || this._workspace?.i18nService || null;
+    }
+
+    /**
+     * Translate an i18n key for canvas text this node draws itself.
+     *
+     * The node renderer receives the whole `NodeUi` as its context, so this method is how a
+     * translated message (the placeholder explanation in the body) reaches the canvas. Unknown
+     * keys come back as the key, which is exactly what callers with a built-in fallback expect.
+     *
+     * @param key - i18n key.
+     * @param params - Interpolation parameters.
+     * @returns Translated text, or `key` when no i18n service is bound.
+     */
+    translate(key: string, params: Record<string, unknown> = {}): string {
+        const i18nService = this.getI18nService();
+        if (i18nService && typeof i18nService.t === 'function') {
+            return i18nService.t(key, params);
+        }
+        return key;
     }
 
     getWorkspace(): WorkspaceLike | null {

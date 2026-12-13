@@ -32,6 +32,8 @@ type RuntimeNodeTypeControl = {
     type: string;
     layout?: unknown;
     label: LocalizedValue;
+    /** Localized sentence describing what the control changes. */
+    description?: LocalizedValue;
     defaultValue?: unknown;
     /**
      * Value used for a node saved before this control existed (see
@@ -211,6 +213,27 @@ function cloneLocalizedValue(value: unknown): unknown {
     return String(value);
 }
 
+/**
+ * Report whether a localized text value carries renderable text.
+ *
+ * Snapshot builders only emit an optional localized field when it is declared, so an absent
+ * description leaves a stored node record byte-identical instead of adding an empty object.
+ *
+ * @param value - Localized text (`string` or locale map) from a control or option definition.
+ * @returns `true` when at least one locale holds a non-blank string.
+ */
+export function hasLocalizedText(value: unknown): boolean {
+    if (typeof value === 'string') {
+        return value.trim().length > 0;
+    }
+    if (value && typeof value === 'object') {
+        return Object.values(value as Record<string, unknown>).some(
+            (entry) => typeof entry === 'string' && entry.trim().length > 0
+        );
+    }
+    return false;
+}
+
 export function buildRuntimeNodeTypeSnapshot(nodeType: RuntimeNodeType, typeId: string) {
     const controls =
         nodeType.controls?.map((control) => ({
@@ -218,6 +241,9 @@ export function buildRuntimeNodeTypeSnapshot(nodeType: RuntimeNodeType, typeId: 
             type: control.type,
             layout: control.layout,
             label: cloneLocalizedValue(control.label),
+            ...(hasLocalizedText(control.description)
+                ? { description: cloneLocalizedValue(control.description) }
+                : {}),
             default: control.defaultValue,
             min: control.min,
             max: control.max,

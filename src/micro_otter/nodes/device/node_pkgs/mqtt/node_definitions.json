@@ -140,6 +140,10 @@
                                 "en": "Single value",
                                 "de": "Einzelwert"
                             },
+                            "description": {
+                                "en": "Reads the payload as the Value Type you set, and the JSON Key picks a field inside a JSON payload.",
+                                "de": "Liest die Nutzlast als den gewählten Werttyp, und der JSON-Schlüssel wählt ein Feld innerhalb einer JSON-Nutzlast."
+                            },
                             "activeControls": [
                                 "valueType",
                                 "jsonKey"
@@ -150,6 +154,10 @@
                             "label": {
                                 "en": "JSON to store",
                                 "de": "JSON in Speicher"
+                            },
+                            "description": {
+                                "en": "Reads the outputs as usual and also copies the whole JSON payload into the Store each time it updates.",
+                                "de": "Liest die Ausgänge wie gewohnt und kopiert zusätzlich die gesamte JSON-Nutzlast bei jeder Aktualisierung in den Speicher."
                             },
                             "activeControls": [
                                 "storeNamespace"
@@ -445,6 +453,10 @@
                             "label": {
                                 "en": "Single value",
                                 "de": "Einzelwert"
+                            },
+                            "description": {
+                                "en": "Publishes the value arriving at the Value input.",
+                                "de": "Veröffentlicht den am Eingang Wert ankommenden Wert."
                             }
                         },
                         {
@@ -452,6 +464,10 @@
                             "label": {
                                 "en": "JSON from store",
                                 "de": "JSON aus Speicher"
+                            },
+                            "description": {
+                                "en": "Publishes the Store as one JSON object; without a Store nothing is sent.",
+                                "de": "Veröffentlicht den Speicher als ein JSON-Objekt; ohne Speicher wird nichts gesendet."
                             },
                             "activeControls": [
                                 "storeNamespace"
@@ -790,6 +806,10 @@
                             "label": {
                                 "en": "Single value",
                                 "de": "Einzelwert"
+                            },
+                            "description": {
+                                "en": "Publishes the Payload input, or the text in the Payload field when no input is connected.",
+                                "de": "Veröffentlicht den Eingang Nutzlast oder, wenn kein Eingang verbunden ist, den Text im Feld Nutzlast."
                             }
                         },
                         {
@@ -797,6 +817,10 @@
                             "label": {
                                 "en": "JSON from store",
                                 "de": "JSON aus Speicher"
+                            },
+                            "description": {
+                                "en": "Publishes the Store as one JSON object; without a Store nothing is sent.",
+                                "de": "Veröffentlicht den Speicher als ein JSON-Objekt; ohne Speicher wird nichts gesendet."
                             },
                             "activeControls": [
                                 "storeNamespace"

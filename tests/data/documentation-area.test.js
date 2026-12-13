@@ -43,14 +43,15 @@ describe('documentation-area: normalizeAreaColor', () => {
 });
 
 describe('documentation-area: normalizeAreaFontSize', () => {
-    it('accepts the three supported presets', () => {
+    it('accepts the four supported presets', () => {
         assert.equal(normalizeAreaFontSize('small'), 'small');
         assert.equal(normalizeAreaFontSize('normal'), 'normal');
         assert.equal(normalizeAreaFontSize('large'), 'large');
+        assert.equal(normalizeAreaFontSize('xlarge'), 'xlarge');
     });
 
     it('falls back to normal for malformed input', () => {
-        for (const value of ['huge', 'Small', '', null, undefined, 42, {}]) {
+        for (const value of ['huge', 'Small', 'XLarge', 'x-large', '', null, undefined, 42, {}]) {
             assert.equal(normalizeAreaFontSize(value), DOCUMENTATION_AREA_DEFAULT_FONT_SIZE);
         }
     });
@@ -165,5 +166,14 @@ describe('documentation-area: instance', () => {
         assert.equal(area.color, '#aabbcc');
         assert.equal(area.fontSize, 'large');
         assert.deepEqual(area.toData().bounds, { x: 0, y: 0, width: 320, height: 200 });
+    });
+
+    it('carries the extra-large preset through the setters and the payload', () => {
+        const area = new DocumentationArea({ fontSize: 'xlarge' });
+
+        assert.equal(area.fontSize, 'xlarge');
+        assert.equal(area.setFontSize('xlarge'), area);
+        assert.equal(area.toData().fontSize, 'xlarge');
+        assert.equal(DocumentationArea.fromData(area.toData()).fontSize, 'xlarge');
     });
 });

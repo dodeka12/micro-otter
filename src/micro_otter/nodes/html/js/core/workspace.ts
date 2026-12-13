@@ -15,6 +15,8 @@ import {
 import { generateUuidV4 } from '../data/uuid.js';
 import { DeviceRuntimeCollection } from '../data/device-runtime-collection.js';
 import { registerRuntimeDataTypesForCollection } from '../data/runtime-data-type-registration.js';
+import { createNodeDefinitionLookup } from '../data/node-definition-resolver.js';
+import type { DeviceRuntime } from '../data/device-runtime.js';
 import { ViewManager } from '../views/view-manager.js';
 import {
     ProgressTracker,
@@ -544,6 +546,7 @@ class Workspace extends AppEventEmitter {
 
                 const runtime = this.runtimeCollection.getRuntime(runtimeId);
                 registerRuntimeDataTypesForCollection(collection, runtime);
+                this.#installNodeDefinitionLookup(collection, runtime);
             }
             this.collectionManager.deserialize(this.config.collectionManager || {});
 
@@ -778,6 +781,30 @@ class Workspace extends AppEventEmitter {
     }
 
     /**
+     * Install the node-definition lookup of a collection from a runtime.
+     *
+     * Covers the collections that were materialised before a runtime was bound — an import,
+     * a restore or a demo insert — and re-hydrates every node when the runtime or its package
+     * set changes. Hydration is silent, so this never marks the collection dirty.
+     *
+     * @param collection Collection to hydrate.
+     * @param runtime Runtime that answers `getNodeType`; `null` clears the lookup.
+     */
+    #installNodeDefinitionLookup(collection: Collection, runtime: DeviceRuntime | null): void {
+        const getNodeType = runtime?.getNodeType;
+        collection.setNodeTypeDefinitionLookup(
+            createNodeDefinitionLookup({
+                // The runtime method reads its own package set, so it is bound back to the runtime.
+                getNodeType:
+                    typeof getNodeType === 'function'
+                        ? (typeId: string) => getNodeType.call(runtime, typeId) || null
+                        : null,
+                collection,
+            })
+        );
+    }
+
+    /**
      * Persist graph-level changes from the active collection and re-emit them at the workspace level.
      * @param {import('../core/app-event.js').AppEvent} event
      */
@@ -929,6 +956,7 @@ class Workspace extends AppEventEmitter {
             const runtime =
                 this.runtimeCollection?.getRuntime(activeCollection.getDeviceRuntimeId()) || null;
             registerRuntimeDataTypesForCollection(activeCollection, runtime);
+            this.#installNodeDefinitionLookup(activeCollection, runtime);
         }
 
         await this.#persistConfig();

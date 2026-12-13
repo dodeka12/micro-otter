@@ -41,6 +41,19 @@ Node definitions, transpiler, and code generation system.
 - [nodes/addons/index.md](nodes/addons/index.md) - Add-on node packages authoring guide:
   an overview of an add-on's parts (manifest, `moa_` module namespace, variants, node definitions,
   generators, capability checks) with per-feature detail documents under `nodes/addons/`.
+- [nodes/graph-json-format.md](nodes/graph-json-format.md) - The collection document a hand-written
+  demo, fixture or bug reproduction is written in: the nine keys a stored node carries, the connector
+  indices a connection names, the optional blocks other pages own, and the validator command that
+  checks the file before it is used.
+- [nodes/node-docs-generation.md](nodes/node-docs-generation.md) - The pipeline behind the generated
+  node reference: package resolution through the merged built-in/add-on view, the port model, the
+  Markdown and JSON writers, the versioned artefact beside each page, and the drift, coverage and
+  golden gates that keep it honest.
+- [nodes/generated/index.md](nodes/generated/index.md) - Generated node reference: per node package,
+  one page plus a `<package>.json` artefact with each connector's index and description and its
+  *Shown for* condition, the controls, the per-option reveal tables and the complete default control
+  values of every shipped type, written from the definitions by `uv run mo nodes docs` and gated by
+  `uv run mo nodes docs --check`.
 - [nodes/core-tuple-node-system.md](nodes/core-tuple-node-system.md) - The `core.tuple` value type
   and the built-in tuple nodes (`compose`, `decompose`, `tuple-select`) plus the single-channel
   `select`, the indexed N-way `select-index` mux, and the union rule that follows a node's active

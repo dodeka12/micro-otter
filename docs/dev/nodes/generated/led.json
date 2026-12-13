@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "led",
+      "name": "LED",
+      "version": "0.11.0",
+      "types": [
+        {
+          "typeId": "led.led-neopixel-output",
+          "localTypeId": "led-neopixel-output",
+          "packageId": "led",
+          "title": {
+            "en": "LED Strip (NeoPixel)",
+            "de": "LED-Streifen (NeoPixel)"
+          },
+          "category": "led",
+          "icon": "icons/lightstrip_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Drives an addressable WS2812/SK6812 (NeoPixel) strip from a single data pin.\n\nSet Count to match the physical number of LEDs and set Color Order and Color Model to match the hardware. For RGBW strips the white byte is sent last, so a three-letter Color Order is extended with W automatically. Unconnected channels are treated as 0. Single color uses Channel 0 for all three color bytes (a scalar or an array of length Count); RGB uses Channels 0–2; RGBW uses Channels 0–3. To drive a single multi-color addressable LED such as a board's onboard RGB LED, set Count to 1 and feed the channels with vars.array values of length Count in the 0..1 range.",
+            "de": "Steuert einen adressierbaren WS2812/SK6812-Streifen (NeoPixel) über einen einzelnen Daten-Pin.\n\nAnzahl auf die tatsächliche LED-Anzahl setzen und Farbreihenfolge und Farbmodell an die Hardware anpassen. Bei RGBW-Streifen wird das Weiß-Byte zuletzt gesendet; eine dreibuchstabige Farbreihenfolge wird daher automatisch um W ergänzt. Nicht verbundene Kanäle werden als 0 behandelt. Einzeln verwendet Kanal 0 für alle drei Farbbytes (Skalar oder Array der Länge Anzahl); RGB verwendet Kanäle 0–2; RGBW verwendet Kanäle 0–3. Für eine einzelne mehrfarbige adressierbare LED, z. B. die eingebaute RGB-LED eines Boards, Anzahl auf 1 setzen und die Kanäle mit vars.array-Werten der Länge Anzahl im Bereich 0..1 speisen."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the LED output is not updated.",
+                "de": "Wenn deaktiviert, wird die LED-Ausgabe nicht aktualisiert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "channel0",
+              "name": {
+                "en": "Channel 0",
+                "de": "Kanal 0"
+              },
+              "description": {
+                "en": "Single-color intensity or red channel.",
+                "de": "Einfarbige Helligkeit oder Rot-Kanal."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "channel1",
+              "name": {
+                "en": "Channel 1",
+                "de": "Kanal 1"
+              },
+              "description": {
+                "en": "Green channel.",
+                "de": "Grün-Kanal."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 3,
+              "id": "channel2",
+              "name": {
+                "en": "Channel 2",
+                "de": "Kanal 2"
+              },
+              "description": {
+                "en": "Blue channel.",
+                "de": "Blau-Kanal."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 4,
+              "id": "channel3",
+              "name": {
+                "en": "Channel 3",
+                "de": "Kanal 3"
+              },
+              "description": {
+                "en": "White channel (RGBW only).",
+                "de": "Weiß-Kanal (nur RGBW)."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Data Pin",
+                "de": "Daten-Pin"
+              },
+              "description": {
+                "en": "Data pin driving the strip.",
+                "de": "Daten-Pin, der den Streifen ansteuert."
+              },
+              "default": 2,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            },
+            {
+              "id": "count",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Count",
+                "de": "Anzahl"
+              },
+              "description": {
+                "en": "Number of LEDs in the strip. Count must match the physical LED count; array values beyond Count are truncated and missing values stay dark.",
+                "de": "Anzahl der LEDs im Streifen. Anzahl muss der tatsächlichen LED-Anzahl entsprechen; Array-Werte über Anzahl hinaus werden abgeschnitten und fehlende Werte bleiben dunkel."
+              },
+              "default": 60,
+              "min": 1,
+              "max": 4096,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "order",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Color Order",
+                "de": "Farbreihenfolge"
+              },
+              "description": {
+                "en": "Color order of the strip protocol. For Color Model = RGBW the white byte (W) is appended automatically as the fourth byte.",
+                "de": "Farbreihenfolge des Streifenprotokolls. Bei Farbmodell = RGBW wird das Weiß-Byte (W) automatisch als viertes Byte angehängt."
+              },
+              "default": "GRB",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "GRB",
+                  "label": {
+                    "en": "GRB",
+                    "de": "GRB"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "RGB",
+                  "label": {
+                    "en": "RGB",
+                    "de": "RGB"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "BRG",
+                  "label": {
+                    "en": "BRG",
+                    "de": "BRG"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "RBG",
+                  "label": {
+                    "en": "RBG",
+                    "de": "RBG"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "GBR",
+                  "label": {
+                    "en": "GBR",
+                    "de": "GBR"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "BGR",
+                  "label": {
+                    "en": "BGR",
+                    "de": "BGR"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "colorModel",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Color Model",
+                "de": "Farbmodell"
+              },
+              "description": {
+                "en": "How channel values are interpreted: Single color uses Channel 0 for all three color bytes (a scalar or an array of length Count); RGB uses Channels 0–2; RGBW uses Channels 0–3.",
+                "de": "Wie Kanalwerte interpretiert werden: Einzeln verwendet Kanal 0 für alle drei Farbbytes (Skalar oder Array der Länge Anzahl); RGB verwendet Kanäle 0–2; RGBW verwendet Kanäle 0–3."
+              },
+              "default": "rgb",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "single",
+                  "label": {
+                    "en": "Single color",
+                    "de": "Einzeln"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "rgb",
+                  "label": {
+                    "en": "RGB",
+                    "de": "RGB"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "rgbw",
+                  "label": {
+                    "en": "RGBW",
+                    "de": "RGBW"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "pin": 2,
+            "count": 60,
+            "order": "GRB",
+            "colorModel": "rgb"
+          },
+          "seededInputValues": {
+            "enabled": true
+          }
+        },
+        {
+          "typeId": "led.led-pwm-strip-output",
+          "localTypeId": "led-pwm-strip-output",
+          "packageId": "led",
+          "title": {
+            "en": "LED RGB Strip (PWM)",
+            "de": "LED-RGB-Streifen (PWM)"
+          },
+          "category": "led",
+          "icon": "icons/table_large_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Drives a non-addressable RGB LED or strip whose red, green, and blue channels are wired to three separate PWM pins.\n\nFeed the R, G, and B inputs with levels in the 0..1 range. Use this for common-anode or common-cathode RGB LEDs; for addressable WS2812/SK6812 LEDs use the NeoPixel node instead.",
+            "de": "Steuert eine nicht-adressierbare RGB-LED oder einen RGB-Streifen, deren Rot-, Grün- und Blau-Kanäle an drei separate PWM-Pins angeschlossen sind.\n\nDie Eingänge R, G und B mit Werten im Bereich 0..1 speisen. Geeignet für gemeinsame Anode oder gemeinsame Kathode; für adressierbare WS2812/SK6812-LEDs stattdessen den NeoPixel-Knoten verwenden."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the LED output is not updated.",
+                "de": "Wenn deaktiviert, wird die LED-Ausgabe nicht aktualisiert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "r",
+              "name": {
+                "en": "Red",
+                "de": "Rot"
+              },
+              "description": {
+                "en": "Red level (0..1).",
+                "de": "Rot-Pegel (0..1)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "g",
+              "name": {
+                "en": "Green",
+                "de": "Grün"
+              },
+              "description": {
+                "en": "Green level (0..1).",
+                "de": "Grün-Pegel (0..1)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 3,
+              "id": "b",
+              "name": {
+                "en": "Blue",
+                "de": "Blau"
+              },
+              "description": {
+                "en": "Blue level (0..1).",
+                "de": "Blau-Pegel (0..1)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "redPin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Red Pin",
+                "de": "Rot-Pin"
+              },
+              "description": {
+                "en": "PWM pin for the red channel.",
+                "de": "PWM-Pin für den Rot-Kanal."
+              },
+              "default": 0,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            },
+            {
+              "id": "greenPin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Green Pin",
+                "de": "Grün-Pin"
+              },
+              "description": {
+                "en": "PWM pin for the green channel.",
+                "de": "PWM-Pin für den Grün-Kanal."
+              },
+              "default": 1,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            },
+            {
+              "id": "bluePin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Blue Pin",
+                "de": "Blau-Pin"
+              },
+              "description": {
+                "en": "PWM pin for the blue channel.",
+                "de": "PWM-Pin für den Blau-Kanal."
+              },
+              "default": 2,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "redPin": 0,
+            "greenPin": 1,
+            "bluePin": 2
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "r": 0,
+            "g": 0,
+            "b": 0
+          }
+        },
+        {
+          "typeId": "led.led-single-output",
+          "localTypeId": "led-single-output",
+          "packageId": "led",
+          "title": {
+            "en": "Single LED",
+            "de": "Einzel-LED"
+          },
+          "category": "led",
+          "icon": "icons/lightbulb_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Drives a single-color LED from one PWM pin.\n\nValue sets the brightness in the 0..1 range. For a multi-color LED use the PWM RGB Strip node (three pins), or for an addressable LED use the NeoPixel node with Count 1.",
+            "de": "Steuert eine einzelne einfarbige LED über einen PWM-Pin.\n\nWert setzt die Helligkeit im Bereich 0..1. Für eine mehrfarbige LED den RGB-PWM-Streifen-Knoten (drei Pins) oder, für eine adressierbare LED, den NeoPixel-Knoten mit Anzahl 1 verwenden."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the LED output is not updated.",
+                "de": "Wenn deaktiviert, wird die LED-Ausgabe nicht aktualisiert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Brightness (0..1).",
+                "de": "Helligkeit (0..1)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "PWM Pin",
+                "de": "PWM-Pin"
+              },
+              "description": {
+                "en": "PWM pin driving the LED.",
+                "de": "PWM-Pin, der die LED ansteuert."
+              },
+              "default": 2,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "pin": 2
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": 0
+          }
+        }
+      ]
+    }
+  ]
+}

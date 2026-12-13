@@ -156,6 +156,13 @@ describe('GraphPanelView documentation-area actions', () => {
         historyManager.undo();
         assert.equal(area.fontSize, 'normal');
 
+        assert.equal(view._setDocumentationAreaFontSize(area.id, 'xlarge'), true);
+        assert.equal(area.fontSize, 'xlarge');
+        assert.equal(historyManager.getHistoryDepth(), depthBefore + 1);
+
+        historyManager.undo();
+        assert.equal(area.fontSize, 'normal');
+
         assert.equal(view._setDocumentationAreaFontSize('missing', 'small'), false);
     });
 

@@ -1,0 +1,647 @@
+{
+    "id": "ec272d2f-3e6f-48e8-8afd-5a98dc542e18",
+    "title": "LED Web Demo 1",
+    "targetId": "esp32_s3_mini",
+    "deviceRuntimeId": "general",
+    "version": {
+        "major": 2,
+        "minor": 0,
+        "patch": 4,
+        "dirty": {
+            "major": false,
+            "minor": false,
+            "patch": false
+        }
+    },
+    "webAssetGenerationMode": "compressed",
+    "metadata": {
+        "description": "",
+        "tags": [],
+        "author": "",
+        "licence": "",
+        "licenceUrl": "",
+        "source": ""
+    },
+    "verifiedRun": null,
+    "wiring": {
+        "version": 1,
+        "notes": {}
+    },
+    "diagram": {
+        "version": 1,
+        "fileName": "",
+        "caption": "",
+        "svg": ""
+    },
+    "graphs": [
+        {
+            "id": "init-graph",
+            "name": "Init",
+            "executionType": "startup",
+            "enabled": true,
+            "triggerName": "",
+            "signalNames": [],
+            "signalMode": "any",
+            "runOnStart": true,
+            "triggerIntervalMs": 500,
+            "highlightColor": "#5b7fc7",
+            "nodes": [
+                {
+                    "id": "1",
+                    "type": "webview.web-store-load",
+                    "userName": null,
+                    "x": 9792,
+                    "y": 4576,
+                    "width": 150,
+                    "collapsed": false,
+                    "controlValues": {},
+                    "inputDefaults": {
+                        "load": true
+                    }
+                }
+            ],
+            "connections": [],
+            "documentationAreas": [],
+            "viewportConfig": {
+                "translateX": 0,
+                "translateY": 0,
+                "scale": 1
+            }
+        },
+        {
+            "id": "graph-1",
+            "name": "Graph 1",
+            "executionType": "continuous",
+            "enabled": true,
+            "triggerName": "",
+            "signalNames": [],
+            "signalMode": "any",
+            "runOnStart": true,
+            "triggerIntervalMs": 500,
+            "highlightColor": "#5b7fc7",
+            "nodes": [
+                {
+                    "id": "1",
+                    "type": "vars.array-generate",
+                    "userName": null,
+                    "x": 10400,
+                    "y": 4896,
+                    "width": 150,
+                    "collapsed": false,
+                    "controlValues": {},
+                    "inputDefaults": {
+                        "count": 35
+                    }
+                },
+                {
+                    "id": "2",
+                    "type": "webview.web-root",
+                    "userName": null,
+                    "x": 9824,
+                    "y": 4448,
+                    "width": 184,
+                    "collapsed": false,
+                    "controlValues": {
+                        "title": "Micro Otter",
+                        "refreshIntervalMs": 500
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "4",
+                    "type": "webview.web-view-tile",
+                    "userName": null,
+                    "x": 10112,
+                    "y": 4640,
+                    "width": 155,
+                    "collapsed": false,
+                    "controlValues": {
+                        "title": "Config"
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "5",
+                    "type": "webview.web-view-number-input",
+                    "userName": null,
+                    "x": 10080,
+                    "y": 4896,
+                    "width": 171,
+                    "collapsed": false,
+                    "controlValues": {
+                        "minValue": 1,
+                        "maxValue": 100,
+                        "step": 1,
+                        "maxDigits": 6,
+                        "persist": true
+                    },
+                    "inputDefaults": {
+                        "title": "LED Count",
+                        "value": 35
+                    }
+                },
+                {
+                    "id": "6",
+                    "type": "webview.column",
+                    "userName": null,
+                    "x": 10112,
+                    "y": 4768,
+                    "width": 161,
+                    "collapsed": false,
+                    "controlValues": {
+                        "rowCount": 2
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "7",
+                    "type": "webview.web-view-button",
+                    "userName": null,
+                    "x": 10080,
+                    "y": 5152,
+                    "width": 161,
+                    "collapsed": false,
+                    "controlValues": {
+                        "label": "Save"
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "8",
+                    "type": "webview.web-store-save",
+                    "userName": null,
+                    "x": 10432,
+                    "y": 5408,
+                    "width": 150,
+                    "collapsed": false,
+                    "controlValues": {},
+                    "inputDefaults": {
+                        "enabled": true,
+                        "save": false
+                    }
+                },
+                {
+                    "id": "9",
+                    "type": "vars.array-set",
+                    "userName": null,
+                    "x": 10624,
+                    "y": 4832,
+                    "width": 194,
+                    "collapsed": false,
+                    "controlValues": {
+                        "setType": "fill",
+                        "indexMode": "clamp",
+                        "inplace": false,
+                        "clamp": false
+                    },
+                    "inputDefaults": {
+                        "index": 0,
+                        "value": 0,
+                        "start": 0,
+                        "width": -1,
+                        "stepWidth": 1,
+                        "numSteps": 2,
+                        "min": 0,
+                        "max": 1,
+                        "period": 30,
+                        "periodCount": 1,
+                        "phase": 0,
+                        "amplitude": 0.5,
+                        "offset": 0.5,
+                        "mean": 0.5,
+                        "stdDev": 0.15,
+                        "fillValue": 0
+                    }
+                },
+                {
+                    "id": "10",
+                    "type": "led.led-neopixel-output",
+                    "userName": null,
+                    "x": 11520,
+                    "y": 4832,
+                    "width": 196,
+                    "collapsed": false,
+                    "controlValues": {
+                        "pin": 4,
+                        "count": 100,
+                        "order": "GRB",
+                        "colorModel": "rgb"
+                    },
+                    "inputDefaults": {
+                        "enabled": true
+                    }
+                },
+                {
+                    "id": "11",
+                    "type": "webview.web-view-slider",
+                    "userName": null,
+                    "x": 10112,
+                    "y": 5568,
+                    "width": 171,
+                    "collapsed": false,
+                    "controlValues": {
+                        "minValue": 0,
+                        "maxValue": 100,
+                        "step": 1,
+                        "persist": true
+                    },
+                    "inputDefaults": {
+                        "title": "Brightness",
+                        "value": 100
+                    }
+                },
+                {
+                    "id": "12",
+                    "type": "webview.web-view-tile",
+                    "userName": null,
+                    "x": 10112,
+                    "y": 5312,
+                    "width": 155,
+                    "collapsed": false,
+                    "controlValues": {
+                        "title": "Settings"
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "13",
+                    "type": "webview.column",
+                    "userName": null,
+                    "x": 10112,
+                    "y": 5408,
+                    "width": 161,
+                    "collapsed": false,
+                    "controlValues": {
+                        "rowCount": 2
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "14",
+                    "type": "core.math",
+                    "userName": null,
+                    "x": 10464,
+                    "y": 5696,
+                    "width": 184,
+                    "collapsed": false,
+                    "controlValues": {
+                        "operation": "divide",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0
+                    },
+                    "inputDefaults": {
+                        "in0": 0,
+                        "in1": 100
+                    }
+                },
+                {
+                    "id": "16",
+                    "type": "vars.array-math",
+                    "userName": null,
+                    "x": 10912,
+                    "y": 4832,
+                    "width": 199,
+                    "collapsed": false,
+                    "controlValues": {
+                        "operation": "power",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0,
+                        "percent": 100,
+                        "clamp": false
+                    },
+                    "inputDefaults": {
+                        "a": 0,
+                        "b": 2.2
+                    }
+                },
+                {
+                    "id": "17",
+                    "type": "webview.row",
+                    "userName": null,
+                    "x": 9856,
+                    "y": 4608,
+                    "width": 179,
+                    "collapsed": false,
+                    "controlValues": {
+                        "columnCount": 2
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "18",
+                    "type": "webview.web-view-slider",
+                    "userName": null,
+                    "x": 10112,
+                    "y": 5792,
+                    "width": 171,
+                    "collapsed": false,
+                    "controlValues": {
+                        "minValue": 0,
+                        "maxValue": 100,
+                        "step": 1,
+                        "persist": true
+                    },
+                    "inputDefaults": {
+                        "title": "",
+                        "value": 50
+                    }
+                },
+                {
+                    "id": "19",
+                    "type": "core.math",
+                    "userName": null,
+                    "x": 10464,
+                    "y": 5856,
+                    "width": 184,
+                    "collapsed": false,
+                    "controlValues": {
+                        "operation": "divide",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0
+                    },
+                    "inputDefaults": {
+                        "in0": 0,
+                        "in1": 100
+                    }
+                },
+                {
+                    "id": "20",
+                    "type": "vars.array-math",
+                    "userName": null,
+                    "x": 11200,
+                    "y": 4864,
+                    "width": 199,
+                    "collapsed": false,
+                    "controlValues": {
+                        "operation": "multiply",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0,
+                        "percent": 100,
+                        "clamp": true
+                    },
+                    "inputDefaults": {
+                        "a": 0,
+                        "b": 0
+                    }
+                },
+                {
+                    "id": "21",
+                    "type": "vars.array-math",
+                    "userName": null,
+                    "x": 11200,
+                    "y": 5024,
+                    "width": 199,
+                    "collapsed": false,
+                    "controlValues": {
+                        "operation": "multiply",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0,
+                        "percent": 100,
+                        "clamp": true
+                    },
+                    "inputDefaults": {
+                        "a": 0,
+                        "b": 0
+                    }
+                },
+                {
+                    "id": "22",
+                    "type": "core.math",
+                    "userName": null,
+                    "x": 10752,
+                    "y": 5856,
+                    "width": 184,
+                    "collapsed": false,
+                    "controlValues": {
+                        "operation": "subtract",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0
+                    },
+                    "inputDefaults": {
+                        "in0": 1,
+                        "in1": 100
+                    }
+                }
+            ],
+            "connections": [
+                {
+                    "fromNode": "5",
+                    "fromIndex": 1,
+                    "toNode": "1",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "4",
+                    "fromIndex": 0,
+                    "toNode": "6",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "6",
+                    "fromIndex": 0,
+                    "toNode": "5",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "6",
+                    "fromIndex": 1,
+                    "toNode": "7",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "7",
+                    "fromIndex": 1,
+                    "toNode": "8",
+                    "toIndex": 1
+                },
+                {
+                    "fromNode": "1",
+                    "fromIndex": 0,
+                    "toNode": "9",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "12",
+                    "fromIndex": 0,
+                    "toNode": "13",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "13",
+                    "fromIndex": 0,
+                    "toNode": "11",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "11",
+                    "fromIndex": 1,
+                    "toNode": "14",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "14",
+                    "fromIndex": 0,
+                    "toNode": "9",
+                    "toIndex": 2
+                },
+                {
+                    "fromNode": "9",
+                    "fromIndex": 0,
+                    "toNode": "16",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "2",
+                    "fromIndex": 0,
+                    "toNode": "17",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "17",
+                    "fromIndex": 0,
+                    "toNode": "4",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "17",
+                    "fromIndex": 1,
+                    "toNode": "12",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "13",
+                    "fromIndex": 1,
+                    "toNode": "18",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "18",
+                    "fromIndex": 1,
+                    "toNode": "19",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "16",
+                    "fromIndex": 0,
+                    "toNode": "20",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "19",
+                    "fromIndex": 0,
+                    "toNode": "20",
+                    "toIndex": 1
+                },
+                {
+                    "fromNode": "20",
+                    "fromIndex": 0,
+                    "toNode": "10",
+                    "toIndex": 1
+                },
+                {
+                    "fromNode": "19",
+                    "fromIndex": 0,
+                    "toNode": "22",
+                    "toIndex": 1
+                },
+                {
+                    "fromNode": "22",
+                    "fromIndex": 0,
+                    "toNode": "21",
+                    "toIndex": 1
+                },
+                {
+                    "fromNode": "16",
+                    "fromIndex": 0,
+                    "toNode": "21",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "21",
+                    "fromIndex": 0,
+                    "toNode": "10",
+                    "toIndex": 2
+                }
+            ],
+            "documentationAreas": [
+                {
+                    "id": "1",
+                    "title": "Webpage Setup",
+                    "markdown": "This part defines what the web page that is generated by the device looks like.\n",
+                    "color": "#4a90d9",
+                    "contentAlign": "top",
+                    "fontSize": "large",
+                    "bounds": {
+                        "x": 9792,
+                        "y": 4352,
+                        "width": 544,
+                        "height": 1824
+                    }
+                },
+                {
+                    "id": "2",
+                    "title": "Save Settigs",
+                    "markdown": "This node stores all the values of the web controls that have \"Persist\" enabled, in a json file on the device. Note, that the values are loaded in the \"Init\" graph with a corresponding node.\n",
+                    "color": "#c061cb",
+                    "contentAlign": "top",
+                    "fontSize": "large",
+                    "bounds": {
+                        "x": 10368,
+                        "y": 5248,
+                        "width": 352,
+                        "height": 288
+                    }
+                },
+                {
+                    "id": "3",
+                    "title": "LED Values",
+                    "markdown": "Create an array with one entry per LED. Here, we set all values in the array to the same value.",
+                    "color": "#1c71d8",
+                    "contentAlign": "top",
+                    "fontSize": "large",
+                    "bounds": {
+                        "x": 10368,
+                        "y": 4704,
+                        "width": 1056,
+                        "height": 480
+                    }
+                },
+                {
+                    "id": "4",
+                    "title": "Write to LED Strip",
+                    "markdown": "Here we write the arrays to the LED strip using the micropython neo-pixel module. The LED strip must be one with WS2812b chips.",
+                    "color": "#4a90d9",
+                    "contentAlign": "top",
+                    "fontSize": "large",
+                    "bounds": {
+                        "x": 11456,
+                        "y": 4704,
+                        "width": 352,
+                        "height": 480
+                    }
+                },
+                {
+                    "id": "5",
+                    "title": "Math",
+                    "markdown": "Change the balues from range 0 to 100 to the range 0 to 1.",
+                    "color": "#4a90d9",
+                    "contentAlign": "top",
+                    "fontSize": "large",
+                    "bounds": {
+                        "x": 10368,
+                        "y": 5568,
+                        "width": 608,
+                        "height": 448
+                    }
+                }
+            ],
+            "viewportConfig": {
+                "translateX": -5042.266343979972,
+                "translateY": -2278.5893374253806,
+                "scale": 0.5303213506452942
+            }
+        }
+    ],
+    "activeGraphIdx": 1,
+    "history": null
+}

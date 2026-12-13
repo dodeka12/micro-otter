@@ -1,7 +1,7 @@
 // Copyright (c) 2025 Christian Perwass; SPDX-License-Identifier: GPL-3.0-only
 
-// The demo menu leaf: `Collection → Browse demos` sits after `upload-json` and routes into
-// `Workspace.openDemoPicker()`, the one flow shared with the welcome dialog. The dialog itself,
+// The demo menu leaf: `Browse demos` is a top-level row directly under `Upload to Device` and routes
+// into `Workspace.openDemoPicker()`, the one flow shared with the welcome dialog. The dialog itself,
 // the insert and its refusal are covered by `tests/core/workspace-demo-picker.test.js`.
 
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -105,18 +105,27 @@ describe('WorkspaceView demo menu leaf', () => {
         return view;
     }
 
-    it('offers Browse demos inside the collection group, after upload-json', () => {
+    it('offers Browse demos as a top-level leaf directly under Upload to Device', () => {
         const items = createView()._buildMenuItems({ canUpload: true });
-        const group = items.find((item) => item.id === 'group-collection');
+        const ids = items.map((item) => (item.type === 'separator' ? 'separator' : item.id));
 
-        assert.deepEqual(
-            group.menu.items.map((child) => child.id),
-            ['download-json', 'upload-json', 'browse-demos']
+        assert.equal(
+            ids.indexOf('browse-demos'),
+            ids.indexOf('upload-to-device') + 1,
+            'Browse demos is the row directly under Upload to Device'
         );
 
-        const leaf = group.menu.items.find((child) => child.id === 'browse-demos');
+        const leaf = items.find((item) => item.id === 'browse-demos');
+        assert.equal(leaf.menu, undefined, 'the row is a plain leaf, not a submenu row');
         assert.equal(leaf.label, 'menu.item.browseDemos');
         assert.equal(leaf.icon, IconProvider.fileOpen);
+
+        const group = items.find((item) => item.id === 'group-collection');
+        assert.equal(
+            group.menu.items.some((child) => child.id === 'browse-demos'),
+            false,
+            'the row has left the Collection submenu'
+        );
     });
 
     it('routes the leaf into the shared workspace picker flow exactly once', async () => {

@@ -62,7 +62,7 @@ describe('NodeData naming model', () => {
         assert.equal(node.title, 'My Node');
     });
 
-    it('toData() includes typeName and userName', () => {
+    it('keeps typeName in the in-memory copy and drops it from the persisted record', () => {
         const node = new NodeData({
             id: 9,
             type: 'core.constant',
@@ -70,10 +70,16 @@ describe('NodeData naming model', () => {
             userName: { en: 'Custom Name', de: 'Eigener Name' },
         });
 
-        const data = node.toData();
+        const stored = node.toData();
+        const internal = node.toInternalData();
 
-        assert.deepEqual(data.typeName, { en: 'Constant', de: 'Konstante' });
-        assert.deepEqual(data.userName, { en: 'Custom Name', de: 'Eigener Name' });
-        assert.equal(data.title, 'Custom Name');
+        // The definition snapshot is no longer stored: hydration rebuilds it on load.
+        assert.equal(Object.hasOwn(stored, 'typeName'), false);
+        assert.equal(Object.hasOwn(stored, 'title'), false);
+        assert.deepEqual(stored.userName, { en: 'Custom Name', de: 'Eigener Name' });
+
+        // The in-memory copy still carries it, so a duplicate or paste stays complete.
+        assert.deepEqual(internal.typeName, { en: 'Constant', de: 'Konstante' });
+        assert.equal(internal.title, 'Custom Name');
     });
 });

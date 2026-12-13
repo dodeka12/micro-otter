@@ -387,6 +387,32 @@ describe('graph panel stylesheet registration', () => {
         assert.match(css, /\.graph-panel-view__documentation-chrome\s*\{[^}]*z-index:\s*3/);
         assert.match(css, /\.graph-panel-doc-chrome__menu\s*\{[^}]*pointer-events:\s*auto/);
         assert.match(css, /\.graph-panel-doc-chrome__editor[\s\S]*?pointer-events:\s*auto/);
+        // Corner grips: one shared click-through box, placed and mirrored per corner.
+        assert.match(
+            css,
+            /\.graph-panel-doc-area__resize\s*\{[^}]*width:\s*14px[^}]*height:\s*14px[^}]*pointer-events:\s*none/,
+            'The corner grips share one 14px click-through box'
+        );
+        assert.match(css, /\[data-corner='se'\]\s*\{[^}]*right:\s*0[^}]*bottom:\s*0/);
+        assert.match(
+            css,
+            /\[data-corner='ne'\]\s*\{[^}]*right:\s*0[^}]*top:\s*0[^}]*transform:\s*scaleY\(-1\)/
+        );
+        assert.match(
+            css,
+            /\[data-corner='sw'\]\s*\{[^}]*left:\s*0[^}]*bottom:\s*0[^}]*transform:\s*scaleX\(-1\)/
+        );
+        // Selection frame: a 2.5px inset ring on the chrome root, in the area's own border colour.
+        assert.match(
+            css,
+            /\.graph-panel-doc-chrome\[data-active='true'\]\s*\{[^}]*border-radius:\s*8px/
+        );
+        assert.match(
+            css,
+            /\.graph-panel-doc-chrome\[data-active='true'\]\s*\{[^}]*box-shadow:\s*inset 0 0 0 2\.5px var\(--doc-area-border/
+        );
+        // The frame must not hang off the content root's modifier class, which nodes can cover.
+        assert.doesNotMatch(css, /\.graph-panel-doc-area--active\s*\{[^}]*box-shadow/);
     });
 
     it('ships the documentation-area typography contract', () => {
@@ -400,6 +426,11 @@ describe('graph panel stylesheet registration', () => {
         assert.match(css, /\[data-font-size='small'\][\s\S]*?--doc-area-font-size:\s*9px/);
         assert.match(css, /\[data-font-size='normal'\][\s\S]*?--doc-area-font-size:\s*11px/);
         assert.match(css, /\[data-font-size='large'\][\s\S]*?--doc-area-font-size:\s*14px/);
+        assert.match(css, /\[data-font-size='xlarge'\][\s\S]*?--doc-area-font-size:\s*18px/);
+        assert.match(
+            css,
+            /\.graph-panel-doc-area\[data-font-size='xlarge'\][\s\S]*?\.graph-panel-doc-chrome\[data-font-size='xlarge'\]/
+        );
         assert.match(
             css,
             /\.graph-panel-doc-area__body\s*\{[^}]*font-size:\s*var\(--doc-area-font-size,\s*11px\)/

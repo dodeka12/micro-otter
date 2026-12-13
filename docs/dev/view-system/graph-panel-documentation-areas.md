@@ -12,7 +12,7 @@ document describes how the feature is built.
 | 0 | `canvas.graph-panel-view__canvas-bg` | Background grid, then the area shading | `GraphPanelRendering.renderBackground()` |
 | 1 | `div.graph-panel-view__documentation` | Area titles, rendered Markdown | `GraphPanelDocumentationLayer` |
 | 2 | `canvas.graph-panel-view__canvas-node` | Connections, nodes, selection box, temp connection | `GraphPanelRendering.render()` |
-| 3 | `div.graph-panel-view__documentation-chrome` | Burger button, resize affordance, inline editors | `GraphPanelDocumentationLayer` |
+| 3 | `div.graph-panel-view__documentation-chrome` | Burger button, corner grips, the selected area's frame, inline editors | `GraphPanelDocumentationLayer` |
 
 The stack is produced twice over: DOM order inserts each layer in the right place, and
 `graph-panel-documentation-areas.css` pins the order with `z-index` 0/1/2/3 in case a host reorders
@@ -27,6 +27,21 @@ element below it. Everything the user reads therefore sits on layer 1 with `poin
 into* sits on layer 3: the burger button, the Markdown `<textarea>` and the title `<input>`. Layer 3
 is `pointer-events: none` as a whole, so only those few controls are interactive and nodes inside a
 box stay clickable.
+
+The grips and the frame are painted, not clicked. The three `graph-panel-doc-area__resize` grips are
+children of each area's chrome root with `pointer-events: none`, and the frame is an inset shadow on
+that same root while the area is selected: `data-active="true"` on the chrome root turns it on, and the
+layer's `setActiveAreaId()` is what writes it. The content root keeps its own selection modifier — a
+thicker border — so a box still looks active where nothing covers it. A press on a grip therefore falls
+through to the canvas, whose geometric hit test decides whether a resize starts, so a grip can never
+disagree with the gesture code about where the corner is.
+
+The frame exists because the content layer sits *below* the node canvas: a border or a grip drawn there
+disappears under any node lying over the box — precisely where the user wants to grab it. Layer 3 is the
+only layer that can paint over a node, which is also why the frame is a shadow on the chrome root
+instead of a `border` on the box: a border would change the box that root occupies and move the burger
+seat and every inline editor with it. Only the selected box gets the frame; the grips are there for
+every box, because they are the only affordance a covered corner has.
 
 ## Data flow
 
@@ -125,10 +140,10 @@ alignment change is one ordinary `documentation-area-updated` history step.
 
 ## Font size
 
-`fontSize` (`'small' | 'normal' | 'large'`, default `'normal'`) is an additive area field that scales
-the Markdown body and its headings. The title and the title editor do **not** use it: both stay at
-16px/600. The layer writes the normalized value as `data-font-size` on both the content root and the
-chrome root; the chrome root carries it because the textarea is a sibling of the content layer.
+`fontSize` (`'small' | 'normal' | 'large' | 'xlarge'`, default `'normal'`) is an additive area field
+that scales the Markdown body and its headings. The title and the title editor do **not** use it: both
+stay at 16px/600. The layer writes the normalized value as `data-font-size` on both the content root and
+the chrome root; the chrome root carries it because the textarea is a sibling of the content layer.
 
 The stylesheet maps the presets to one variable:
 
@@ -137,6 +152,7 @@ The stylesheet maps the presets to one variable:
 | `small` | `9px` |
 | `normal` | `11px` |
 | `large` | `14px` |
+| `xlarge` | `18px` |
 
 Body text and the inline Markdown textarea use `var(--doc-area-font-size, 11px)`. Heading sizes are
 relative to the same variable, which preserves the original Normal sizes:
@@ -148,20 +164,26 @@ relative to the same variable, which preserves the original Normal sizes:
 | `h3` | `calc(var(--doc-area-font-size) + 2px)` | 13px |
 | `h4`–`h6` | `var(--doc-area-font-size)` | 11px |
 
+The heading table above is preset-agnostic: because the offsets are relative, Extra Large gives
+`h1`/`h2`/`h3` 22/21/20px without a rule of its own, and an `h1` in an Extra Large body is deliberately
+larger than the 16px title. The title and its editor stay at 16px at every preset.
+
 The menu row opens the reusable `MenuView` submenu (the same `menuview` pattern as
-`WorkspaceView._buildMenuGroup()`), labelled `Small` / `Normal` / `Large`. The active preset is
-disabled and therefore doubles as the current-value indicator, exactly like the alignment rows. A
-selection calls `updateDocumentationArea({ fontSize })`, so it is one ordinary
-`documentation-area-updated` history step; the field is also carried by clipboard area data,
-duplication and delete restoration.
+`WorkspaceView._buildMenuGroup()`), labelled `Small` / `Normal` / `Large` / `Extra Large`, in that
+order; the fourth row is `fontSizeXLarge` (stored value `'xlarge'` — the id and the i18n key spell it
+with two capitals, the stored value never does). The active preset is disabled and therefore doubles as
+the current-value indicator, exactly like the alignment rows. A selection calls
+`updateDocumentationArea({ fontSize })`, so it is one ordinary `documentation-area-updated` history
+step; the field is also carried by clipboard area data, duplication and delete restoration.
 
 ## Stylesheet
 
 `styles/standard/graph-panel-documentation-areas.css`, registered in `styles/themes.json` immediately
 after `graph-panel-view` (theme entry files concatenate the array in order). It defines the two layer
 containers, the area box, header/title, the body with its Markdown element styles, the chrome root with
-the burger and the inline editors, and the resize-handle grip. The title is the only large type in a
-box (16px/600); body text follows `--doc-area-font-size` (9/11/14px). Colours come from the three
+the burger and the inline editors, and the resize affordances: one corner grip per resize corner, the
+selected area's frame, and the cursor rules for the six directions. The title is the only large type in
+a box (16px/600); body text follows `--doc-area-font-size` (9/11/14/18px). Colours come from the three
 `--doc-area-*` variables or from existing theme variables; the hard-coded values are fallbacks only.
 The colour variables are written on both the content root and the chrome root, because the chrome
 layer is a sibling of the content layer.
@@ -171,6 +193,20 @@ in the left gutter; because the chrome root spans the whole box, its `4px` top o
 24px button in the 32px header row. Its glyph is 20px. The title editor mirrors the title with
 centred text and 32px side insets; `#placeOver()` still overrides those fallbacks with measured
 offsets.
+
+The three grips are `graph-panel-doc-area__resize` elements carrying
+`data-corner="ne" | "sw" | "se"` and `aria-hidden="true"`; they share one 14px rule and are placed per
+corner with `transform: scaleX(-1)` / `scaleY(-1)`, which mirrors the gradient instead of duplicating
+it. `data-zone="resize"` marks them for the layer's own lookups. There is no north-west grip — the
+burger button occupies that corner — and no north band, because the header row stays a move handle.
+
+The frame is one rule, `.graph-panel-doc-chrome[data-active='true']`, and it draws a 2.5px ring with
+`box-shadow: inset 0 0 0 2.5px var(--doc-area-border, …)` plus `border-radius: 8px` — the width and
+radius of the content root's own active border. It is a shadow and not a `border` because the chrome
+root has no `box-sizing` rule: a border would enlarge the root by twice its width and carry the
+burger's 4px seat and every inline editor with it, while an inset shadow paints the same ring inside a
+box that stays exactly where the content root is. The colour comes from the `--doc-area-*` variables
+the layer writes to both roots, so nothing in the stylesheet hard-codes a tint.
 
 ## KaTeX load and fallback
 
@@ -187,37 +223,84 @@ Hit testing is a pure function (`views/documentation-area-hit-test.ts`):
 
 | Zone | Extent |
 | --- | --- |
-| `resize` | `14 / scale` world-unit square in the bottom-right corner |
+| `resize`, `edge: 'se' \| 'sw' \| 'ne'` | `DOCUMENTATION_AREA_RESIZE_HANDLE_WORLD` (14) world-unit square in that corner, divided by the viewport scale |
+| `resize`, `edge: 'e' \| 'w'` | `DOCUMENTATION_AREA_RESIZE_EDGE_WORLD` (6) world units wide, divided by the scale, from just below the header row to the bottom edge |
+| `resize`, `edge: 's'` | the same 6 world units tall, divided by the scale, across the full width above the bottom edge |
 | `header` | top `32 / scale` world units (matches the 32px header row) |
 | `body` | everything else inside the bounds |
 
-Both zone sizes are divided by the viewport scale, so the header and the handle keep their on-screen
+Corners are tested before edges, and both bands are capped at a third of the box's smaller dimension,
+so a minimum-size box (120×80) at a low zoom still has a usable `body` area instead of being all
+handle. Two corners and one edge are deliberately absent: the north-west corner would sit under the
+burger button, and the north edge would make the title strip ambiguous to grab, since the whole header
+row is a *move* handle. `DocumentationAreaHitZone` therefore stays `'header' | 'resize' | 'body'` and a
+resize hit carries an optional `edge`. A resize hit without one means `'se'` — the panel reads
+`hit.edge ?? 'se'`, which is why every caller written before the six directions existed still means
+what it meant.
+
+Both zone sizes are divided by the viewport scale, so the header and the handles keep their on-screen
 size at every zoom level. The array is walked in reverse, so the topmost area (the last one painted)
 wins — matching the canvas paint order and the DOM stacking order.
 
 `handleMouseDown` keeps this precedence chain (first match wins):
 
 1. node control (input, dropdown, button)
-2. connector
-3. node resize handle
-4. **documentation area** (header → move, corner → resize, body → activate, `event.detail > 1` → edit)
-5. Shift+drag box selection, Alt+drag/middle-button panning, plain panning
+2. **the selected area's resize band** (see below)
+3. connector
+4. node resize handle
+5. **documentation area** (header → move, corner → resize, body → activate, `event.detail > 1` → edit)
+6. Shift+drag box selection, Alt+drag/middle-button panning, plain panning
 
 Areas sit after nodes and connectors on purpose: a node drawn on top of a box must stay clickable.
 Shift and Alt are also bypassed so box selection and panning still work over a box.
+
+Step 2 exists for the selection frame's sake, and it is the one exception to that rule: while a box is
+selected, its frame and grips are painted above every node, so a press on that band has to belong to
+the box even where a node, a connector or a node resize handle lies underneath — otherwise the painted
+handle would offer a grab that nothing answers. Only the selected area is tested there, and only
+against its own bounds, so a second box overlapping the band cannot shadow it. Node controls stay ahead
+of the band, so a control is never made unreachable, and Shift and Alt are excluded, so box selection
+and panning keep their meaning inside it. The cost is deliberate and one press wide: a node port,
+control or body inside the selected box's band cannot be clicked until the selection is released, which
+Escape, a click on empty canvas or a press on the node outside the band all do.
+
+The canvas cursor is derived from the hit: `nesw-resize` for `ne`/`sw`, `nwse-resize` for `se`,
+`ew-resize` for `e`/`w`, `ns-resize` for `s`, `move` over the header and `grab` over the body. A resize
+hit without an `edge` falls back to `nwse-resize`, the pre-change cursor. The value comes from one
+helper, `#documentationAreaCursor(hit)`, used both while hovering and while a gesture streams, so the
+two can never disagree. Over the selected area's band that hit is resolved first, above any node under
+the pointer, so the cursor names the direction even where the box's own text is covered.
 
 Gesture math, applied in `_handleDocumentationAreaPointerMove()`:
 
 | Mode | Formula |
 | --- | --- |
 | move | `x = start.x + Δx`, `y = start.y + Δy`, size unchanged |
-| resize | `width = max(MIN.width, start.width + Δx)`, `height = max(MIN.height, start.height + Δy)`, top-left fixed |
+| resize | see the pinned-edge table below |
 
-With snap enabled the move position (or the resize's bottom-right corner) is rounded to
-`GRID_SPACING`; with snap disabled the bounds follow the pointer exactly. Snapping happens on the
-computed bounds, never inside `NodeGraph`, so undo still sees the values the user actually produced.
-The result is then clamped so the box stays inside the graph's world extent and keeps at least 40
-world units reachable.
+| `edge` | Pinned edges | Moves |
+| --- | --- | --- |
+| `se` | left, top | right, bottom |
+| `ne` | left, bottom | right, top |
+| `sw` | right, top | left, bottom |
+| `e` | left, top, bottom | right |
+| `w` | right, top, bottom | left |
+| `s` | left, right, top | bottom |
+
+`#resizeDocumentationAreaBounds()` recomputes both halves of each axis from the gesture's start bounds
+on every pointer move — never from the last emitted value — so a clamped or snapped intermediate cannot
+ratchet the box. The moving edge is floored/ceiled against `DOCUMENTATION_AREA_MIN_SIZE` before
+snapping and again after it, which is what stops a snapped edge from crossing the pinned one. With snap
+on, the **moving edge coordinate** is rounded to a `GRID_SPACING` multiple and the size is recomputed
+from the pinned edge; with snap off the bounds follow the pointer exactly. `se` reproduces the
+pre-change arithmetic term for term.
+
+`#clampDocumentationAreaBounds()` takes the live gesture as an optional second argument — `null` when a
+freshly dropped area only has to stay visible. In the resize case it limits the **moving** edge only
+(`x ≥ 0` for a west or south-west drag, `y ≥ 0` for a north-east one), recomputes the size from the
+anchored edge and keeps the existing world-size cap; the `move` branch keeps the `keepVisible = 40`
+behaviour verbatim. Its two call sites are `_handleDocumentationAreaPointerMove()` (passes the gesture)
+and `_createDocumentationAreaAtDrop()` (does not).
 
 One gesture, one undo step:
 
@@ -263,7 +346,7 @@ drift apart.
 | `rename` | `IconProvider.edit` | always |
 | `alignTop` | `arrowUpward` | while the body is *not* already top-aligned (the active state is disabled) |
 | `alignBottom` | `arrowDownward` | while the body is *not* already bottom-aligned |
-| `fontSize` | `formatSize` | always; opens a `MenuView` submenu with `fontSizeSmall` / `fontSizeNormal` / `fontSizeLarge`, disabling the active preset |
+| `fontSize` | `formatSize` | always; opens a `MenuView` submenu with `fontSizeSmall` / `fontSizeNormal` / `fontSizeLarge` / `fontSizeXLarge`, disabling the active preset |
 | `cut` / `copy` | `contentCut` / `contentCopy` | always |
 | `paste` | `contentPaste` | the clipboard holds nodes or areas |
 | `duplicate` | `fileCopy` | always |
@@ -306,9 +389,9 @@ activates it; `Fit to Selection` computes the padded bounding box of the selecte
 as the `Delete` key.
 
 i18n: the `documentationArea` namespace (`untitled`, `menuButton`, `placeholder`, `duplicateTitle`,
-`menu.*` — including `menu.alignTop` / `menu.alignBottom`) exists in both `locales/en.json` and
-`locales/de.json`; labels are resolved through the panel's `_tWithFallback()` so a missing key degrades
-to English instead of showing the raw key.
+`menu.*` — including `menu.alignTop` / `menu.alignBottom` / `menu.fontSizeXLarge`) exists in both
+`locales/en.json` and `locales/de.json`; labels are resolved through the panel's `_tWithFallback()` so a
+missing key degrades to English instead of showing the raw key.
 
 ## Clipboard (cross-graph)
 

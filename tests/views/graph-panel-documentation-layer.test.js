@@ -80,6 +80,18 @@ describe('GraphPanelDocumentationLayer', () => {
         harness.cleanup();
     });
 
+    /**
+     * Read the `data-active` marker off an area's chrome root.
+     *
+     * Queried on every call rather than memoised: a re-render can replace the entry's elements.
+     * @param {string} areaId - Area id.
+     * @returns {string|undefined} The marker value, or undefined without a chrome root.
+     */
+    function chromeActive(areaId) {
+        const chromeRoot = host.querySelector(`.graph-panel-doc-chrome[data-area-id="${areaId}"]`);
+        return chromeRoot?.dataset.active;
+    }
+
     it('inserts the content layer below and the chrome layer above the node canvas', () => {
         const children = Array.from(host.children);
 
@@ -129,6 +141,18 @@ describe('GraphPanelDocumentationLayer', () => {
         assert.equal(host.querySelector('section[data-area-id="1"]'), section);
         assert.equal(section.querySelector('.graph-panel-doc-area__body'), body);
         assert.equal(renderer.calls.length, 1);
+    });
+
+    it('keeps the same grip nodes when a re-render only moves the area', () => {
+        layer.render([area('1')]);
+        const before = layer.getResizeHandleElements('1');
+
+        layer.render([area('1', { bounds: { x: 60, y: 70, width: 420, height: 260 } })]);
+
+        const after = layer.getResizeHandleElements('1');
+        assert.deepEqual(after, before);
+        assert.equal(after[0], before[0]);
+        assert.equal(after[2], before[2]);
     });
 
     it('re-renders the body only when the markdown changes', () => {
@@ -192,6 +216,33 @@ describe('GraphPanelDocumentationLayer', () => {
         assert.equal(layerEl.style.transformOrigin, '0 0');
     });
 
+    it('flags the selected box on its chrome root and leaves the other unflagged', () => {
+        layer.render([area('1'), area('2')], { activeAreaId: '2' });
+
+        assert.equal(chromeActive('2'), 'true');
+        assert.equal(chromeActive('1'), 'false');
+        // The modifier class stays a content-root marker, so this count is unchanged.
+        assert.equal(host.querySelectorAll('.graph-panel-doc-area--active').length, 1);
+
+        layer.render([area('1'), area('2')], { activeAreaId: '1' });
+
+        assert.equal(chromeActive('1'), 'true');
+        assert.equal(chromeActive('2'), 'false');
+
+        layer.render([area('1'), area('2')], { activeAreaId: null });
+
+        assert.equal(chromeActive('1'), 'false');
+        assert.equal(chromeActive('2'), 'false');
+    });
+
+    it('flags a box that is created while it is selected', () => {
+        layer.render([]);
+        layer.render([area('9'), area('10')], { activeAreaId: '9' });
+
+        assert.equal(chromeActive('9'), 'true');
+        assert.equal(chromeActive('10'), 'false');
+    });
+
     it('activates exactly one area at a time', () => {
         layer.render([area('1'), area('2')], { activeAreaId: '2' });
 
@@ -234,6 +285,7 @@ describe('GraphPanelDocumentationLayer', () => {
             area('2', { fontSize: 'large' }),
             area('3'),
             area('4', { fontSize: 'sideways' }),
+            area('5', { fontSize: 'xlarge' }),
         ]);
 
         for (const [id, expected] of [
@@ -241,6 +293,7 @@ describe('GraphPanelDocumentationLayer', () => {
             ['2', 'large'],
             ['3', 'normal'],
             ['4', 'normal'],
+            ['5', 'xlarge'],
         ]) {
             const section = host.querySelector(`section[data-area-id="${id}"]`);
             const chromeRoot = host.querySelector(`.graph-panel-doc-chrome[data-area-id="${id}"]`);
@@ -276,6 +329,63 @@ describe('GraphPanelDocumentationLayer', () => {
         assert.equal(layer.getAreaElementRect('missing'), null);
         assert.equal(layer.getHeaderElement('missing'), null);
         assert.equal(layer.getResizeHandleElement('missing'), null);
+    });
+
+    it('draws one grip per corner in the chrome layer and none in the content section', () => {
+        layer.render([area('1')]);
+        const chromeRoot = host.querySelector('.graph-panel-doc-chrome[data-area-id="1"]');
+        const grips = chromeRoot.querySelectorAll('.graph-panel-doc-area__resize');
+
+        assert.equal(grips.length, 3);
+        assert.deepEqual(
+            [...grips].map((grip) => grip.dataset.corner),
+            ['se', 'ne', 'sw']
+        );
+        const section = host.querySelector('section[data-area-id="1"]');
+        assert.equal(section.querySelectorAll('.graph-panel-doc-area__resize').length, 0);
+    });
+
+    it('marks every grip as decoration in the resize zone', () => {
+        layer.render([area('1')]);
+        const chromeRoot = host.querySelector('.graph-panel-doc-chrome[data-area-id="1"]');
+
+        for (const grip of chromeRoot.querySelectorAll('.graph-panel-doc-area__resize')) {
+            assert.equal(grip.dataset.zone, 'resize');
+            assert.equal(grip.getAttribute('aria-hidden'), 'true');
+        }
+    });
+
+    it('returns the bottom-right grip by default and one grip per corner by name', () => {
+        layer.render([area('1')]);
+        const chromeRoot = host.querySelector('.graph-panel-doc-chrome[data-area-id="1"]');
+        const se = chromeRoot.querySelector("[data-corner='se']");
+        const ne = chromeRoot.querySelector("[data-corner='ne']");
+        const sw = chromeRoot.querySelector("[data-corner='sw']");
+
+        assert.equal(layer.getResizeHandleElement('1'), se);
+        assert.equal(layer.getResizeHandleElement('1', 'se'), se);
+        assert.equal(layer.getResizeHandleElement('1', 'ne'), ne);
+        assert.equal(layer.getResizeHandleElement('1', 'sw'), sw);
+    });
+
+    it('reports all three grips bottom-right first as a copy', () => {
+        layer.render([area('1')]);
+        const grips = layer.getResizeHandleElements('1');
+
+        assert.deepEqual(
+            grips.map((grip) => grip.dataset.corner),
+            ['se', 'ne', 'sw']
+        );
+        grips.pop();
+        assert.equal(grips.length, 2);
+        assert.equal(layer.getResizeHandleElements('1').length, 3);
+    });
+
+    it('reports no grips for an unknown area', () => {
+        layer.render([area('1')]);
+
+        assert.equal(layer.getResizeHandleElement('missing', 'ne'), null);
+        assert.deepEqual(layer.getResizeHandleElements('missing'), []);
     });
 
     it('opens an editor over the body in the chrome layer and commits once', () => {

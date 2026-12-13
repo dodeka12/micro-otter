@@ -55,7 +55,7 @@ function createRuntimeCollectionStub() {
     };
 }
 
-test('repeated loadCollections cycles do not keep incrementing version without edits', async () => {
+test('repeated loadCollections cycles leave a clean version untouched', async () => {
     await deleteDatabase();
 
     const store = new CollectionStore();
@@ -110,10 +110,19 @@ test('repeated loadCollections cycles do not keep incrementing version without e
     });
     const firstLoad = await firstManager.loadCollections();
     assert.equal(firstLoad.length, 1);
-    assert.equal(firstLoad[0].getVersionString(), '1.1.0');
+    assert.equal(firstLoad[0].getVersionString(), '1.0.0');
+    assert.equal(firstLoad[0].getVersion().isDirty(), false);
+    assert.deepEqual(
+        firstLoad[0]
+            .getGraphArray()[0]
+            .getNodes()[0]
+            .controls.map((control) => control.id),
+        ['mode']
+    );
 
+    // Hydration is quiet, so the snapshot-less record keeps its version and is not rewritten.
     const persistedAfterFirstLoad = await adapter.get(id);
-    assert.equal(persistedAfterFirstLoad.version.minor, 1);
+    assert.equal(persistedAfterFirstLoad.version.minor, 0);
     assert.deepEqual(persistedAfterFirstLoad.version.dirty, {
         major: false,
         minor: false,
@@ -126,10 +135,11 @@ test('repeated loadCollections cycles do not keep incrementing version without e
     });
     const secondLoad = await secondManager.loadCollections();
     assert.equal(secondLoad.length, 1);
-    assert.equal(secondLoad[0].getVersionString(), '1.1.0');
+    assert.equal(secondLoad[0].getVersionString(), '1.0.0');
+    assert.equal(secondLoad[0].getVersion().isDirty(), false);
 
     const persistedAfterSecondLoad = await adapter.get(id);
-    assert.equal(persistedAfterSecondLoad.version.minor, 1);
+    assert.equal(persistedAfterSecondLoad.version.minor, 0);
     assert.deepEqual(persistedAfterSecondLoad.version.dirty, {
         major: false,
         minor: false,

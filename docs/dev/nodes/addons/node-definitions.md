@@ -47,6 +47,45 @@ The node type id becomes the editor's full id as `<package-id>.<type-id>` (e.g. 
   rules are in [adding-icons](../../../workflow/adding-icons.md); the field reference is
   [node-definition-reference.md](../node-definition-reference.md#icon-string).
 
+## Documenting the installed nodes
+
+An add-on's definitions produce the same reference a built-in package gets — no hand-written page and
+no change to the package:
+
+```bash
+mo addons install ./hello
+uv run mo nodes docs --package hello --out ./node-docs
+```
+
+`--package` names the id from the manifest (repeat the flag to document several, or leave it out to
+document every built-in package and every installed add-on in one run). `--out` is the folder the
+files land in: point it anywhere outside the package, because nothing is ever written inside a
+package folder — no manifest key and no asset list changes, and the package can be uninstalled
+without taking its documentation along.
+
+What the run writes:
+
+- `hello.md` — the page: every connector with its index, its description and its *Shown for*
+  condition, the controls, and an option table for each dropdown that changes what shows.
+- `hello.json` — the versioned artefact of the same page, for a tool that wants data instead of
+  Markdown: package identity, and per type the ports, the controls with their options and the
+  seeded control values. The contract is
+  [node-docs-generation.md](../node-docs-generation.md#the-artefact-contract).
+- `index.md` — the package-and-type index of the run, so a documented add-on is reachable from one
+  page.
+
+The *Description* column of an affecting dropdown's option table is a gate, not decoration: every
+option of a dropdown that declares `affectsInputs` or `affectsControls` has to describe itself, and
+the run stops with a table naming the package, type, control and value until it does — the same gate
+the built-in packages pass. Author the sentences in `options[].description` (see
+[node-definition-reference.md](../node-definition-reference.md#option-descriptions)) and run the
+command again. A dropdown whose options are resolved at run time (`dynamicOptions`) is exempt,
+because there is no inline option to describe.
+
+Regenerate whenever the definitions change and keep the produced pages beside the add-on's own
+documentation. Do not edit them: a page carries the generated-file comment, so the next run
+overwrites it, and an artefact is compared byte for byte.
+
 ## Generator wiring
 
 A node definition does not embed code. Its `implementations`/`initImplementations` name the

@@ -1194,6 +1194,10 @@
                                 "en": "1",
                                 "de": "1"
                             },
+                            "description": {
+                                "en": "Shows one label/value row and hides the remaining row inputs.",
+                                "de": "Zeigt eine Label/Wert-Zeile und blendet die übrigen Zeileneingänge aus."
+                            },
                             "activeInputs": [
                                 "parent",
                                 "label_1",
@@ -1205,6 +1209,10 @@
                             "label": {
                                 "en": "2",
                                 "de": "2"
+                            },
+                            "description": {
+                                "en": "Shows the first two label/value rows and hides the remaining row inputs.",
+                                "de": "Zeigt die ersten zwei Label/Wert-Zeilen und blendet die übrigen Zeileneingänge aus."
                             },
                             "activeInputs": [
                                 "parent",
@@ -1219,6 +1227,10 @@
                             "label": {
                                 "en": "3",
                                 "de": "3"
+                            },
+                            "description": {
+                                "en": "Shows the first three label/value rows and hides the remaining row inputs.",
+                                "de": "Zeigt die ersten drei Label/Wert-Zeilen und blendet die übrigen Zeileneingänge aus."
                             },
                             "activeInputs": [
                                 "parent",
@@ -1235,6 +1247,10 @@
                             "label": {
                                 "en": "4",
                                 "de": "4"
+                            },
+                            "description": {
+                                "en": "Shows the first four label/value rows and hides the remaining row inputs.",
+                                "de": "Zeigt die ersten vier Label/Wert-Zeilen und blendet die übrigen Zeileneingänge aus."
                             },
                             "activeInputs": [
                                 "parent",
@@ -1253,6 +1269,10 @@
                             "label": {
                                 "en": "5",
                                 "de": "5"
+                            },
+                            "description": {
+                                "en": "Shows all five label/value rows.",
+                                "de": "Zeigt alle fünf Label/Wert-Zeilen an."
                             },
                             "activeInputs": [
                                 "parent",
@@ -2051,6 +2071,10 @@
                                 "en": "Automatic",
                                 "de": "Automatisch"
                             },
+                            "description": {
+                                "en": "Derives the y axis range from the plotted values.",
+                                "de": "Leitet den Y-Achsenbereich aus den gezeichneten Werten ab."
+                            },
                             "activeControls": []
                         },
                         {
@@ -2058,6 +2082,10 @@
                             "label": {
                                 "en": "Manual",
                                 "de": "Manuell"
+                            },
+                            "description": {
+                                "en": "Fixes the y axis range to the Minimum Y and Maximum Y controls.",
+                                "de": "Legt den Y-Achsenbereich auf die Steuerungen Minimum Y und Maximum Y fest."
                             },
                             "activeControls": [
                                 "minY",
@@ -2118,6 +2146,10 @@
                                 "en": "Automatic",
                                 "de": "Automatisch"
                             },
+                            "description": {
+                                "en": "Derives the x axis range from the plotted values.",
+                                "de": "Leitet den X-Achsenbereich aus den gezeichneten Werten ab."
+                            },
                             "activeControls": []
                         },
                         {
@@ -2125,6 +2157,10 @@
                             "label": {
                                 "en": "Manual",
                                 "de": "Manuell"
+                            },
+                            "description": {
+                                "en": "Fixes the x axis range to the Minimum X and Maximum X controls.",
+                                "de": "Legt den X-Achsenbereich auf die Steuerungen Minimum X und Maximum X fest."
                             },
                             "activeControls": [
                                 "minX",
@@ -3988,6 +4024,10 @@
                                 "en": "0",
                                 "de": "0"
                             },
+                            "description": {
+                                "en": "Shows no option row, so the select carries only its title and its current value.",
+                                "de": "Zeigt keine Optionszeile, sodass die Auswahl nur Titel und aktuellen Wert trägt."
+                            },
                             "activeInputs": [
                                 "parent",
                                 "title",
@@ -3999,6 +4039,10 @@
                             "label": {
                                 "en": "1",
                                 "de": "1"
+                            },
+                            "description": {
+                                "en": "Shows one option row with its label and value ports.",
+                                "de": "Zeigt eine Optionszeile mit ihren Label- und Werteingängen."
                             },
                             "activeInputs": [
                                 "parent",
@@ -4013,6 +4057,10 @@
                             "label": {
                                 "en": "2",
                                 "de": "2"
+                            },
+                            "description": {
+                                "en": "Shows two option rows, each with its label and value ports.",
+                                "de": "Zeigt zwei Optionszeilen mit je einem Label- und einem Werteingang."
                             },
                             "activeInputs": [
                                 "parent",
@@ -4029,6 +4077,10 @@
                             "label": {
                                 "en": "3",
                                 "de": "3"
+                            },
+                            "description": {
+                                "en": "Shows three option rows, each with its label and value ports.",
+                                "de": "Zeigt drei Optionszeilen mit je einem Label- und einem Werteingang."
                             },
                             "activeInputs": [
                                 "parent",
@@ -4047,6 +4099,10 @@
                             "label": {
                                 "en": "4",
                                 "de": "4"
+                            },
+                            "description": {
+                                "en": "Shows four option rows, each with its label and value ports.",
+                                "de": "Zeigt vier Optionszeilen mit je einem Label- und einem Werteingang."
                             },
                             "activeInputs": [
                                 "parent",
@@ -4067,6 +4123,10 @@
                             "label": {
                                 "en": "5",
                                 "de": "5"
+                            },
+                            "description": {
+                                "en": "Shows five option rows, each with its label and value ports.",
+                                "de": "Zeigt fünf Optionszeilen mit je einem Label- und einem Werteingang."
                             },
                             "activeInputs": [
                                 "parent",
@@ -4089,6 +4149,10 @@
                             "label": {
                                 "en": "6",
                                 "de": "6"
+                            },
+                            "description": {
+                                "en": "Shows six option rows, each with its label and value ports.",
+                                "de": "Zeigt sechs Optionszeilen mit je einem Label- und einem Werteingang."
                             },
                             "activeInputs": [
                                 "parent",
@@ -4113,6 +4177,10 @@
                             "label": {
                                 "en": "7",
                                 "de": "7"
+                            },
+                            "description": {
+                                "en": "Shows seven option rows, each with its label and value ports.",
+                                "de": "Zeigt sieben Optionszeilen mit je einem Label- und einem Werteingang."
                             },
                             "activeInputs": [
                                 "parent",
@@ -4139,6 +4207,10 @@
                             "label": {
                                 "en": "8",
                                 "de": "8"
+                            },
+                            "description": {
+                                "en": "Shows eight option rows, each with its label and value ports.",
+                                "de": "Zeigt acht Optionszeilen mit je einem Label- und einem Werteingang."
                             },
                             "activeInputs": [
                                 "parent",

@@ -64,6 +64,7 @@ import {
     normalizeCollectionDiagram,
 } from './collection-diagram.js';
 import type { CollectionDiagram } from './collection-diagram.js';
+import type { NodeDefinitionResolver } from './node-definition-resolver.js';
 
 const DEFAULT_COLLECTION_TITLE = 'Graph Workspace';
 const DEFAULT_TARGET_ID = 'generic_micropython';
@@ -761,6 +762,9 @@ export class Collection extends AppEventEmitter {
 
     #functionCallNodeReconciler: FunctionCallNodeReconciler | null = null;
 
+    /** Definition lookup every graph of this collection hydrates its nodes through. */
+    #nodeTypeDefinitionLookup: NodeDefinitionResolver | null = null;
+
     unregisterGraphChangeHandler: (() => void) | null;
 
     /**
@@ -809,7 +813,7 @@ export class Collection extends AppEventEmitter {
 
         incomingGraphs.forEach((graph, index) => {
             const instance = graph instanceof NodeGraph ? graph : NodeGraph.fromData(graph);
-            this.#configureGraphDataTypeLookup(instance);
+            this.#configureGraph(instance);
             const graphId = instance.getId();
             this.#graphs.push(instance);
             this.#graphIdMapping.set(graphId, index);
@@ -1058,6 +1062,28 @@ export class Collection extends AppEventEmitter {
     }
 
     /**
+     * Install (or clear) the node-definition lookup of this collection.
+     *
+     * Every graph receives the lookup and is then hydrated, so installing a lookup is what
+     * brings ports, controls and defaults to a collection that was materialised before a
+     * runtime was bound — an import, a database restore, a demo insert or an export
+     * followed by a load. Hydration is silent (Locked Decision 3), so installing a lookup
+     * never marks this collection dirty and never bumps its version; a collection that was
+     * already dirty keeps its flags and is still bumped by `bumpVersionIfDirty()`.
+     *
+     * The collection receives the lookup; it never reaches into a device runtime.
+     *
+     * @param lookup - Resolver `(typeId, graph) => definition`, or `null` to clear it.
+     */
+    setNodeTypeDefinitionLookup(lookup: NodeDefinitionResolver | null): void {
+        this.#nodeTypeDefinitionLookup = typeof lookup === 'function' ? lookup : null;
+
+        // Configuration already stores the lookup on the graph and hydrates it, so a
+        // re-installed lookup updates every node instead of only future ones.
+        this.#graphs.forEach((graph) => this.#configureGraph(graph));
+    }
+
+    /**
      * Internal helper to broadcast collection-level changes.
      */
     #emitChange(name: string, payload: AppPayload): void {
@@ -1073,8 +1099,19 @@ export class Collection extends AppEventEmitter {
             new CollectionVersionChangedPayload(this.#id, this.#version.toString())
         );
     }
-    #configureGraphDataTypeLookup(graph: NodeGraph): void {
+    /**
+     * Hand a graph every lookup this collection provides, then hydrate its nodes.
+     *
+     * The single configuration hook for a graph that enters the collection — the
+     * constructor loop, {@link addGraph} and {@link updateGraph} — so a new graph can never
+     * miss a lookup or arrive half-hydrated.
+     *
+     * @param graph - Graph just built or added.
+     */
+    #configureGraph(graph: NodeGraph): void {
         graph.setDataTypeDefinitionLookup((typeId) => this.getDataType(typeId));
+        graph.setNodeTypeDefinitionLookup(this.#nodeTypeDefinitionLookup);
+        graph.hydrateNodesFromDefinitions();
     }
 
     /**
@@ -1448,7 +1485,7 @@ export class Collection extends AppEventEmitter {
             throw new Error(`Graph with ID "${graphId}" already exists`);
         }
         this.#graphIdMapping.set(graphId, this.#graphs.length);
-        this.#configureGraphDataTypeLookup(instance);
+        this.#configureGraph(instance);
         this.#graphs.push(instance);
         this.#emitChange('graphAdded', new CollectionGraphAddedPayload(this.#id, instance));
         this.markMajorVersionDirty();
@@ -1558,7 +1595,7 @@ export class Collection extends AppEventEmitter {
         }
         const base = current instanceof NodeGraph ? current.toData() : current;
         const merged = NodeGraph.fromData({ ...base, ...updates, id: graphId });
-        this.#configureGraphDataTypeLookup(merged);
+        this.#configureGraph(merged);
         this.#graphs[graphIdx] = merged;
         this.#emitChange('graphUpdated', new CollectionGraphUpdatedPayload(this.#id, merged));
         this.markMajorVersionDirty();

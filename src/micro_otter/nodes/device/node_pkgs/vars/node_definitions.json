@@ -546,6 +546,10 @@
                                 "en": "Add",
                                 "de": "Addieren"
                             },
+                            "description": {
+                                "en": "Adds the two operands element-wise.",
+                                "de": "Addiert die beiden Operanden elementweise."
+                            },
                             "activeInputs": [
                                 "a",
                                 "b"
@@ -559,6 +563,10 @@
                             "label": {
                                 "en": "Subtract",
                                 "de": "Subtrahieren"
+                            },
+                            "description": {
+                                "en": "Subtracts the second operand from the first element-wise.",
+                                "de": "Subtrahiert den zweiten Operanden elementweise vom ersten."
                             },
                             "activeInputs": [
                                 "a",
@@ -574,6 +582,10 @@
                                 "en": "Multiply",
                                 "de": "Multiplizieren"
                             },
+                            "description": {
+                                "en": "Multiplies the two operands element-wise.",
+                                "de": "Multipliziert die beiden Operanden elementweise."
+                            },
                             "activeInputs": [
                                 "a",
                                 "b"
@@ -587,6 +599,10 @@
                             "label": {
                                 "en": "Divide",
                                 "de": "Dividieren"
+                            },
+                            "description": {
+                                "en": "Divides the first operand by the second element-wise; a divisor of zero yields 0.",
+                                "de": "Dividiert den ersten Operanden elementweise durch den zweiten; ein Divisor von null ergibt 0."
                             },
                             "activeInputs": [
                                 "a",
@@ -602,6 +618,10 @@
                                 "en": "Modulus",
                                 "de": "Modulo"
                             },
+                            "description": {
+                                "en": "Returns the remainder of the division element-wise; a divisor of zero yields 0.",
+                                "de": "Liefert den Rest der Division elementweise; ein Divisor von null ergibt 0."
+                            },
                             "activeInputs": [
                                 "a",
                                 "b"
@@ -615,6 +635,10 @@
                             "label": {
                                 "en": "Power",
                                 "de": "Potenz"
+                            },
+                            "description": {
+                                "en": "Raises the first operand to the power of the second element-wise.",
+                                "de": "Potenziert den ersten Operanden elementweise mit dem zweiten."
                             },
                             "activeInputs": [
                                 "a",
@@ -630,6 +654,10 @@
                                 "en": "Nth Root",
                                 "de": "N-te Wurzel"
                             },
+                            "description": {
+                                "en": "Returns the element-wise root of the first operand whose degree is the second.",
+                                "de": "Liefert elementweise die Wurzel des ersten Operanden, deren Grad der zweite ist."
+                            },
                             "activeInputs": [
                                 "a",
                                 "b"
@@ -644,6 +672,10 @@
                                 "en": "Square Root",
                                 "de": "Quadratwurzel"
                             },
+                            "description": {
+                                "en": "Returns the square root of every element.",
+                                "de": "Liefert die Quadratwurzel jedes Elements."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -656,6 +688,10 @@
                             "label": {
                                 "en": "Square",
                                 "de": "Quadrat"
+                            },
+                            "description": {
+                                "en": "Multiplies every element by itself.",
+                                "de": "Multipliziert jedes Element mit sich selbst."
                             },
                             "activeInputs": [
                                 "a"
@@ -670,6 +706,10 @@
                                 "en": "Fraction",
                                 "de": "Bruchteil"
                             },
+                            "description": {
+                                "en": "Returns the fractional part of every element.",
+                                "de": "Liefert den Nachkommaanteil jedes Elements."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -682,6 +722,10 @@
                             "label": {
                                 "en": "Exponential",
                                 "de": "Exponentialfunktion"
+                            },
+                            "description": {
+                                "en": "Raises Euler's number to every element.",
+                                "de": "Potenziert Eulers Zahl mit jedem Element."
                             },
                             "activeInputs": [
                                 "a"
@@ -696,6 +740,10 @@
                                 "en": "Natural Log",
                                 "de": "Natürlicher Logarithmus"
                             },
+                            "description": {
+                                "en": "Returns the natural logarithm of every element.",
+                                "de": "Liefert den natürlichen Logarithmus jedes Elements."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -708,6 +756,10 @@
                             "label": {
                                 "en": "Logarithm",
                                 "de": "Logarithmus"
+                            },
+                            "description": {
+                                "en": "Returns the logarithm of the first operand to the base of the second element-wise.",
+                                "de": "Liefert elementweise den Logarithmus des ersten Operanden zur Basis des zweiten."
                             },
                             "activeInputs": [
                                 "a",
@@ -723,6 +775,10 @@
                                 "en": "Floor",
                                 "de": "Abrunden"
                             },
+                            "description": {
+                                "en": "Rounds every element down to the next whole number.",
+                                "de": "Rundet jedes Element auf die nächste ganze Zahl ab."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -736,6 +792,10 @@
                                 "en": "Ceiling",
                                 "de": "Aufrunden"
                             },
+                            "description": {
+                                "en": "Rounds every element up to the next whole number.",
+                                "de": "Rundet jedes Element auf die nächste ganze Zahl auf."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -748,6 +808,10 @@
                             "label": {
                                 "en": "Round",
                                 "de": "Runden"
+                            },
+                            "description": {
+                                "en": "Rounds every element to the number of decimal places you set.",
+                                "de": "Rundet jedes Element auf die eingestellten Dezimalstellen."
                             },
                             "activeInputs": [
                                 "a"
@@ -763,6 +827,10 @@
                                 "en": "sin",
                                 "de": "sin"
                             },
+                            "description": {
+                                "en": "Returns the sine of every element, read in the angle unit you set.",
+                                "de": "Liefert den Sinus jedes Elements in der eingestellten Winkeleinheit."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -776,6 +844,10 @@
                             "label": {
                                 "en": "cos",
                                 "de": "cos"
+                            },
+                            "description": {
+                                "en": "Returns the cosine of every element, read in the angle unit you set.",
+                                "de": "Liefert den Kosinus jedes Elements in der eingestellten Winkeleinheit."
                             },
                             "activeInputs": [
                                 "a"
@@ -791,6 +863,10 @@
                                 "en": "tan",
                                 "de": "tan"
                             },
+                            "description": {
+                                "en": "Returns the tangent of every element, read in the angle unit you set.",
+                                "de": "Liefert den Tangens jedes Elements in der eingestellten Winkeleinheit."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -804,6 +880,10 @@
                             "label": {
                                 "en": "asin",
                                 "de": "asin"
+                            },
+                            "description": {
+                                "en": "Returns the arc sine of every element, reported in the angle unit you set.",
+                                "de": "Liefert den Arkussinus jedes Elements in der eingestellten Winkeleinheit."
                             },
                             "activeInputs": [
                                 "a"
@@ -819,6 +899,10 @@
                                 "en": "acos",
                                 "de": "acos"
                             },
+                            "description": {
+                                "en": "Returns the arc cosine of every element, reported in the angle unit you set.",
+                                "de": "Liefert den Arkuskosinus jedes Elements in der eingestellten Winkeleinheit."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -833,6 +917,10 @@
                                 "en": "atan",
                                 "de": "atan"
                             },
+                            "description": {
+                                "en": "Returns the arc tangent of every element, reported in the angle unit you set.",
+                                "de": "Liefert den Arkustangens jedes Elements in der eingestellten Winkeleinheit."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -846,6 +934,10 @@
                             "label": {
                                 "en": "atan2",
                                 "de": "atan2"
+                            },
+                            "description": {
+                                "en": "Returns the element-wise arc tangent of the first operand over the second.",
+                                "de": "Liefert elementweise den Arkustangens des ersten Operanden über den zweiten."
                             },
                             "activeInputs": [
                                 "a",
@@ -862,6 +954,10 @@
                                 "en": "sinh",
                                 "de": "sinh"
                             },
+                            "description": {
+                                "en": "Returns the hyperbolic sine of every element, in radians.",
+                                "de": "Liefert den hyperbolischen Sinus jedes Elements im Bogenmaß."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -874,6 +970,10 @@
                             "label": {
                                 "en": "cosh",
                                 "de": "cosh"
+                            },
+                            "description": {
+                                "en": "Returns the hyperbolic cosine of every element, in radians.",
+                                "de": "Liefert den hyperbolischen Kosinus jedes Elements im Bogenmaß."
                             },
                             "activeInputs": [
                                 "a"
@@ -888,6 +988,10 @@
                                 "en": "tanh",
                                 "de": "tanh"
                             },
+                            "description": {
+                                "en": "Returns the hyperbolic tangent of every element, in radians.",
+                                "de": "Liefert den hyperbolischen Tangens jedes Elements im Bogenmaß."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -900,6 +1004,10 @@
                             "label": {
                                 "en": "asinh",
                                 "de": "asinh"
+                            },
+                            "description": {
+                                "en": "Returns the inverse hyperbolic sine of every element.",
+                                "de": "Liefert den Areasinus hyperbolicus jedes Elements."
                             },
                             "activeInputs": [
                                 "a"
@@ -914,6 +1022,10 @@
                                 "en": "acosh",
                                 "de": "acosh"
                             },
+                            "description": {
+                                "en": "Returns the inverse hyperbolic cosine of every element.",
+                                "de": "Liefert den Areakosinus hyperbolicus jedes Elements."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -927,6 +1039,10 @@
                                 "en": "atanh",
                                 "de": "atanh"
                             },
+                            "description": {
+                                "en": "Returns the inverse hyperbolic tangent of every element.",
+                                "de": "Liefert den Areatangens hyperbolicus jedes Elements."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -939,6 +1055,10 @@
                             "label": {
                                 "en": "Length",
                                 "de": "Länge"
+                            },
+                            "description": {
+                                "en": "Returns the element count as a one-element array.",
+                                "de": "Liefert die Elementanzahl als Array mit einem Element."
                             },
                             "activeInputs": [
                                 "a"
@@ -955,6 +1075,10 @@
                             "label": {
                                 "en": "Minimum",
                                 "de": "Minimum"
+                            },
+                            "description": {
+                                "en": "Returns the lowest value among the highest Percent percent of the elements, so 100 reads the plain minimum.",
+                                "de": "Liefert den niedrigsten Wert unter den höchsten Percent Prozent der Elemente, sodass 100 das schlichte Minimum liest."
                             },
                             "activeInputs": [
                                 "a"
@@ -975,6 +1099,10 @@
                                 "en": "Maximum",
                                 "de": "Maximum"
                             },
+                            "description": {
+                                "en": "Returns the highest value among the lowest Percent percent of the elements, so 100 reads the plain maximum.",
+                                "de": "Liefert den höchsten Wert unter den niedrigsten Percent Prozent der Elemente, sodass 100 das schlichte Maximum liest."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -994,6 +1122,10 @@
                                 "en": "Mean",
                                 "de": "Mittelwert"
                             },
+                            "description": {
+                                "en": "Returns the arithmetic mean as a one-element array.",
+                                "de": "Liefert das arithmetische Mittel als Array mit einem Element."
+                            },
                             "activeInputs": [
                                 "a"
                             ],
@@ -1011,6 +1143,10 @@
                             "label": {
                                 "en": "Median",
                                 "de": "Median"
+                            },
+                            "description": {
+                                "en": "Returns the median as a one-element array and averages the two middle values of an even element count.",
+                                "de": "Liefert den Median als Array mit einem Element und mittelt bei gerader Elementanzahl die beiden mittleren Werte."
                             },
                             "activeInputs": [
                                 "a"
@@ -1513,6 +1649,10 @@
                                 "en": "Shift",
                                 "de": "Verschieben"
                             },
+                            "description": {
+                                "en": "Slides the elements by Amount positions, either wrapping around or padding the vacated slots with zero.",
+                                "de": "Verschiebt die Elemente um Amount Positionen, entweder umlaufend oder die frei werdenden Plätze mit null auffüllend."
+                            },
                             "activeInputs": [
                                 "in",
                                 "amount"
@@ -1529,6 +1669,10 @@
                                 "en": "Repeat",
                                 "de": "Wiederholen"
                             },
+                            "description": {
+                                "en": "Repeats the array Count times as consecutive copies.",
+                                "de": "Wiederholt das Array Count Mal als aufeinanderfolgende Kopien."
+                            },
                             "activeInputs": [
                                 "in",
                                 "count"
@@ -1542,6 +1686,10 @@
                             "label": {
                                 "en": "Ping-Pong",
                                 "de": "Ping-Pong"
+                            },
+                            "description": {
+                                "en": "Repeats the array Count times, alternating forward and backward.",
+                                "de": "Wiederholt das Array Count Mal, abwechselnd vorwärts und rückwärts."
                             },
                             "activeInputs": [
                                 "in",
@@ -1557,6 +1705,10 @@
                                 "en": "Concat",
                                 "de": "Aneinanderhängen"
                             },
+                            "description": {
+                                "en": "Appends the Other Array input after this array.",
+                                "de": "Hängt den Eingang Zweites Array hinten an dieses Array an."
+                            },
                             "activeInputs": [
                                 "in",
                                 "other"
@@ -1570,6 +1722,10 @@
                             "label": {
                                 "en": "Interlace",
                                 "de": "Verflechten"
+                            },
+                            "description": {
+                                "en": "Merges the Other Array input in, placing one of its values every Step output slots and the first one at Offset.",
+                                "de": "Mischt den Eingang Zweites Array ein, indem jeder Step-te Ausgabeplatz einen seiner Werte erhält und der erste bei Offset liegt."
                             },
                             "activeInputs": [
                                 "in",
@@ -1764,6 +1920,10 @@
                                 "en": "Default Value",
                                 "de": "Standardwert"
                             },
+                            "description": {
+                                "en": "Reads the Default input for an index outside the array.",
+                                "de": "Liest den Eingang Standardwert für einen Index außerhalb des Arrays."
+                            },
                             "activeInputs": [
                                 "array",
                                 "index",
@@ -1776,6 +1936,10 @@
                                 "en": "Clamp",
                                 "de": "Begrenzen"
                             },
+                            "description": {
+                                "en": "Reads the first or last element for an index outside the array.",
+                                "de": "Liest das erste oder letzte Element für einen Index außerhalb des Arrays."
+                            },
                             "activeInputs": [
                                 "array",
                                 "index"
@@ -1786,6 +1950,10 @@
                             "label": {
                                 "en": "Wrap",
                                 "de": "Umlauf"
+                            },
+                            "description": {
+                                "en": "Wraps an index outside the array around its length.",
+                                "de": "Lässt einen Index außerhalb des Arrays um dessen Länge umlaufen."
                             },
                             "activeInputs": [
                                 "array",
@@ -2165,8 +2333,8 @@
                         "default": 1
                     },
                     "description": {
-                        "en": "Number of periods to generate (clamped to the length of the array).",
-                        "de": "Anzahl der zu erzeugenden Perioden (auf die Array-Länge begrenzt)."
+                        "en": "Number of periods to generate. A wave writes Period × Period Count samples from Start and stops at the end of the array; indices outside that span keep their previous value.",
+                        "de": "Anzahl der zu erzeugenden Perioden. Eine Welle schreibt Periode × Periodenanzahl Samples ab Start und endet am Array-Ende; Indizes außerhalb dieses Bereichs behalten ihren bisherigen Wert."
                     }
                 },
                 {
@@ -2391,6 +2559,10 @@
                                 "en": "Set",
                                 "de": "Setzen"
                             },
+                            "description": {
+                                "en": "Writes one value at one index; every other entry keeps its value.",
+                                "de": "Schreibt einen Wert an eine Position; alle anderen Einträge behalten ihren Wert."
+                            },
                             "activeInputs": [
                                 "in",
                                 "index",
@@ -2408,6 +2580,10 @@
                             "label": {
                                 "en": "Set at Indices",
                                 "de": "An Indizes setzen"
+                            },
+                            "description": {
+                                "en": "Writes one value at each index listed in the Indices array.",
+                                "de": "Schreibt einen Wert an jede im Array Indizes aufgeführte Position."
                             },
                             "activeInputs": [
                                 "in",
@@ -2427,6 +2603,10 @@
                                 "en": "Fill",
                                 "de": "Füllen"
                             },
+                            "description": {
+                                "en": "Writes the same value into every slot of the range.",
+                                "de": "Schreibt denselben Wert in jede Stelle des Bereichs."
+                            },
                             "activeInputs": [
                                 "in",
                                 "value",
@@ -2443,6 +2623,10 @@
                             "label": {
                                 "en": "Ramp",
                                 "de": "Rampe"
+                            },
+                            "description": {
+                                "en": "Rises linearly from the minimum to the maximum across the range.",
+                                "de": "Steigt linear vom Minimum zum Maximum über den Bereich."
                             },
                             "activeInputs": [
                                 "in",
@@ -2461,6 +2645,10 @@
                             "label": {
                                 "en": "Steps",
                                 "de": "Stufen"
+                            },
+                            "description": {
+                                "en": "Writes a staircase of evenly spaced values, each repeated for one step width.",
+                                "de": "Schreibt eine Treppe gleichmäßig verteilter Werte, jeder über eine Schrittbreite wiederholt."
                             },
                             "activeInputs": [
                                 "in",
@@ -2481,6 +2669,10 @@
                                 "en": "Hat",
                                 "de": "Hut"
                             },
+                            "description": {
+                                "en": "Rises from the minimum to the maximum at the centre and falls back, forming a hat.",
+                                "de": "Steigt vom Minimum zur Mitte auf das Maximum und fällt wieder ab, bildet also einen Hut."
+                            },
                             "activeInputs": [
                                 "in",
                                 "start",
@@ -2498,6 +2690,10 @@
                             "label": {
                                 "en": "Sine",
                                 "de": "Sinus"
+                            },
+                            "description": {
+                                "en": "Writes a sine over Period × Period Count samples from Start, phase in radians around the offset.",
+                                "de": "Schreibt eine Sinuskurve über Periode × Periodenanzahl Samples ab Start, Phasenversatz in Radiant um den Offset."
                             },
                             "activeInputs": [
                                 "in",
@@ -2519,6 +2715,10 @@
                                 "en": "Square",
                                 "de": "Rechteck"
                             },
+                            "description": {
+                                "en": "Writes a square wave over Period × Period Count samples from Start, phase in radians around the offset.",
+                                "de": "Schreibt eine Rechteckwelle über Periode × Periodenanzahl Samples ab Start, Phasenversatz in Radiant um den Offset."
+                            },
                             "activeInputs": [
                                 "in",
                                 "start",
@@ -2538,6 +2738,10 @@
                             "label": {
                                 "en": "Sawtooth",
                                 "de": "Sägezahn"
+                            },
+                            "description": {
+                                "en": "Writes a sawtooth over Period × Period Count samples from Start, phase in radians around the offset.",
+                                "de": "Schreibt eine Sägezahnkurve über Periode × Periodenanzahl Samples ab Start, Phasenversatz in Radiant um den Offset."
                             },
                             "activeInputs": [
                                 "in",
@@ -2559,6 +2763,10 @@
                                 "en": "Random Uniform",
                                 "de": "Zufall (gleichverteilt)"
                             },
+                            "description": {
+                                "en": "Fills the range with values drawn uniformly between the minimum and the maximum.",
+                                "de": "Füllt den Bereich mit gleichverteilten Zufallswerten zwischen Minimum und Maximum."
+                            },
                             "activeInputs": [
                                 "in",
                                 "min",
@@ -2574,6 +2782,10 @@
                             "label": {
                                 "en": "Random Normal",
                                 "de": "Zufall (normalverteilt)"
+                            },
+                            "description": {
+                                "en": "Fills the range with normally distributed values, clamped to the minimum and maximum.",
+                                "de": "Füllt den Bereich mit normalverteilten Zufallswerten, begrenzt auf Minimum und Maximum."
                             },
                             "activeInputs": [
                                 "in",
@@ -2846,6 +3058,10 @@
                                 "en": "Uniform",
                                 "de": "Gleichverteilung"
                             },
+                            "description": {
+                                "en": "Draws one value evenly distributed between Min and Max.",
+                                "de": "Zieht einen gleichverteilten Wert zwischen Min und Max."
+                            },
                             "activeInputs": [
                                 "min",
                                 "max"
@@ -2856,6 +3072,10 @@
                             "label": {
                                 "en": "Normal",
                                 "de": "Normalverteilung"
+                            },
+                            "description": {
+                                "en": "Draws one value around Mean with the spread of Std. Dev., cut to the Min..Max range.",
+                                "de": "Zieht einen Wert um Mittelwert mit der Streuung von Std.-Abw., begrenzt auf den Bereich Min..Max."
                             },
                             "activeInputs": [
                                 "min",

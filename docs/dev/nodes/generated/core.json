@@ -1,0 +1,4812 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "core",
+      "name": "Core Nodes",
+      "version": "1.30.0",
+      "types": [
+        {
+          "typeId": "core.const",
+          "localTypeId": "const",
+          "packageId": "core",
+          "title": {
+            "en": "Constant",
+            "de": "Konstante"
+          },
+          "category": "data",
+          "icon": "icons/input_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Emits a custom constant of the selected data type, or a built-in special constant such as Pi, Euler's number, or a degrees / radians conversion factor.",
+            "de": "Gibt eine eigene Konstante des ausgewählten Datentyps oder eine integrierte Spezialkonstante aus, etwa Pi, die Eulersche Zahl oder einen Umrechnungsfaktor zwischen Grad und Bogenmaß."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out0",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Constant value of the selected data type or the selected special constant.",
+                "de": "Konstanter Wert des gewählten Datentyps oder der gewählten Spezialkonstante."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "valueMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Mode",
+                "de": "Modus"
+              },
+              "description": {
+                "en": "Emit a custom value or a built-in special constant.",
+                "de": "Gibt einen eigenen Wert oder eine integrierte Spezialkonstante aus."
+              },
+              "default": "custom",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "custom",
+                  "label": {
+                    "en": "Custom",
+                    "de": "Eigener Wert"
+                  },
+                  "description": {
+                    "en": "Emits a value you type in, in the data type you pick below.",
+                    "de": "Gibt einen selbst eingegebenen Wert in dem unten gewählten Datentyp aus."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "valueType",
+                    "floatValue",
+                    "intValue",
+                    "boolValue",
+                    "stringValue"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "special",
+                  "label": {
+                    "en": "Special",
+                    "de": "Spezialkonstante"
+                  },
+                  "description": {
+                    "en": "Emits a built-in constant such as Pi, Euler's number, or a degrees/radians factor.",
+                    "de": "Gibt eine eingebaute Konstante wie Pi, Eulers Zahl oder einen Grad-/Bogenmaß-Faktor aus."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "specialValue"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "valueType",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Data Type",
+                "de": "Datentyp"
+              },
+              "description": {
+                "en": "Data type of the emitted value.",
+                "de": "Datentyp des ausgegebenen Werts."
+              },
+              "default": "float",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "float",
+                  "label": {
+                    "en": "Float",
+                    "de": "Fließkomma"
+                  },
+                  "description": {
+                    "en": "Emits the number in the Float Value field, fractions included.",
+                    "de": "Gibt die Zahl im Feld Fließkommawert samt Nachkommastellen aus."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "floatValue"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "int",
+                  "label": {
+                    "en": "Int",
+                    "de": "Ganzzahl"
+                  },
+                  "description": {
+                    "en": "Emits the number in the Int Value field with the fractional part truncated.",
+                    "de": "Gibt die Zahl im Feld Ganzzahlwert ohne Nachkommastellen aus."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "intValue"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "bool",
+                  "label": {
+                    "en": "Bool",
+                    "de": "Boolesch"
+                  },
+                  "description": {
+                    "en": "Emits the state of the Bool Value checkbox as True or False.",
+                    "de": "Gibt den Zustand des Kontrollkästchens Boolescher Wert als True oder False aus."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "boolValue"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "string",
+                  "label": {
+                    "en": "String",
+                    "de": "Text"
+                  },
+                  "description": {
+                    "en": "Emits the text of the String Value field unchanged.",
+                    "de": "Gibt den Text des Felds Textwert unverändert aus."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "stringValue"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "floatValue",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Float Value",
+                "de": "Fließkommawert"
+              },
+              "description": {
+                "en": "Value emitted when Float is selected.",
+                "de": "Ausgegebener Wert, wenn Fließkomma gewählt ist."
+              },
+              "default": 50,
+              "min": -100000,
+              "max": 100000,
+              "step": 0.01,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "intValue",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Int Value",
+                "de": "Ganzzahlwert"
+              },
+              "description": {
+                "en": "Value emitted when Int is selected.",
+                "de": "Ausgegebener Wert, wenn Ganzzahl gewählt ist."
+              },
+              "default": 50,
+              "min": -100000,
+              "max": 100000,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "boolValue",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Bool Value",
+                "de": "Boolescher Wert"
+              },
+              "description": {
+                "en": "Value emitted when Bool is selected.",
+                "de": "Ausgegebener Wert, wenn Boolesch gewählt ist."
+              },
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "stringValue",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "String Value",
+                "de": "Textwert"
+              },
+              "description": {
+                "en": "Value emitted when String is selected.",
+                "de": "Ausgegebener Wert, wenn Text gewählt ist."
+              },
+              "default": "Hello",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "specialValue",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Special Value",
+                "de": "Spezialwert"
+              },
+              "description": {
+                "en": "Special constant emitted in Special mode.",
+                "de": "Spezialkonstante, die im Modus Spezialkonstante ausgegeben wird."
+              },
+              "default": "pi",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "pi",
+                  "label": {
+                    "en": "Pi (π)",
+                    "de": "Pi (π)"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "e",
+                  "label": {
+                    "en": "Euler's number (e)",
+                    "de": "Eulersche Zahl (e)"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "deg_to_rad",
+                  "label": {
+                    "en": "Degrees → Radians (π/180)",
+                    "de": "Grad → Bogenmaß (π/180)"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "rad_to_deg",
+                  "label": {
+                    "en": "Radians → Degrees (180/π)",
+                    "de": "Bogenmaß → Grad (180/π)"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "valueMode": "custom",
+            "valueType": "float",
+            "floatValue": 50,
+            "intValue": 50,
+            "boolValue": false,
+            "stringValue": "Hello",
+            "specialValue": "pi"
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "core.print",
+          "localTypeId": "print",
+          "packageId": "core",
+          "title": {
+            "en": "Print",
+            "de": "Ausgabe"
+          },
+          "category": "debugging",
+          "icon": "icons/output_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Prints the latest value it receives to the console while Enabled is true.",
+            "de": "Gibt den zuletzt empfangenen Wert auf der Konsole aus, solange Aktiviert wahr ist."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "Print only while this input is true.",
+                "de": "Gibt nur aus, solange dieser Eingang wahr ist."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "title",
+              "name": {
+                "en": "Title",
+                "de": "Titel"
+              },
+              "description": {
+                "en": "Text printed before the value.",
+                "de": "Vor dem Wert ausgegebener Text."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "both",
+              "defaultControl": "title",
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "in0",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value to print.",
+                "de": "Auszugebender Wert."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "title",
+              "type": "text",
+              "origin": "input:title",
+              "label": {
+                "en": "Title",
+                "de": "Titel"
+              },
+              "description": {},
+              "default": "Value",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "enabled": true,
+            "title": "Value"
+          }
+        },
+        {
+          "typeId": "core.math",
+          "localTypeId": "math",
+          "packageId": "core",
+          "title": {
+            "en": "Math",
+            "de": "Mathe"
+          },
+          "category": "calculation",
+          "icon": "icons/calculate_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Applies the selected math operation to the provided inputs.",
+            "de": "Wendet die gewählte mathematische Operation auf die Eingänge an."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "in0",
+              "name": {
+                "en": "In 1",
+                "de": "Eing. 1"
+              },
+              "description": {
+                "en": "First operand.",
+                "de": "Erster Operand."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "operation=add",
+                "operation=subtract",
+                "operation=multiply",
+                "operation=divide",
+                "operation=modulus",
+                "operation=power",
+                "operation=root",
+                "operation=sqrt",
+                "operation=square",
+                "operation=fraction",
+                "operation=round",
+                "operation=floor",
+                "operation=ceil",
+                "operation=exp",
+                "operation=ln",
+                "operation=log",
+                "operation=sin",
+                "operation=cos",
+                "operation=tan",
+                "operation=asin",
+                "operation=acos",
+                "operation=atan",
+                "operation=atan2",
+                "operation=sinh",
+                "operation=cosh",
+                "operation=tanh",
+                "operation=asinh",
+                "operation=acosh",
+                "operation=atanh"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "in1",
+              "name": {
+                "en": "In 2",
+                "de": "Eing. 2"
+              },
+              "description": {
+                "en": "Second operand.",
+                "de": "Zweiter Operand."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "operation=add",
+                "operation=subtract",
+                "operation=multiply",
+                "operation=divide",
+                "operation=modulus",
+                "operation=power",
+                "operation=root",
+                "operation=log",
+                "operation=atan2"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out0",
+              "name": {
+                "en": "Out",
+                "de": "Ausg."
+              },
+              "description": {
+                "en": "Result of the selected operation.",
+                "de": "Ergebnis der gewählten Operation."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "operation",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Operation",
+                "de": "Operation"
+              },
+              "description": {
+                "en": "Math operation to apply.",
+                "de": "Anzuwendende Rechenoperation."
+              },
+              "default": "add",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "add",
+                  "label": {
+                    "en": "Add",
+                    "de": "Addieren"
+                  },
+                  "description": {
+                    "en": "Adds the second operand to the first.",
+                    "de": "Addiert den zweiten Operanden zum ersten."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "subtract",
+                  "label": {
+                    "en": "Subtract",
+                    "de": "Subtrahieren"
+                  },
+                  "description": {
+                    "en": "Subtracts the second operand from the first.",
+                    "de": "Subtrahiert den zweiten Operanden vom ersten."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "multiply",
+                  "label": {
+                    "en": "Multiply",
+                    "de": "Multiplizieren"
+                  },
+                  "description": {
+                    "en": "Multiplies the two operands.",
+                    "de": "Multipliziert die beiden Operanden."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "divide",
+                  "label": {
+                    "en": "Divide",
+                    "de": "Dividieren"
+                  },
+                  "description": {
+                    "en": "Divides the first operand by the second; a divisor of zero is an error at run time.",
+                    "de": "Dividiert den ersten Operanden durch den zweiten; ein Divisor von null ist zur Laufzeit ein Fehler."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "modulus",
+                  "label": {
+                    "en": "Modulus",
+                    "de": "Modulo"
+                  },
+                  "description": {
+                    "en": "Returns the remainder of the first operand divided by the second.",
+                    "de": "Liefert den Rest der Division des ersten Operanden durch den zweiten."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "power",
+                  "label": {
+                    "en": "Power",
+                    "de": "Potenz"
+                  },
+                  "description": {
+                    "en": "Raises the first operand to the power of the second.",
+                    "de": "Potenziert den ersten Operanden mit dem zweiten."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "root",
+                  "label": {
+                    "en": "Nth Root",
+                    "de": "N-te Wurzel"
+                  },
+                  "description": {
+                    "en": "Returns the root of the first operand whose degree is the second operand.",
+                    "de": "Liefert die Wurzel des ersten Operanden, deren Grad der zweite Operand ist."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "sqrt",
+                  "label": {
+                    "en": "Square Root",
+                    "de": "Quadratwurzel"
+                  },
+                  "description": {
+                    "en": "Returns the square root of the first operand.",
+                    "de": "Liefert die Quadratwurzel des ersten Operanden."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "square",
+                  "label": {
+                    "en": "Square",
+                    "de": "Quadrat"
+                  },
+                  "description": {
+                    "en": "Multiplies the first operand by itself.",
+                    "de": "Multipliziert den ersten Operanden mit sich selbst."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "fraction",
+                  "label": {
+                    "en": "Fraction",
+                    "de": "Bruchteil"
+                  },
+                  "description": {
+                    "en": "Returns the fractional part of the first operand.",
+                    "de": "Liefert den Nachkommaanteil des ersten Operanden."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "round",
+                  "label": {
+                    "en": "Round",
+                    "de": "Runden"
+                  },
+                  "description": {
+                    "en": "Rounds the first operand to the number of decimal places you set.",
+                    "de": "Rundet den ersten Operanden auf die eingestellten Dezimalstellen."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [
+                    "decimalPlaces"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "floor",
+                  "label": {
+                    "en": "Floor",
+                    "de": "Abrunden"
+                  },
+                  "description": {
+                    "en": "Rounds the first operand down to the next whole number.",
+                    "de": "Rundet den ersten Operanden auf die nächste ganze Zahl ab."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "ceil",
+                  "label": {
+                    "en": "Ceiling",
+                    "de": "Aufrunden"
+                  },
+                  "description": {
+                    "en": "Rounds the first operand up to the next whole number.",
+                    "de": "Rundet den ersten Operanden auf die nächste ganze Zahl auf."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "exp",
+                  "label": {
+                    "en": "Exponential",
+                    "de": "Exponentialfunktion"
+                  },
+                  "description": {
+                    "en": "Raises Euler's number to the first operand.",
+                    "de": "Potenziert Eulers Zahl mit dem ersten Operanden."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "ln",
+                  "label": {
+                    "en": "Natural Log",
+                    "de": "Natürlicher Logarithmus"
+                  },
+                  "description": {
+                    "en": "Returns the natural logarithm of the first operand.",
+                    "de": "Liefert den natürlichen Logarithmus des ersten Operanden."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "log",
+                  "label": {
+                    "en": "Logarithm",
+                    "de": "Logarithmus"
+                  },
+                  "description": {
+                    "en": "Returns the logarithm of the first operand to the base of the second.",
+                    "de": "Liefert den Logarithmus des ersten Operanden zur Basis des zweiten."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "sin",
+                  "label": {
+                    "en": "sin",
+                    "de": "sin"
+                  },
+                  "description": {
+                    "en": "Returns the sine of the first operand, read in the angle unit you set.",
+                    "de": "Liefert den Sinus des ersten Operanden in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "cos",
+                  "label": {
+                    "en": "cos",
+                    "de": "cos"
+                  },
+                  "description": {
+                    "en": "Returns the cosine of the first operand, read in the angle unit you set.",
+                    "de": "Liefert den Kosinus des ersten Operanden in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "tan",
+                  "label": {
+                    "en": "tan",
+                    "de": "tan"
+                  },
+                  "description": {
+                    "en": "Returns the tangent of the first operand, read in the angle unit you set.",
+                    "de": "Liefert den Tangens des ersten Operanden in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "asin",
+                  "label": {
+                    "en": "asin",
+                    "de": "asin"
+                  },
+                  "description": {
+                    "en": "Returns the arc sine of the first operand, reported in the angle unit you set.",
+                    "de": "Liefert den Arkussinus des ersten Operanden in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "acos",
+                  "label": {
+                    "en": "acos",
+                    "de": "acos"
+                  },
+                  "description": {
+                    "en": "Returns the arc cosine of the first operand, reported in the angle unit you set.",
+                    "de": "Liefert den Arkuskosinus des ersten Operanden in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "atan",
+                  "label": {
+                    "en": "atan",
+                    "de": "atan"
+                  },
+                  "description": {
+                    "en": "Returns the arc tangent of the first operand, reported in the angle unit you set.",
+                    "de": "Liefert den Arkustangens des ersten Operanden in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "atan2",
+                  "label": {
+                    "en": "atan2",
+                    "de": "atan2"
+                  },
+                  "description": {
+                    "en": "Returns the arc tangent of the first operand over the second, in the angle unit you set.",
+                    "de": "Liefert den Arkustangens des ersten Operanden über den zweiten in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "sinh",
+                  "label": {
+                    "en": "sinh",
+                    "de": "sinh"
+                  },
+                  "description": {
+                    "en": "Returns the hyperbolic sine of the first operand, in radians.",
+                    "de": "Liefert den hyperbolischen Sinus des ersten Operanden im Bogenmaß."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "cosh",
+                  "label": {
+                    "en": "cosh",
+                    "de": "cosh"
+                  },
+                  "description": {
+                    "en": "Returns the hyperbolic cosine of the first operand, in radians.",
+                    "de": "Liefert den hyperbolischen Kosinus des ersten Operanden im Bogenmaß."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "tanh",
+                  "label": {
+                    "en": "tanh",
+                    "de": "tanh"
+                  },
+                  "description": {
+                    "en": "Returns the hyperbolic tangent of the first operand, in radians.",
+                    "de": "Liefert den hyperbolischen Tangens des ersten Operanden im Bogenmaß."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "asinh",
+                  "label": {
+                    "en": "asinh",
+                    "de": "asinh"
+                  },
+                  "description": {
+                    "en": "Returns the inverse hyperbolic sine of the first operand.",
+                    "de": "Liefert den Areasinus hyperbolicus des ersten Operanden."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "acosh",
+                  "label": {
+                    "en": "acosh",
+                    "de": "acosh"
+                  },
+                  "description": {
+                    "en": "Returns the inverse hyperbolic cosine of the first operand.",
+                    "de": "Liefert den Areakosinus hyperbolicus des ersten Operanden."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "atanh",
+                  "label": {
+                    "en": "atanh",
+                    "de": "atanh"
+                  },
+                  "description": {
+                    "en": "Returns the inverse hyperbolic tangent of the first operand.",
+                    "de": "Liefert den Areatangens hyperbolicus des ersten Operanden."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "angleUnit",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Angle Unit",
+                "de": "Winkeleinheit"
+              },
+              "description": {
+                "en": "Unit for trigonometric operations.",
+                "de": "Einheit für trigonometrische Operationen."
+              },
+              "default": "degrees",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "degrees",
+                  "label": {
+                    "en": "Degrees",
+                    "de": "Grad"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "radians",
+                  "label": {
+                    "en": "Radians",
+                    "de": "Radiant"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "percent",
+                  "label": {
+                    "en": "Percent (0-1)",
+                    "de": "Prozent (0-1)"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "decimalPlaces",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Decimal Places",
+                "de": "Dezimalstellen"
+              },
+              "description": {
+                "en": "Number of decimal places kept by the Round operation.",
+                "de": "Anzahl der Nachkommastellen, die die Operation Runden behält."
+              },
+              "default": 0,
+              "min": 0,
+              "max": 6,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "operation": "add",
+            "angleUnit": "degrees",
+            "decimalPlaces": 0
+          },
+          "seededInputValues": {
+            "in0": 0,
+            "in1": 0
+          }
+        },
+        {
+          "typeId": "core.range-adapt",
+          "localTypeId": "range-adapt",
+          "packageId": "core",
+          "title": {
+            "en": "Range Adapt",
+            "de": "Bereich anpassen"
+          },
+          "category": "calculation",
+          "icon": "icons/linear_scale_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Adapts a numeric value to a range using clamp, wrap, ping-pong, or to-default mode. Clamp, ping-pong, and to-default include both bounds; wrap maps the upper bound back to the lower bound. The Minimum, Maximum, and Invert inputs drive the range and the optional mirroring; the Default input is only read in To Default mode.",
+            "de": "Passt einen numerischen Wert mit den Modi Begrenzen, Umlaufen, Ping-Pong oder Auf Standard an einen Bereich an. Begrenzen, Ping-Pong und Auf Standard schließen beide Grenzen ein; Umlaufen bildet die obere Grenze auf die untere ab. Die Eingänge Minimum, Maximum und Invertieren steuern den Bereich und die optionale Spiegelung; der Eingang Standard wird nur im Modus Auf Standard gelesen."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Input value to adapt.",
+                "de": "Eingabewert, der angepasst wird."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "mode=clamp",
+                "mode=wrap",
+                "mode=ping-pong",
+                "mode=to-default"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "default",
+              "name": {
+                "en": "Default",
+                "de": "Standard"
+              },
+              "description": {
+                "en": "Fallback value for To Default mode.",
+                "de": "Ersatzwert für den Modus Auf Standard."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "mode=to-default"
+              ],
+              "always": false
+            },
+            {
+              "index": 2,
+              "id": "min",
+              "name": {
+                "en": "Minimum",
+                "de": "Minimum"
+              },
+              "description": {
+                "en": "Lower bound of the output range.",
+                "de": "Untere Grenze des Ausgabebereichs."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "mode=clamp",
+                "mode=wrap",
+                "mode=ping-pong",
+                "mode=to-default"
+              ],
+              "always": true
+            },
+            {
+              "index": 3,
+              "id": "max",
+              "name": {
+                "en": "Maximum",
+                "de": "Maximum"
+              },
+              "description": {
+                "en": "Upper bound of the output range.",
+                "de": "Obere Grenze des Ausgabebereichs."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "mode=clamp",
+                "mode=wrap",
+                "mode=ping-pong",
+                "mode=to-default"
+              ],
+              "always": true
+            },
+            {
+              "index": 4,
+              "id": "invert",
+              "name": {
+                "en": "Invert",
+                "de": "Invertieren"
+              },
+              "description": {
+                "en": "Mirror the input across the range before applying the mode.",
+                "de": "Spiegelt die Eingabe vor der Modusanwendung am Bereich."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "mode=clamp",
+                "mode=wrap",
+                "mode=ping-pong",
+                "mode=to-default"
+              ],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Adapted output value.",
+                "de": "Angepasster Ausgabewert."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "typeInputSources": [
+                "value",
+                "default"
+              ]
+            }
+          ],
+          "controls": [
+            {
+              "id": "mode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Mode",
+                "de": "Modus"
+              },
+              "description": {
+                "en": "How values outside the range are handled.",
+                "de": "Wie Werte außerhalb des Bereichs behandelt werden."
+              },
+              "default": "clamp",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "clamp",
+                  "label": {
+                    "en": "Clamp",
+                    "de": "Begrenzen"
+                  },
+                  "description": {
+                    "en": "Limits the value to the Minimum..Maximum range, both bounds included.",
+                    "de": "Begrenzt den Wert auf den Bereich Minimum..Maximum, beide Grenzen eingeschlossen."
+                  },
+                  "activeInputs": [
+                    "value",
+                    "min",
+                    "max",
+                    "invert"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "wrap",
+                  "label": {
+                    "en": "Wrap",
+                    "de": "Umlaufen"
+                  },
+                  "description": {
+                    "en": "Shifts a value outside the range by whole range widths, so the upper bound maps back to the lower one.",
+                    "de": "Verschiebt einen Wert außerhalb des Bereichs um ganze Bereichsbreiten, sodass die obere Grenze wieder auf die untere abbildet."
+                  },
+                  "activeInputs": [
+                    "value",
+                    "min",
+                    "max",
+                    "invert"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "ping-pong",
+                  "label": {
+                    "en": "Ping-Pong",
+                    "de": "Ping-Pong"
+                  },
+                  "description": {
+                    "en": "Mirrors a value outside the range at each bound, so it bounces back and forth.",
+                    "de": "Spiegelt einen Wert außerhalb des Bereichs an jeder Grenze, sodass er hin und her läuft."
+                  },
+                  "activeInputs": [
+                    "value",
+                    "min",
+                    "max",
+                    "invert"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "to-default",
+                  "label": {
+                    "en": "To Default",
+                    "de": "Auf Standard"
+                  },
+                  "description": {
+                    "en": "Replaces a value outside the range with the Default input.",
+                    "de": "Ersetzt einen Wert außerhalb des Bereichs durch den Eingang Default."
+                  },
+                  "activeInputs": [
+                    "value",
+                    "default",
+                    "min",
+                    "max",
+                    "invert"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "mode": "clamp"
+          },
+          "seededInputValues": {
+            "value": 0,
+            "default": 0,
+            "min": 0,
+            "max": 100,
+            "invert": false
+          }
+        },
+        {
+          "typeId": "core.range-convert",
+          "localTypeId": "range-convert",
+          "packageId": "core",
+          "title": {
+            "en": "Range Convert",
+            "de": "Bereich umrechnen"
+          },
+          "category": "calculation",
+          "icon": "icons/fit_page_width_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Maps a value from the input range to the output range with a linear, power (gamma), exponential, or stepped transfer. Values outside the input range are clamped, so the output never leaves the output range. Reversed bounds invert the transfer and equal input bounds map everything to Out Min. The stepped transfer keeps a level until the next one starts, switches to the nearest level, or switches to the next level early, as selected by Quantization.",
+            "de": "Bildet einen Wert vom Eingangsbereich linear, als Potenz (Gamma), exponentiell oder in Stufen auf den Ausgangsbereich ab. Werte außerhalb des Eingangsbereichs werden begrenzt, sodass die Ausgabe den Ausgangsbereich nie verlässt. Vertauschte Grenzen kehren die Übertragung um, gleiche Eingangsgrenzen bilden alles auf Ausgang Min ab. Die Stufenübertragung behält eine Stufe bis zum Beginn der nächsten, springt auf die nächste Stufe oder wechselt früher zur nächsten Stufe, je nach Quantisierung."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Input value to convert.",
+                "de": "Eingabewert, der umgerechnet wird."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "conversion=linear",
+                "conversion=power",
+                "conversion=exponential",
+                "conversion=stepped"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "inMin",
+              "name": {
+                "en": "In Min",
+                "de": "Eingang Min"
+              },
+              "description": {
+                "en": "Lower bound of the input range.",
+                "de": "Untere Grenze des Eingangsbereichs."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "conversion=linear",
+                "conversion=power",
+                "conversion=exponential",
+                "conversion=stepped"
+              ],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "inMax",
+              "name": {
+                "en": "In Max",
+                "de": "Eingang Max"
+              },
+              "description": {
+                "en": "Upper bound of the input range.",
+                "de": "Obere Grenze des Eingangsbereichs."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "conversion=linear",
+                "conversion=power",
+                "conversion=exponential",
+                "conversion=stepped"
+              ],
+              "always": true
+            },
+            {
+              "index": 3,
+              "id": "outMin",
+              "name": {
+                "en": "Out Min",
+                "de": "Ausgang Min"
+              },
+              "description": {
+                "en": "Lower bound of the output range.",
+                "de": "Untere Grenze des Ausgangsbereichs."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "conversion=linear",
+                "conversion=power",
+                "conversion=exponential",
+                "conversion=stepped"
+              ],
+              "always": true
+            },
+            {
+              "index": 4,
+              "id": "outMax",
+              "name": {
+                "en": "Out Max",
+                "de": "Ausgang Max"
+              },
+              "description": {
+                "en": "Upper bound of the output range.",
+                "de": "Obere Grenze des Ausgangsbereichs."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "conversion=linear",
+                "conversion=power",
+                "conversion=exponential",
+                "conversion=stepped"
+              ],
+              "always": true
+            },
+            {
+              "index": 5,
+              "id": "power",
+              "name": {
+                "en": "Exponent",
+                "de": "Exponent"
+              },
+              "description": {
+                "en": "Exponent applied to the normalized position, which gives gamma correction.",
+                "de": "Exponent, der auf die normierte Position angewendet wird, also eine Gamma-Korrektur."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "conversion=power"
+              ],
+              "always": false
+            },
+            {
+              "index": 6,
+              "id": "sigma",
+              "name": {
+                "en": "Sigma",
+                "de": "Sigma"
+              },
+              "description": {
+                "en": "Steepness of the exponential transfer. Small values concentrate the change near the lower bound.",
+                "de": "Steilheit der exponentiellen Übertragung. Kleine Werte konzentrieren die Änderung nahe der unteren Grenze."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "conversion=exponential"
+              ],
+              "always": false
+            },
+            {
+              "index": 7,
+              "id": "steps",
+              "name": {
+                "en": "Steps",
+                "de": "Stufen"
+              },
+              "description": {
+                "en": "Number of discrete steps between the output bounds.",
+                "de": "Anzahl der diskreten Stufen zwischen den Ausgangsgrenzen."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "conversion=stepped"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Converted output value.",
+                "de": "Umgerechneter Ausgabewert."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "conversion",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Conversion",
+                "de": "Umrechnung"
+              },
+              "description": {
+                "en": "Transfer function used to map the input range onto the output range.",
+                "de": "Übertragungsfunktion, die den Eingangsbereich auf den Ausgangsbereich abbildet."
+              },
+              "default": "linear",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "linear",
+                  "label": {
+                    "en": "Linear",
+                    "de": "Linear"
+                  },
+                  "description": {
+                    "en": "Maps the value proportionally onto the output range.",
+                    "de": "Bildet den Wert proportional auf den Ausgangsbereich ab."
+                  },
+                  "activeInputs": [
+                    "value",
+                    "inMin",
+                    "inMax",
+                    "outMin",
+                    "outMax"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "power",
+                  "label": {
+                    "en": "Power",
+                    "de": "Potenz"
+                  },
+                  "description": {
+                    "en": "Shapes the mapped position with the Exponent input, which gives a gamma curve.",
+                    "de": "Formt die abgebildete Position mit dem Eingang Exponent, was eine Gammakurve ergibt."
+                  },
+                  "activeInputs": [
+                    "value",
+                    "inMin",
+                    "inMax",
+                    "outMin",
+                    "outMax",
+                    "power"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "exponential",
+                  "label": {
+                    "en": "Exponential",
+                    "de": "Exponentiell"
+                  },
+                  "description": {
+                    "en": "Shapes the mapped position with an exponential curve whose steepness is the Sigma input.",
+                    "de": "Formt die abgebildete Position mit einer Exponentialkurve, deren Steilheit der Eingang Sigma ist."
+                  },
+                  "activeInputs": [
+                    "value",
+                    "inMin",
+                    "inMax",
+                    "outMin",
+                    "outMax",
+                    "sigma"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "stepped",
+                  "label": {
+                    "en": "Stepped",
+                    "de": "Stufen"
+                  },
+                  "description": {
+                    "en": "Splits the output range into the Steps levels and holds each one, with Quantization deciding where the next level starts.",
+                    "de": "Teilt den Ausgangsbereich in die Stufen des Eingangs Steps und hält jede, wobei Quantisierung entscheidet, wo die nächste Stufe beginnt."
+                  },
+                  "activeInputs": [
+                    "value",
+                    "inMin",
+                    "inMax",
+                    "outMin",
+                    "outMax",
+                    "steps"
+                  ],
+                  "activeControls": [
+                    "quantization"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "quantization",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Quantization",
+                "de": "Quantisierung"
+              },
+              "description": {
+                "en": "Level selection for the stepped transfer. Floor keeps a level until the next step starts, Nearest picks the closest level, and Ceiling switches to the next level as soon as the step starts.",
+                "de": "Stufenauswahl für die Stufenübertragung. Abrunden behält eine Stufe bis zum Beginn der nächsten, Nächster Wert wählt die nächstgelegene Stufe und Aufrunden wechselt bereits beim Beginn der nächsten Stufe."
+              },
+              "default": "floor",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "floor",
+                  "label": {
+                    "en": "Floor",
+                    "de": "Abrunden"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "nearest",
+                  "label": {
+                    "en": "Nearest",
+                    "de": "Nächster Wert"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "ceil",
+                  "label": {
+                    "en": "Ceiling",
+                    "de": "Aufrunden"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "conversion": "linear",
+            "quantization": "floor"
+          },
+          "seededInputValues": {
+            "value": 0,
+            "inMin": 0,
+            "inMax": 100,
+            "outMin": 0,
+            "outMax": 100,
+            "power": 2,
+            "sigma": 0.51,
+            "steps": 4
+          }
+        },
+        {
+          "typeId": "core.compare",
+          "localTypeId": "compare",
+          "packageId": "core",
+          "title": {
+            "en": "Compare",
+            "de": "Vergleich"
+          },
+          "category": "logic",
+          "icon": "icons/compare_arrows_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Compares two numeric inputs with the selected comparison operator.",
+            "de": "Vergleicht zwei numerische Eingänge mit dem gewählten Vergleichsoperator."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "in0",
+              "name": {
+                "en": "A",
+                "de": "A"
+              },
+              "description": {
+                "en": "First value to compare.",
+                "de": "Erster zu vergleichender Wert."
+              },
+              "allowedTypes": [
+                "int",
+                "float",
+                "double"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "in1",
+              "name": {
+                "en": "B",
+                "de": "B"
+              },
+              "description": {
+                "en": "Second value to compare.",
+                "de": "Zweiter zu vergleichender Wert."
+              },
+              "allowedTypes": [
+                "int",
+                "float",
+                "double"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out0",
+              "name": {
+                "en": "Result",
+                "de": "Ergebnis"
+              },
+              "description": {
+                "en": "True when the comparison is satisfied.",
+                "de": "True, wenn der Vergleich erfüllt ist."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "operation",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Op.",
+                "de": "Op."
+              },
+              "description": {
+                "en": "Comparison operator.",
+                "de": "Vergleichsoperator."
+              },
+              "default": "equal",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "less_than",
+                  "label": {
+                    "en": "Less Than",
+                    "de": "Kleiner als"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "less_than_equal",
+                  "label": {
+                    "en": "Less Than Equal",
+                    "de": "Kleiner gleich"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "equal",
+                  "label": {
+                    "en": "Equal",
+                    "de": "Gleich"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "greater_than",
+                  "label": {
+                    "en": "Greater Than",
+                    "de": "Größer als"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "greater_than_equal",
+                  "label": {
+                    "en": "Greater Than Equal",
+                    "de": "Größer gleich"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "epsilon",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Epsilon",
+                "de": "Epsilon"
+              },
+              "description": {
+                "en": "Tolerance for equality comparisons.",
+                "de": "Toleranz für Gleichheitsvergleiche."
+              },
+              "default": 0,
+              "min": 0,
+              "max": 100000,
+              "step": 0.0001,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "operation": "equal",
+            "epsilon": 0
+          },
+          "seededInputValues": {
+            "in0": 0,
+            "in1": 0
+          }
+        },
+        {
+          "typeId": "core.logic",
+          "localTypeId": "logic",
+          "packageId": "core",
+          "title": {
+            "en": "Logic",
+            "de": "Logik"
+          },
+          "category": "logic",
+          "icon": "icons/logic_ampersand_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Applies boolean logic operations to input values.",
+            "de": "Wendet boolesche Logikoperationen auf Eingangswerte an."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "in0",
+              "name": {
+                "en": "A",
+                "de": "A"
+              },
+              "description": {
+                "en": "First boolean operand.",
+                "de": "Erster boolescher Operand."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "operation=and",
+                "operation=or",
+                "operation=not",
+                "operation=nor",
+                "operation=nand",
+                "operation=xor"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "in1",
+              "name": {
+                "en": "B",
+                "de": "B"
+              },
+              "description": {
+                "en": "Second boolean operand.",
+                "de": "Zweiter boolescher Operand."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "operation=and",
+                "operation=or",
+                "operation=nor",
+                "operation=nand",
+                "operation=xor"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out0",
+              "name": {
+                "en": "Result",
+                "de": "Ergebnis"
+              },
+              "description": {
+                "en": "Result of the selected logic operation.",
+                "de": "Ergebnis der gewählten logischen Operation."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "operation",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Operation",
+                "de": "Operation"
+              },
+              "description": {
+                "en": "Logic operation to apply.",
+                "de": "Anzuwendende logische Operation."
+              },
+              "default": "and",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "and",
+                  "label": {
+                    "en": "AND",
+                    "de": "UND"
+                  },
+                  "description": {
+                    "en": "Emits True only when both operands are true.",
+                    "de": "Gibt nur True aus, wenn beide Operanden wahr sind."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "or",
+                  "label": {
+                    "en": "OR",
+                    "de": "ODER"
+                  },
+                  "description": {
+                    "en": "Emits True when either operand is true.",
+                    "de": "Gibt True aus, wenn einer der Operanden wahr ist."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "not",
+                  "label": {
+                    "en": "NOT",
+                    "de": "NICHT"
+                  },
+                  "description": {
+                    "en": "Emits the inverse of the first operand and ignores the second.",
+                    "de": "Gibt die Umkehrung des ersten Operanden aus und ignoriert den zweiten."
+                  },
+                  "activeInputs": [
+                    "in0"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "nor",
+                  "label": {
+                    "en": "NOR",
+                    "de": "NOR"
+                  },
+                  "description": {
+                    "en": "Emits True only when neither operand is true.",
+                    "de": "Gibt nur True aus, wenn kein Operand wahr ist."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "nand",
+                  "label": {
+                    "en": "NAND",
+                    "de": "NAND"
+                  },
+                  "description": {
+                    "en": "Emits True unless both operands are true.",
+                    "de": "Gibt True aus, außer wenn beide Operanden wahr sind."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "xor",
+                  "label": {
+                    "en": "XOR",
+                    "de": "XOR"
+                  },
+                  "description": {
+                    "en": "Emits True when exactly one operand is true.",
+                    "de": "Gibt True aus, wenn genau ein Operand wahr ist."
+                  },
+                  "activeInputs": [
+                    "in0",
+                    "in1"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "operation": "and"
+          },
+          "seededInputValues": {
+            "in0": false,
+            "in1": false
+          }
+        },
+        {
+          "typeId": "core.time",
+          "localTypeId": "time",
+          "packageId": "core",
+          "title": {
+            "en": "Time",
+            "de": "Zeit"
+          },
+          "category": "time",
+          "icon": "icons/time_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Emits uptime and delta time in selected units.",
+            "de": "Gibt Laufzeit und Delta-Zeit in der gewählten Einheit aus."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out0",
+              "name": {
+                "en": "Now",
+                "de": "Jetzt"
+              },
+              "description": {
+                "en": "Uptime since startup.",
+                "de": "Laufzeit seit dem Start."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "out1",
+              "name": {
+                "en": "Delta",
+                "de": "Delta"
+              },
+              "description": {
+                "en": "Time since the previous loop.",
+                "de": "Zeit seit dem vorherigen Schleifendurchlauf."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "unit",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Unit",
+                "de": "Einheit"
+              },
+              "description": {
+                "en": "Time unit of the outputs.",
+                "de": "Zeiteinheit der Ausgänge."
+              },
+              "default": "seconds",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "seconds",
+                  "label": {
+                    "en": "Seconds",
+                    "de": "Sekunden"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "milliseconds",
+                  "label": {
+                    "en": "Milliseconds",
+                    "de": "Millisekunden"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "microseconds",
+                  "label": {
+                    "en": "Microseconds",
+                    "de": "Mikrosekunden"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "unit": "seconds"
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "core.memoryInfo",
+          "localTypeId": "memoryInfo",
+          "packageId": "core",
+          "title": {
+            "en": "Memory Info",
+            "de": "Speicherinfo"
+          },
+          "category": "debugging",
+          "icon": "icons/memory_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Reports free heap memory in KB and optionally triggers GC before reading.",
+            "de": "Gibt freien Heap-Speicher in KB aus und kann optional vor dem Lesen GC ausführen."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out0",
+              "name": {
+                "en": "Free KB",
+                "de": "Frei KB"
+              },
+              "description": {
+                "en": "Free heap memory in kilobytes.",
+                "de": "Freier Heap-Speicher in Kilobyte."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "runGcBeforeRead",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Run GC before read",
+                "de": "GC vor Lesen ausführen"
+              },
+              "description": {
+                "en": "Run garbage collection before reading.",
+                "de": "Vor dem Lesen eine Garbage Collection ausführen."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "runGcBeforeRead": true
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "core.adc-input",
+          "localTypeId": "adc-input",
+          "packageId": "core",
+          "title": {
+            "en": "ADC Input",
+            "de": "ADC-Eingang"
+          },
+          "category": "hardware",
+          "icon": "icons/pwm_input_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Reads an analog pin via the ADC and outputs the measured voltage (0-3.3 V).",
+            "de": "Liest einen analogen Pin über den ADC und gibt die gemessene Spannung (0–3,3 V) aus."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "voltage",
+              "name": {
+                "en": "Voltage",
+                "de": "Spannung"
+              },
+              "description": {
+                "en": "Measured voltage at the ADC pin (0-3.3 V).",
+                "de": "Gemessene Spannung am ADC-Pin (0–3,3 V)."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "ADC Pin",
+                "de": "ADC-Pin"
+              },
+              "description": {
+                "en": "ADC pin to read.",
+                "de": "Zu lesender ADC-Pin."
+              },
+              "default": 1,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "pin": 1
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "core.adc-array",
+          "localTypeId": "adc-array",
+          "packageId": "core",
+          "title": {
+            "en": "ADC Block",
+            "de": "ADC-Block"
+          },
+          "category": "hardware",
+          "icon": "icons/pwm_input_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Captures a block of ADC samples at a fixed rate and outputs the block as an array. The capture blocks the rest of the graph for samples / rate seconds (64 samples at 5 kHz ≈ 13 ms); keep the block short for a responsive Web View.",
+            "de": "Erfasst einen Block von ADC-Samples mit fester Rate und gibt den Block als Array aus. Die Erfassung blockiert den übrigen Graphen für Samples / Rate Sekunden (64 Samples bei 5 kHz ≈ 13 ms); für eine reaktionsfähige Web-Ansicht den Block kurz halten."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "samples",
+              "name": {
+                "en": "Samples",
+                "de": "Messwerte"
+              },
+              "description": {
+                "en": "Captured voltages (0-3.3 V), oldest sample first.",
+                "de": "Erfasste Spannungen (0–3,3 V), ältestes Sample zuerst."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "ADC Pin",
+                "de": "ADC-Pin"
+              },
+              "description": {
+                "en": "ADC pin to sample.",
+                "de": "Zu erfassender ADC-Pin."
+              },
+              "default": 1,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            },
+            {
+              "id": "sampleRate",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Sample Rate",
+                "de": "Abtastrate"
+              },
+              "description": {
+                "en": "Samples per second. Block time = samples / rate.",
+                "de": "Samples pro Sekunde. Blockdauer = Samples / Rate."
+              },
+              "default": 5000,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 1000,
+                  "label": {
+                    "en": "1 kHz",
+                    "de": "1 kHz"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 2000,
+                  "label": {
+                    "en": "2 kHz",
+                    "de": "2 kHz"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 5000,
+                  "label": {
+                    "en": "5 kHz",
+                    "de": "5 kHz"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 10000,
+                  "label": {
+                    "en": "10 kHz",
+                    "de": "10 kHz"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "blockSamples",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Samples per Block",
+                "de": "Samples pro Block"
+              },
+              "description": {
+                "en": "Array length. Long blocks block the graph longer.",
+                "de": "Array-Länge. Lange Blöcke blockieren den Graphen länger."
+              },
+              "default": 64,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 16,
+                  "label": {
+                    "en": "16",
+                    "de": "16"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 32,
+                  "label": {
+                    "en": "32",
+                    "de": "32"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 64,
+                  "label": {
+                    "en": "64",
+                    "de": "64"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 128,
+                  "label": {
+                    "en": "128",
+                    "de": "128"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "pin": 1,
+            "sampleRate": 5000,
+            "blockSamples": 64
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "core.dac-output",
+          "localTypeId": "dac-output",
+          "packageId": "core",
+          "title": {
+            "en": "DAC Output",
+            "de": "DAC-Ausgang"
+          },
+          "category": "hardware",
+          "icon": "icons/pwm_output_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Writes an analog voltage (0-3.3 V) to a DAC pin.",
+            "de": "Schreibt eine analoge Spannung (0–3,3 V) auf einen DAC-Pin."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the DAC output is not updated.",
+                "de": "Wenn deaktiviert, wird der DAC-Ausgang nicht aktualisiert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Voltage to write (0-3.3 V).",
+                "de": "Zu schreibende Spannung (0–3,3 V)."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "double"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "DAC Pin",
+                "de": "DAC-Pin"
+              },
+              "description": {
+                "en": "DAC pin to write.",
+                "de": "Zu schreibender DAC-Pin."
+              },
+              "default": 25,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "pin": 25
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": 0
+          }
+        },
+        {
+          "typeId": "core.digital-input",
+          "localTypeId": "digital-input",
+          "packageId": "core",
+          "title": {
+            "en": "Digital Input",
+            "de": "Digital-Eingang"
+          },
+          "category": "hardware",
+          "icon": "icons/digital_input_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Reads a digital pin and outputs its boolean value.",
+            "de": "Liest einen digitalen Pin und gibt seinen booleschen Wert aus."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Current digital pin value.",
+                "de": "Aktueller Wert des digitalen Pins."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Pin",
+                "de": "Pin"
+              },
+              "description": {
+                "en": "Digital pin to read.",
+                "de": "Zu lesender digitaler Pin."
+              },
+              "default": 0,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            },
+            {
+              "id": "pull",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Pull Resistor",
+                "de": "Pull-Widerstand"
+              },
+              "description": {
+                "en": "Optional internal pull resistor.",
+                "de": "Optionaler interner Pull-Widerstand."
+              },
+              "default": null,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinPull",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "pin": 0
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "core.digital-output",
+          "localTypeId": "digital-output",
+          "packageId": "core",
+          "title": {
+            "en": "Digital Output",
+            "de": "Digital-Ausgang"
+          },
+          "category": "hardware",
+          "icon": "icons/digital_output_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Writes a boolean value to a digital output pin.",
+            "de": "Schreibt einen booleschen Wert auf einen digitalen Ausgangspin."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the digital output is not driven.",
+                "de": "Wenn deaktiviert, wird der digitale Ausgang nicht angesteuert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value to write to the pin.",
+                "de": "Auf den Pin zu schreibender Wert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Pin",
+                "de": "Pin"
+              },
+              "description": {
+                "en": "Digital pin to write.",
+                "de": "Zu schreibender digitaler Pin."
+              },
+              "default": 2,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "pin": 2
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": false
+          }
+        },
+        {
+          "typeId": "core.voltage-divider",
+          "localTypeId": "voltage-divider",
+          "packageId": "core",
+          "title": {
+            "en": "Voltage Divider",
+            "de": "Spannungsteiler"
+          },
+          "category": "calculation",
+          "icon": "icons/division_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Scales an input voltage by a resistor divider ratio to recover the source voltage.",
+            "de": "Skaliert eine Eingangsspannung mit dem Teilerverhältnis, um die Quellspannung zu rekonstruieren."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Measured voltage at the divider midpoint.",
+                "de": "Gemessene Spannung am Teiler-Mittelpunkt."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "double"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "voltage",
+              "name": {
+                "en": "Voltage",
+                "de": "Spannung"
+              },
+              "description": {
+                "en": "Recovered source voltage.",
+                "de": "Rekonstruierte Quellspannung."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "topK",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Top Resistor (kΩ)",
+                "de": "Oberer Widerstand (kΩ)"
+              },
+              "description": {
+                "en": "Top divider resistor in kΩ (toward the source).",
+                "de": "Oberer Teilerwiderstand in kΩ (zur Quelle hin)."
+              },
+              "default": 100,
+              "min": 1,
+              "max": 1000,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "bottomK",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Bottom Resistor (kΩ)",
+                "de": "Unterer Widerstand (kΩ)"
+              },
+              "description": {
+                "en": "Bottom divider resistor in kΩ (toward ground).",
+                "de": "Unterer Teilerwiderstand in kΩ (zur Masse hin)."
+              },
+              "default": 22,
+              "min": 1,
+              "max": 1000,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "topK": 100,
+            "bottomK": 22
+          },
+          "seededInputValues": {
+            "value": 0
+          }
+        },
+        {
+          "typeId": "core.select",
+          "localTypeId": "select",
+          "packageId": "core",
+          "title": {
+            "en": "Select",
+            "de": "Auswahl"
+          },
+          "category": "logic",
+          "icon": "icons/arrow_split_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Chooses one of two values from a boolean condition; unconnected values become None.",
+            "de": "Wählt abhängig von einer booleschen Bedingung einen von zwei Werten; nicht verbundene Werte werden zu None."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "condition",
+              "name": {
+                "en": "Condition",
+                "de": "Bedingung"
+              },
+              "description": {
+                "en": "True picks the true value, false picks the false value.",
+                "de": "Wahr wählt den Wahr-Wert, falsch den Falsch-Wert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "trueValue",
+              "name": {
+                "en": "True Value",
+                "de": "Wahr-Wert"
+              },
+              "description": {
+                "en": "Value used while the condition is true.",
+                "de": "Wert, der gilt, solange die Bedingung wahr ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "falseValue",
+              "name": {
+                "en": "False Value",
+                "de": "Falsch-Wert"
+              },
+              "description": {
+                "en": "Value used while the condition is false.",
+                "de": "Wert, der gilt, solange die Bedingung falsch ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {},
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "bool",
+                "int",
+                "float",
+                "string",
+                "core.tuple"
+              ],
+              "phase": "both",
+              "typeInputSources": [
+                "trueValue",
+                "falseValue"
+              ]
+            }
+          ],
+          "controls": [],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "condition": true,
+            "trueValue": "ON",
+            "falseValue": "OFF"
+          }
+        },
+        {
+          "typeId": "core.select-index",
+          "localTypeId": "select-index",
+          "packageId": "core",
+          "title": {
+            "en": "Select by Index",
+            "de": "Auswahl nach Index"
+          },
+          "category": "logic",
+          "icon": "icons/format_list_numbered_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Forwards one of up to eight values chosen by a zero-based index; an index outside the active range becomes None and an unconnected value forwards its integer default.",
+            "de": "Leitet einen von bis zu acht Werten weiter, der durch einen nullbasierten Index gewählt wird; ein Index außerhalb des aktiven Bereichs wird zu None und ein nicht verbundener Wert leitet seinen ganzzahligen Standardwert weiter."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "index",
+              "name": {
+                "en": "Index",
+                "de": "Index"
+              },
+              "description": {
+                "en": "Zero-based index of the value to forward; fractions are truncated and an index below 0 or at/above the active value count yields None.",
+                "de": "Nullbasierter Index des weiterzuleitenden Werts; Brüche werden abgeschnitten und ein Index unter 0 oder ab der Anzahl der aktiven Werte ergibt None."
+              },
+              "allowedTypes": [
+                "int",
+                "float"
+              ],
+              "initialTypes": [
+                "int",
+                "float"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=2",
+                "count=3",
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value_1",
+              "name": {
+                "en": "Value 1",
+                "de": "Wert 1"
+              },
+              "description": {
+                "en": "Value forwarded at index 0; unconnected it forwards its integer default (0 unless changed).",
+                "de": "Wert, der bei Index 0 weitergeleitet wird; ohne Verbindung wird sein ganzzahliger Standardwert (0, sofern nicht geändert) weitergeleitet."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=2",
+                "count=3",
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "value_2",
+              "name": {
+                "en": "Value 2",
+                "de": "Wert 2"
+              },
+              "description": {
+                "en": "Value forwarded at index 1; unconnected it forwards its integer default (0 unless changed).",
+                "de": "Wert, der bei Index 1 weitergeleitet wird; ohne Verbindung wird sein ganzzahliger Standardwert (0, sofern nicht geändert) weitergeleitet."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=2",
+                "count=3",
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": true
+            },
+            {
+              "index": 3,
+              "id": "value_3",
+              "name": {
+                "en": "Value 3",
+                "de": "Wert 3"
+              },
+              "description": {
+                "en": "Value forwarded at index 2; unconnected it forwards its integer default (0 unless changed).",
+                "de": "Wert, der bei Index 2 weitergeleitet wird; ohne Verbindung wird sein ganzzahliger Standardwert (0, sofern nicht geändert) weitergeleitet."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=3",
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 4,
+              "id": "value_4",
+              "name": {
+                "en": "Value 4",
+                "de": "Wert 4"
+              },
+              "description": {
+                "en": "Value forwarded at index 3; unconnected it forwards its integer default (0 unless changed).",
+                "de": "Wert, der bei Index 3 weitergeleitet wird; ohne Verbindung wird sein ganzzahliger Standardwert (0, sofern nicht geändert) weitergeleitet."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 5,
+              "id": "value_5",
+              "name": {
+                "en": "Value 5",
+                "de": "Wert 5"
+              },
+              "description": {
+                "en": "Value forwarded at index 4; unconnected it forwards its integer default (0 unless changed).",
+                "de": "Wert, der bei Index 4 weitergeleitet wird; ohne Verbindung wird sein ganzzahliger Standardwert (0, sofern nicht geändert) weitergeleitet."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 6,
+              "id": "value_6",
+              "name": {
+                "en": "Value 6",
+                "de": "Wert 6"
+              },
+              "description": {
+                "en": "Value forwarded at index 5; unconnected it forwards its integer default (0 unless changed).",
+                "de": "Wert, der bei Index 5 weitergeleitet wird; ohne Verbindung wird sein ganzzahliger Standardwert (0, sofern nicht geändert) weitergeleitet."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 7,
+              "id": "value_7",
+              "name": {
+                "en": "Value 7",
+                "de": "Wert 7"
+              },
+              "description": {
+                "en": "Value forwarded at index 6; unconnected it forwards its integer default (0 unless changed).",
+                "de": "Wert, der bei Index 6 weitergeleitet wird; ohne Verbindung wird sein ganzzahliger Standardwert (0, sofern nicht geändert) weitergeleitet."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 8,
+              "id": "value_8",
+              "name": {
+                "en": "Value 8",
+                "de": "Wert 8"
+              },
+              "description": {
+                "en": "Value forwarded at index 7; unconnected it forwards its integer default (0 unless changed).",
+                "de": "Wert, der bei Index 7 weitergeleitet wird; ohne Verbindung wird sein ganzzahliger Standardwert (0, sofern nicht geändert) weitergeleitet."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=8"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value at the selected index; None when the index is out of range and the integer default when that value is unconnected.",
+                "de": "Wert am gewählten Index; None, wenn der Index außerhalb des Bereichs liegt, und der ganzzahlige Standardwert, wenn der Wert nicht verbunden ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "bool",
+                "int",
+                "float",
+                "string",
+                "core.tuple"
+              ],
+              "phase": "both",
+              "typeInputSources": [
+                "value_1",
+                "value_2",
+                "value_3",
+                "value_4",
+                "value_5",
+                "value_6",
+                "value_7",
+                "value_8"
+              ]
+            }
+          ],
+          "controls": [
+            {
+              "id": "count",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Values",
+                "de": "Werte"
+              },
+              "description": {},
+              "default": 2,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 2,
+                  "label": {
+                    "en": "2",
+                    "de": "2"
+                  },
+                  "description": {
+                    "en": "Forwards one of the 2 value inputs, chosen by the zero-based index.",
+                    "de": "Leitet einen der 2 Werteingänge weiter, gewählt über den nullbasierten Index."
+                  },
+                  "activeInputs": [
+                    "index",
+                    "value_1",
+                    "value_2"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 3,
+                  "label": {
+                    "en": "3",
+                    "de": "3"
+                  },
+                  "description": {
+                    "en": "Forwards one of the 3 value inputs, chosen by the zero-based index.",
+                    "de": "Leitet einen der 3 Werteingänge weiter, gewählt über den nullbasierten Index."
+                  },
+                  "activeInputs": [
+                    "index",
+                    "value_1",
+                    "value_2",
+                    "value_3"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 4,
+                  "label": {
+                    "en": "4",
+                    "de": "4"
+                  },
+                  "description": {
+                    "en": "Forwards one of the 4 value inputs, chosen by the zero-based index.",
+                    "de": "Leitet einen der 4 Werteingänge weiter, gewählt über den nullbasierten Index."
+                  },
+                  "activeInputs": [
+                    "index",
+                    "value_1",
+                    "value_2",
+                    "value_3",
+                    "value_4"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 5,
+                  "label": {
+                    "en": "5",
+                    "de": "5"
+                  },
+                  "description": {
+                    "en": "Forwards one of the 5 value inputs, chosen by the zero-based index.",
+                    "de": "Leitet einen der 5 Werteingänge weiter, gewählt über den nullbasierten Index."
+                  },
+                  "activeInputs": [
+                    "index",
+                    "value_1",
+                    "value_2",
+                    "value_3",
+                    "value_4",
+                    "value_5"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 6,
+                  "label": {
+                    "en": "6",
+                    "de": "6"
+                  },
+                  "description": {
+                    "en": "Forwards one of the 6 value inputs, chosen by the zero-based index.",
+                    "de": "Leitet einen der 6 Werteingänge weiter, gewählt über den nullbasierten Index."
+                  },
+                  "activeInputs": [
+                    "index",
+                    "value_1",
+                    "value_2",
+                    "value_3",
+                    "value_4",
+                    "value_5",
+                    "value_6"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 7,
+                  "label": {
+                    "en": "7",
+                    "de": "7"
+                  },
+                  "description": {
+                    "en": "Forwards one of the 7 value inputs, chosen by the zero-based index.",
+                    "de": "Leitet einen der 7 Werteingänge weiter, gewählt über den nullbasierten Index."
+                  },
+                  "activeInputs": [
+                    "index",
+                    "value_1",
+                    "value_2",
+                    "value_3",
+                    "value_4",
+                    "value_5",
+                    "value_6",
+                    "value_7"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 8,
+                  "label": {
+                    "en": "8",
+                    "de": "8"
+                  },
+                  "description": {
+                    "en": "Forwards one of the 8 value inputs, chosen by the zero-based index.",
+                    "de": "Leitet einen der 8 Werteingänge weiter, gewählt über den nullbasierten Index."
+                  },
+                  "activeInputs": [
+                    "index",
+                    "value_1",
+                    "value_2",
+                    "value_3",
+                    "value_4",
+                    "value_5",
+                    "value_6",
+                    "value_7",
+                    "value_8"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "count": 2
+          },
+          "seededInputValues": {
+            "index": 0,
+            "value_1": 0,
+            "value_2": 0,
+            "value_3": 0,
+            "value_4": 0,
+            "value_5": 0,
+            "value_6": 0,
+            "value_7": 0,
+            "value_8": 0
+          }
+        },
+        {
+          "typeId": "core.compose",
+          "localTypeId": "compose",
+          "packageId": "core",
+          "title": {
+            "en": "Compose",
+            "de": "Zusammensetzen"
+          },
+          "category": "data",
+          "icon": "icons/call_merge_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Collects connected values into one immutable heterogeneous tuple; unconnected positions become None.",
+            "de": "Sammelt verbundene Werte in einem unveränderlichen heterogenen Tupel; nicht verbundene Positionen werden zu None."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "item_1",
+              "name": {
+                "en": "Item 1",
+                "de": "Element 1"
+              },
+              "description": {
+                "en": "Value placed at tuple position 1; left unconnected it becomes None.",
+                "de": "Wert an Tupelposition 1; ohne Verbindung wird daraus None."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=2",
+                "count=3",
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "item_2",
+              "name": {
+                "en": "Item 2",
+                "de": "Element 2"
+              },
+              "description": {
+                "en": "Value placed at tuple position 2; left unconnected it becomes None.",
+                "de": "Wert an Tupelposition 2; ohne Verbindung wird daraus None."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=2",
+                "count=3",
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "item_3",
+              "name": {
+                "en": "Item 3",
+                "de": "Element 3"
+              },
+              "description": {
+                "en": "Value placed at tuple position 3; left unconnected it becomes None.",
+                "de": "Wert an Tupelposition 3; ohne Verbindung wird daraus None."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=3",
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 3,
+              "id": "item_4",
+              "name": {
+                "en": "Item 4",
+                "de": "Element 4"
+              },
+              "description": {
+                "en": "Value placed at tuple position 4; left unconnected it becomes None.",
+                "de": "Wert an Tupelposition 4; ohne Verbindung wird daraus None."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=4",
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 4,
+              "id": "item_5",
+              "name": {
+                "en": "Item 5",
+                "de": "Element 5"
+              },
+              "description": {
+                "en": "Value placed at tuple position 5; left unconnected it becomes None.",
+                "de": "Wert an Tupelposition 5; ohne Verbindung wird daraus None."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=5",
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 5,
+              "id": "item_6",
+              "name": {
+                "en": "Item 6",
+                "de": "Element 6"
+              },
+              "description": {
+                "en": "Value placed at tuple position 6; left unconnected it becomes None.",
+                "de": "Wert an Tupelposition 6; ohne Verbindung wird daraus None."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=6",
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 6,
+              "id": "item_7",
+              "name": {
+                "en": "Item 7",
+                "de": "Element 7"
+              },
+              "description": {
+                "en": "Value placed at tuple position 7; left unconnected it becomes None.",
+                "de": "Wert an Tupelposition 7; ohne Verbindung wird daraus None."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=7",
+                "count=8"
+              ],
+              "always": false
+            },
+            {
+              "index": 7,
+              "id": "item_8",
+              "name": {
+                "en": "Item 8",
+                "de": "Element 8"
+              },
+              "description": {
+                "en": "Value placed at tuple position 8; left unconnected it becomes None.",
+                "de": "Wert an Tupelposition 8; ohne Verbindung wird daraus None."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "count=8"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "tuple",
+              "name": {
+                "en": "Tuple",
+                "de": "Tupel"
+              },
+              "description": {
+                "en": "The composed tuple holding the selected number of positions.",
+                "de": "Das zusammengesetzte Tupel mit der gewählten Anzahl an Positionen."
+              },
+              "allowedTypes": [
+                "core.tuple"
+              ],
+              "initialTypes": [
+                "core.tuple"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "count",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Positions",
+                "de": "Positionen"
+              },
+              "description": {
+                "en": "Number of active tuple positions.",
+                "de": "Anzahl der aktiven Tupelpositionen."
+              },
+              "default": 2,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 2,
+                  "label": {
+                    "en": "2",
+                    "de": "2"
+                  },
+                  "description": {
+                    "en": "Collects the 2 item inputs into one tuple; an unconnected position becomes None.",
+                    "de": "Sammelt die 2 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                  },
+                  "activeInputs": [
+                    "item_1",
+                    "item_2"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 3,
+                  "label": {
+                    "en": "3",
+                    "de": "3"
+                  },
+                  "description": {
+                    "en": "Collects the 3 item inputs into one tuple; an unconnected position becomes None.",
+                    "de": "Sammelt die 3 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                  },
+                  "activeInputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 4,
+                  "label": {
+                    "en": "4",
+                    "de": "4"
+                  },
+                  "description": {
+                    "en": "Collects the 4 item inputs into one tuple; an unconnected position becomes None.",
+                    "de": "Sammelt die 4 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                  },
+                  "activeInputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 5,
+                  "label": {
+                    "en": "5",
+                    "de": "5"
+                  },
+                  "description": {
+                    "en": "Collects the 5 item inputs into one tuple; an unconnected position becomes None.",
+                    "de": "Sammelt die 5 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                  },
+                  "activeInputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4",
+                    "item_5"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 6,
+                  "label": {
+                    "en": "6",
+                    "de": "6"
+                  },
+                  "description": {
+                    "en": "Collects the 6 item inputs into one tuple; an unconnected position becomes None.",
+                    "de": "Sammelt die 6 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                  },
+                  "activeInputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4",
+                    "item_5",
+                    "item_6"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 7,
+                  "label": {
+                    "en": "7",
+                    "de": "7"
+                  },
+                  "description": {
+                    "en": "Collects the 7 item inputs into one tuple; an unconnected position becomes None.",
+                    "de": "Sammelt die 7 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                  },
+                  "activeInputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4",
+                    "item_5",
+                    "item_6",
+                    "item_7"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 8,
+                  "label": {
+                    "en": "8",
+                    "de": "8"
+                  },
+                  "description": {
+                    "en": "Collects the 8 item inputs into one tuple; an unconnected position becomes None.",
+                    "de": "Sammelt die 8 Element-Eingänge in einem Tupel; eine nicht verbundene Position wird zu None."
+                  },
+                  "activeInputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4",
+                    "item_5",
+                    "item_6",
+                    "item_7",
+                    "item_8"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "count": 2
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "core.decompose",
+          "localTypeId": "decompose",
+          "packageId": "core",
+          "title": {
+            "en": "Decompose",
+            "de": "Zerlegen"
+          },
+          "category": "data",
+          "icon": "icons/call_split_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Reads one tuple position by position; positions the tuple does not have become None.",
+            "de": "Liest ein Tupel Position für Position; Positionen, die das Tupel nicht hat, werden zu None."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "tuple",
+              "name": {
+                "en": "Tuple",
+                "de": "Tupel"
+              },
+              "description": {
+                "en": "Tuple whose positions are read.",
+                "de": "Tupel, dessen Positionen gelesen werden."
+              },
+              "allowedTypes": [
+                "core.tuple"
+              ],
+              "initialTypes": [
+                "core.tuple"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "item_1",
+              "name": {
+                "en": "Item 1",
+                "de": "Element 1"
+              },
+              "description": {
+                "en": "Position 1 of the tuple, or None when the tuple is shorter.",
+                "de": "Position 1 des Tupels oder None, wenn das Tupel kürzer ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "item_2",
+              "name": {
+                "en": "Item 2",
+                "de": "Element 2"
+              },
+              "description": {
+                "en": "Position 2 of the tuple, or None when the tuple is shorter.",
+                "de": "Position 2 des Tupels oder None, wenn das Tupel kürzer ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "item_3",
+              "name": {
+                "en": "Item 3",
+                "de": "Element 3"
+              },
+              "description": {
+                "en": "Position 3 of the tuple, or None when the tuple is shorter.",
+                "de": "Position 3 des Tupels oder None, wenn das Tupel kürzer ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 3,
+              "id": "item_4",
+              "name": {
+                "en": "Item 4",
+                "de": "Element 4"
+              },
+              "description": {
+                "en": "Position 4 of the tuple, or None when the tuple is shorter.",
+                "de": "Position 4 des Tupels oder None, wenn das Tupel kürzer ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 4,
+              "id": "item_5",
+              "name": {
+                "en": "Item 5",
+                "de": "Element 5"
+              },
+              "description": {
+                "en": "Position 5 of the tuple, or None when the tuple is shorter.",
+                "de": "Position 5 des Tupels oder None, wenn das Tupel kürzer ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 5,
+              "id": "item_6",
+              "name": {
+                "en": "Item 6",
+                "de": "Element 6"
+              },
+              "description": {
+                "en": "Position 6 of the tuple, or None when the tuple is shorter.",
+                "de": "Position 6 des Tupels oder None, wenn das Tupel kürzer ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 6,
+              "id": "item_7",
+              "name": {
+                "en": "Item 7",
+                "de": "Element 7"
+              },
+              "description": {
+                "en": "Position 7 of the tuple, or None when the tuple is shorter.",
+                "de": "Position 7 des Tupels oder None, wenn das Tupel kürzer ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 7,
+              "id": "item_8",
+              "name": {
+                "en": "Item 8",
+                "de": "Element 8"
+              },
+              "description": {
+                "en": "Position 8 of the tuple, or None when the tuple is shorter.",
+                "de": "Position 8 des Tupels oder None, wenn das Tupel kürzer ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "count",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Positions",
+                "de": "Positionen"
+              },
+              "description": {
+                "en": "Number of active tuple positions.",
+                "de": "Anzahl der aktiven Tupelpositionen."
+              },
+              "default": 2,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": true,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 2,
+                  "label": {
+                    "en": "2",
+                    "de": "2"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": [
+                    "item_1",
+                    "item_2"
+                  ]
+                },
+                {
+                  "value": 3,
+                  "label": {
+                    "en": "3",
+                    "de": "3"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3"
+                  ]
+                },
+                {
+                  "value": 4,
+                  "label": {
+                    "en": "4",
+                    "de": "4"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4"
+                  ]
+                },
+                {
+                  "value": 5,
+                  "label": {
+                    "en": "5",
+                    "de": "5"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4",
+                    "item_5"
+                  ]
+                },
+                {
+                  "value": 6,
+                  "label": {
+                    "en": "6",
+                    "de": "6"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4",
+                    "item_5",
+                    "item_6"
+                  ]
+                },
+                {
+                  "value": 7,
+                  "label": {
+                    "en": "7",
+                    "de": "7"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4",
+                    "item_5",
+                    "item_6",
+                    "item_7"
+                  ]
+                },
+                {
+                  "value": 8,
+                  "label": {
+                    "en": "8",
+                    "de": "8"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": [
+                    "item_1",
+                    "item_2",
+                    "item_3",
+                    "item_4",
+                    "item_5",
+                    "item_6",
+                    "item_7",
+                    "item_8"
+                  ]
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "count": 2
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "core.tuple-select",
+          "localTypeId": "tuple-select",
+          "packageId": "core",
+          "title": {
+            "en": "Tuple Select",
+            "de": "Tupel-Auswahl"
+          },
+          "category": "data",
+          "icon": "icons/format_list_numbered_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Returns the value at one zero-based tuple position; the selected index mode decides what an out-of-range position reads.",
+            "de": "Gibt den Wert an einer nullbasierten Tupelposition zurück; der gewählte Index-Modus entscheidet, was eine Position außerhalb des Tupels liest."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "tuple",
+              "name": {
+                "en": "Tuple",
+                "de": "Tupel"
+              },
+              "description": {
+                "en": "Tuple whose position is read.",
+                "de": "Tupel, dessen Position gelesen wird."
+              },
+              "allowedTypes": [
+                "core.tuple"
+              ],
+              "initialTypes": [
+                "core.tuple"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "indexMode=default",
+                "indexMode=clamp",
+                "indexMode=wrap"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "index",
+              "name": {
+                "en": "Index",
+                "de": "Index"
+              },
+              "description": {
+                "en": "Zero-based position to read; fractions are truncated and the selected index mode decides how a position outside the tuple is resolved.",
+                "de": "Nullbasierte zu lesende Position; Brüche werden abgeschnitten und der gewählte Index-Modus entscheidet, wie eine Position außerhalb des Tupels aufgelöst wird."
+              },
+              "allowedTypes": [
+                "int",
+                "float"
+              ],
+              "initialTypes": [
+                "int",
+                "float"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "indexMode=default",
+                "indexMode=clamp",
+                "indexMode=wrap"
+              ],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "default",
+              "name": {
+                "en": "Default",
+                "de": "Standardwert"
+              },
+              "description": {
+                "en": "Value read instead of the element when the position is out of range in Default Value mode.",
+                "de": "Wert, der im Modus Standardwert statt des Elements gelesen wird, wenn die Position außerhalb liegt."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [
+                "indexMode=default"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value at the selected position; Default Value mode falls back to the Default connector when the tuple is missing, not a tuple, or too short.",
+                "de": "Wert an der gewählten Position; im Modus Standardwert wird auf den Standardwert-Eingang zurückgegriffen, wenn das Tupel fehlt, kein Tupel ist oder zu kurz ist."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "indexMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Index Mode",
+                "de": "Index-Modus"
+              },
+              "description": {
+                "en": "How a position outside 0..len-1 is resolved: return the default value, clamp to the first or last position, or wrap around the tuple.",
+                "de": "Wie eine Position außerhalb 0..len-1 aufgelöst wird: Standardwert zurückgeben, auf die erste oder letzte Position begrenzen oder im Tupel umlaufen."
+              },
+              "default": "default",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "default",
+                  "label": {
+                    "en": "Default Value",
+                    "de": "Standardwert"
+                  },
+                  "description": {
+                    "en": "Reads the Default input for a position outside the tuple.",
+                    "de": "Liest den Eingang Default für eine Position außerhalb des Tupels."
+                  },
+                  "activeInputs": [
+                    "tuple",
+                    "index",
+                    "default"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "clamp",
+                  "label": {
+                    "en": "Clamp",
+                    "de": "Begrenzen"
+                  },
+                  "description": {
+                    "en": "Reads the first or last element for a position outside the tuple.",
+                    "de": "Liest das erste oder letzte Element für eine Position außerhalb des Tupels."
+                  },
+                  "activeInputs": [
+                    "tuple",
+                    "index"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "wrap",
+                  "label": {
+                    "en": "Wrap",
+                    "de": "Umlauf"
+                  },
+                  "description": {
+                    "en": "Wraps a position outside the tuple around its length.",
+                    "de": "Lässt eine Position außerhalb des Tupels um dessen Länge umlaufen."
+                  },
+                  "activeInputs": [
+                    "tuple",
+                    "index"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "indexMode": "default"
+          },
+          "seededInputValues": {
+            "index": 0,
+            "default": 0
+          }
+        }
+      ]
+    }
+  ]
+}

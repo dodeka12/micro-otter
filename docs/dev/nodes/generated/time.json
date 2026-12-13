@@ -1,0 +1,751 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "time",
+      "name": "Time",
+      "version": "0.13.1",
+      "types": [
+        {
+          "typeId": "time.time-service",
+          "localTypeId": "time-service",
+          "packageId": "time",
+          "title": {
+            "en": "Time Service",
+            "de": "Zeitdienst"
+          },
+          "category": "time",
+          "icon": "icons/schedule_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Fetches the time via NTP, sets the device clock to local time and runs in its own background task. The node has no outputs: the loop only updates its configuration.",
+            "de": "Holt die Uhrzeit per NTP, stellt die Geräteuhr auf Ortszeit und läuft in einem eigenen Hintergrund-Task. Der Node hat keine Ausgänge: die Schleife aktualisiert nur seine Konfiguration."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "server",
+              "name": {
+                "en": "Server",
+                "de": "Server"
+              },
+              "description": {
+                "en": "SNTP server host name. An empty value falls back to pool.ntp.org.",
+                "de": "SNTP-Server-Hostname. Ein leerer Wert verwendet pool.ntp.org."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "interval",
+              "name": {
+                "en": "Interval (min)",
+                "de": "Intervall (min)"
+              },
+              "description": {
+                "en": "Minutes between two NTP fetches (1 to 1440).",
+                "de": "Minuten zwischen zwei NTP-Abfragen (1 bis 1440)."
+              },
+              "allowedTypes": [
+                "int",
+                "float"
+              ],
+              "initialTypes": [
+                "int",
+                "float"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "timezone",
+              "name": {
+                "en": "Timezone",
+                "de": "Zeitzone"
+              },
+              "description": {
+                "en": "UTC offset in whole hours for this collection (-12 to +14, half hours allowed).",
+                "de": "UTC-Offset in ganzen Stunden für diese Collection (-12 bis +14, halbe Stunden erlaubt)."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 3,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "Enable the background time synchronisation.",
+                "de": "Aktiviert die Zeitsynchronisation im Hintergrund."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "server": "pool.ntp.org",
+            "interval": 60,
+            "timezone": 0,
+            "enabled": true
+          }
+        },
+        {
+          "typeId": "time.time-status",
+          "localTypeId": "time-status",
+          "packageId": "time",
+          "title": {
+            "en": "Time Status",
+            "de": "Zeitstatus"
+          },
+          "category": "time",
+          "icon": "icons/sync_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Reports the epoch, the sync flag and the age of the last successful sync of the time service. It reads the running service, so it needs no inputs.",
+            "de": "Meldet Epoche, Synchron-Flag und Alter der letzten erfolgreichen Synchronisation des Zeitdienstes. Der Node liest den laufenden Dienst und braucht daher keine Eingänge."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "epoch",
+              "name": {
+                "en": "Epoch",
+                "de": "Epoche"
+              },
+              "description": {
+                "en": "Current UTC epoch in seconds (derived from the last NTP sync).",
+                "de": "Aktuelle UTC-Epoche in Sekunden (abgeleitet aus der letzten NTP-Synchronisation)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "synced",
+              "name": {
+                "en": "Synced",
+                "de": "Synchronisiert"
+              },
+              "description": {
+                "en": "True once the service has synchronised at least once.",
+                "de": "True, sobald der Dienst mindestens einmal synchronisiert hat."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "age",
+              "name": {
+                "en": "Age",
+                "de": "Alter"
+              },
+              "description": {
+                "en": "Seconds since the last successful sync, or -1 before the first sync.",
+                "de": "Sekunden seit der letzten erfolgreichen Synchronisation, oder -1 vor der ersten Synchronisation."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [],
+          "seededControlValues": {},
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "time.time-clock-parts",
+          "localTypeId": "time-clock-parts",
+          "packageId": "time",
+          "title": {
+            "en": "Clock Parts",
+            "de": "Uhrzeit-Teile"
+          },
+          "category": "time",
+          "icon": "icons/timer_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Outputs hour, minute and second for an epoch, by default for the device clock.",
+            "de": "Gibt Stunde, Minute und Sekunde für eine Epoche aus, standardmäßig für die Geräteuhr."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "epoch",
+              "name": {
+                "en": "Epoch",
+                "de": "Epoche"
+              },
+              "description": {
+                "en": "UTC epoch in seconds. -1 uses the device clock (the default).",
+                "de": "UTC-Epoche in Sekunden. -1 verwendet die Geräteuhr (Standard)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "timezone",
+              "name": {
+                "en": "Timezone",
+                "de": "Zeitzone"
+              },
+              "description": {
+                "en": "UTC offset in hours (-12 to +14). -100 inherits the timezone of the time-service node (the default).",
+                "de": "UTC-Offset in Stunden (-12 bis +14). -100 erbt die Zeitzone des Zeitdienst-Nodes (Standard)."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "hour",
+              "name": {
+                "en": "Hour",
+                "de": "Stunde"
+              },
+              "description": {
+                "en": "Local hour (0 to 23).",
+                "de": "Ortsstunde (0 bis 23)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "minute",
+              "name": {
+                "en": "Minute",
+                "de": "Minute"
+              },
+              "description": {
+                "en": "Local minute (0 to 59).",
+                "de": "Ortsminute (0 bis 59)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "second",
+              "name": {
+                "en": "Second",
+                "de": "Sekunde"
+              },
+              "description": {
+                "en": "Local second (0 to 59).",
+                "de": "Ortsekunde (0 bis 59)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "epoch": -1,
+            "timezone": -100
+          }
+        },
+        {
+          "typeId": "time.time-date-parts",
+          "localTypeId": "time-date-parts",
+          "packageId": "time",
+          "title": {
+            "en": "Date Parts",
+            "de": "Datums-Teile"
+          },
+          "category": "time",
+          "icon": "icons/calendar_month_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Outputs year, month, day and weekday for an epoch, by default for the device clock. The weekday is 0 for Monday to 6 for Sunday.",
+            "de": "Gibt Jahr, Monat, Tag und Wochentag für eine Epoche aus, standardmäßig für die Geräteuhr. Der Wochentag ist 0 für Montag bis 6 für Sonntag."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "epoch",
+              "name": {
+                "en": "Epoch",
+                "de": "Epoche"
+              },
+              "description": {
+                "en": "UTC epoch in seconds. -1 uses the device clock (the default).",
+                "de": "UTC-Epoche in Sekunden. -1 verwendet die Geräteuhr (Standard)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "timezone",
+              "name": {
+                "en": "Timezone",
+                "de": "Zeitzone"
+              },
+              "description": {
+                "en": "UTC offset in hours (-12 to +14). -100 inherits the timezone of the time-service node (the default).",
+                "de": "UTC-Offset in Stunden (-12 bis +14). -100 erbt die Zeitzone des Zeitdienst-Nodes (Standard)."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "year",
+              "name": {
+                "en": "Year",
+                "de": "Jahr"
+              },
+              "description": {
+                "en": "Local year.",
+                "de": "Ortsjahr."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "month",
+              "name": {
+                "en": "Month",
+                "de": "Monat"
+              },
+              "description": {
+                "en": "Local month (1 to 12).",
+                "de": "Ortsmonat (1 bis 12)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "day",
+              "name": {
+                "en": "Day",
+                "de": "Tag"
+              },
+              "description": {
+                "en": "Local day of month (1 to 31).",
+                "de": "Ortsmonatstag (1 bis 31)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            },
+            {
+              "index": 3,
+              "id": "weekday",
+              "name": {
+                "en": "Weekday",
+                "de": "Wochentag"
+              },
+              "description": {
+                "en": "Local weekday (0 = Monday, 6 = Sunday).",
+                "de": "Ortswochentag (0 = Montag, 6 = Sonntag)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "epoch": -1,
+            "timezone": -100
+          }
+        },
+        {
+          "typeId": "time.time-between",
+          "localTypeId": "time-between",
+          "packageId": "time",
+          "title": {
+            "en": "Time Between",
+            "de": "Zeitfenster"
+          },
+          "category": "time",
+          "icon": "icons/hourglass_bottom_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "True while the local time is inside an HH:MM window. The end is exclusive and a window past midnight (for example 22:00 to 06:00) is supported.",
+            "de": "True, solange die Ortszeit in einem HH:MM-Fenster liegt. Das Ende ist exklusiv und ein Fenster über Mitternacht (zum Beispiel 22:00 bis 06:00) wird unterstützt."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "epoch",
+              "name": {
+                "en": "Epoch",
+                "de": "Epoche"
+              },
+              "description": {
+                "en": "UTC epoch in seconds. -1 uses the device clock (the default).",
+                "de": "UTC-Epoche in Sekunden. -1 verwendet die Geräteuhr (Standard)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "timezone",
+              "name": {
+                "en": "Timezone",
+                "de": "Zeitzone"
+              },
+              "description": {
+                "en": "UTC offset in hours (-12 to +14). -100 inherits the timezone of the time-service node (the default).",
+                "de": "UTC-Offset in Stunden (-12 bis +14). -100 erbt die Zeitzone des Zeitdienst-Nodes (Standard)."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "active",
+              "name": {
+                "en": "Active",
+                "de": "Aktiv"
+              },
+              "description": {
+                "en": "True while the local time is inside the window.",
+                "de": "True, solange die Ortszeit innerhalb des Fensters liegt."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "start",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Start",
+                "de": "Beginn"
+              },
+              "description": {
+                "en": "HH:MM in local time; the start instant is inside the window.",
+                "de": "HH:MM in Ortszeit; der Beginn liegt innerhalb des Fensters."
+              },
+              "default": "08:00",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "end",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "End",
+                "de": "Ende"
+              },
+              "description": {
+                "en": "HH:MM in local time, exclusive; earlier than the start means the window runs past midnight.",
+                "de": "HH:MM in Ortszeit, exklusiv; früher als der Beginn bedeutet, dass das Fenster über Mitternacht läuft."
+              },
+              "default": "17:00",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "start": "08:00",
+            "end": "17:00"
+          },
+          "seededInputValues": {
+            "epoch": -1,
+            "timezone": -100
+          }
+        },
+        {
+          "typeId": "time.time-format",
+          "localTypeId": "time-format",
+          "packageId": "time",
+          "title": {
+            "en": "Format Time",
+            "de": "Zeit formatieren"
+          },
+          "category": "time",
+          "icon": "icons/text_fields_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Formats an epoch with a small strftime-like pattern. Supported specifiers: %Y %m %d %H %M %S %j %%.",
+            "de": "Formatiert eine Epoche mit einem kleinen strftime-ähnlichen Muster. Unterstützte Platzhalter: %Y %m %d %H %M %S %j %%."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "epoch",
+              "name": {
+                "en": "Epoch",
+                "de": "Epoche"
+              },
+              "description": {
+                "en": "UTC epoch in seconds. -1 uses the device clock (the default).",
+                "de": "UTC-Epoche in Sekunden. -1 verwendet die Geräteuhr (Standard)."
+              },
+              "allowedTypes": [
+                "int"
+              ],
+              "initialTypes": [
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "timezone",
+              "name": {
+                "en": "Timezone",
+                "de": "Zeitzone"
+              },
+              "description": {
+                "en": "UTC offset in hours (-12 to +14). -100 inherits the timezone of the time-service node (the default).",
+                "de": "UTC-Offset in Stunden (-12 bis +14). -100 erbt die Zeitzone des Zeitdienst-Nodes (Standard)."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "text",
+              "name": {
+                "en": "Text",
+                "de": "Text"
+              },
+              "description": {
+                "en": "The formatted local time.",
+                "de": "Die formatierte Ortszeit."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "pattern",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Pattern",
+                "de": "Muster"
+              },
+              "description": {
+                "en": "Pattern with %Y %m %d %H %M %S %j %% support.",
+                "de": "Muster mit Unterstützung für %Y %m %d %H %M %S %j %%."
+              },
+              "default": "%Y-%m-%d %H:%M:%S",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "pattern": "%Y-%m-%d %H:%M:%S"
+          },
+          "seededInputValues": {
+            "epoch": -1,
+            "timezone": -100
+          }
+        }
+      ]
+    }
+  ]
+}

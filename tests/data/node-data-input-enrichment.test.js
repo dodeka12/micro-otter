@@ -81,7 +81,7 @@ describe('NodeData Input Enrichment', () => {
         );
     });
 
-    it('should serialize inputs with defaultControl back to plain objects', () => {
+    it('should copy inputs with a plain defaultControl definition', () => {
         const nodeData = new NodeData({
             id: 'test-node',
             type: 'math',
@@ -101,23 +101,23 @@ describe('NodeData Input Enrichment', () => {
             ],
         });
 
-        const serialized = nodeData.toData();
+        const copied = nodeData.toInternalData();
 
-        assert.ok(serialized.inputs, 'Serialized data should have inputs');
-        assert.equal(serialized.inputs.length, 1);
+        assert.ok(copied.inputs, 'Copied data should have inputs');
+        assert.equal(copied.inputs.length, 1);
 
-        const input0 = serialized.inputs[0];
-        assert.ok(input0.defaultControl, 'Serialized input should have defaultControl');
+        const input0 = copied.inputs[0];
+        assert.ok(input0.defaultControl, 'Copied input should have defaultControl');
         assert.ok(
             !(input0.defaultControl instanceof NodeControlBase),
-            'Serialized defaultControl should be plain object, not NodeControlBase instance'
+            'Copied defaultControl should be a plain object, not a NodeControlBase instance'
         );
         assert.equal(input0.defaultControl.id, 'in0');
         assert.equal(input0.defaultControl.type, 'number');
         assert.equal(input0.defaultControl.default, 42);
     });
 
-    it('should handle round-trip: serialize then deserialize', () => {
+    it('should handle round-trip: copy then deserialize', () => {
         const original = new NodeData({
             id: 'test-node',
             type: 'math',
@@ -137,11 +137,11 @@ describe('NodeData Input Enrichment', () => {
             ],
         });
 
-        // Serialize to plain object
-        const serialized = original.toData();
+        // Copy to plain object
+        const copied = original.toInternalData();
 
         // Deserialize back to NodeData
-        const restored = new NodeData(serialized);
+        const restored = new NodeData(copied);
 
         // Should have enriched defaultControl again
         assert.ok(
@@ -166,9 +166,9 @@ describe('NodeData Input Enrichment', () => {
 
         assert.equal(nodeData.inputs[0].defaultControl, undefined);
 
-        // Serialization should work fine
-        const serialized = nodeData.toData();
-        assert.equal(serialized.inputs[0].defaultControl, undefined);
+        // The in-memory copy should work fine
+        const copied = nodeData.toInternalData();
+        assert.equal(copied.inputs[0].defaultControl, undefined);
     });
 
     it('should handle empty inputs array', () => {
@@ -179,7 +179,7 @@ describe('NodeData Input Enrichment', () => {
         });
 
         assert.deepEqual(nodeData.inputs, []);
-        assert.deepEqual(nodeData.toData().inputs, []);
+        assert.deepEqual(nodeData.toInternalData().inputs, []);
     });
 
     it('should handle missing inputs property', () => {
@@ -190,6 +190,6 @@ describe('NodeData Input Enrichment', () => {
         });
 
         assert.deepEqual(nodeData.inputs, []);
-        assert.deepEqual(nodeData.toData().inputs, []);
+        assert.deepEqual(nodeData.toInternalData().inputs, []);
     });
 });

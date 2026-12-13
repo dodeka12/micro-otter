@@ -2,6 +2,8 @@
     "schemaVersion": 2,
     "starter": "welcome.json",
     "demos": [
+        "led-web-demo-1-v2.0.4.json",
+        "neopixel-sine-wave.json",
         "welcome.json"
     ]
 }

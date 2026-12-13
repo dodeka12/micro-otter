@@ -9,9 +9,9 @@
  *   and the node canvases. Everything the user *reads* lives there: the title and the rendered
  *   Markdown body. Being below the node canvas, text can never cover a node.
  * - the **chrome layer** (`graph-panel-view__documentation-chrome`), above the node canvas.
- *   Everything the user *clicks and types into* lives there: the burger button and the two inline
- *   editors. Being above the canvas, its controls actually receive pointer and keyboard input —
- *   a DOM control underneath a canvas would never see a click.
+ *   Everything the user *clicks and types into* lives there: the burger button, the three corner
+ *   grips and the two inline editors. Being above the canvas, its controls actually receive pointer
+ *   and keyboard input — a DOM control underneath a canvas would never see a click.
  *
  * Both layers share one per-area entry and are transformed with the same viewport matrix, so the
  * burger always sits exactly on the area's top-left corner and an editor always covers the box it
@@ -44,6 +44,10 @@ const TITLE_CLASS = `${AREA_CLASS}__title`;
 const BODY_CLASS = `${AREA_CLASS}__body`;
 const CONTENT_CLASS = `${AREA_CLASS}__content`;
 const RESIZE_CLASS = `${AREA_CLASS}__resize`;
+/** Corner grips drawn in every area, bottom-right first (the handle this layer exposed first). */
+const RESIZE_CORNERS = ['se', 'ne', 'sw'] as const;
+/** One of the corner grips: the only corners that exist (no north-west corner, no north edge). */
+export type ResizeCorner = (typeof RESIZE_CORNERS)[number];
 const MENU_CLASS = `${CHROME_CLASS}__menu`;
 const EDITOR_CLASS = `${CHROME_CLASS}__editor`;
 const TITLE_EDITOR_CLASS = `${CHROME_CLASS}__title-editor`;
@@ -87,7 +91,8 @@ interface AreaEntry {
     menuButton: HTMLButtonElement;
     bodyEl: HTMLElement;
     contentEl: HTMLElement;
-    resizeEl: HTMLElement;
+    /** Corner grips in draw order; the first is the bottom-right one `getResizeHandleElement()` returns. */
+    resizeEls: HTMLElement[];
     markdown: string;
     title: string;
     color: string;
@@ -280,6 +285,9 @@ export class GraphPanelDocumentationLayer {
             }
             entry.active = isActive;
             entry.root.classList.toggle(ACTIVE_CLASS, isActive);
+            // The frame is painted on the chrome root — the layer above the node canvas. A border on
+            // the content root would be hidden by any node lying over the box.
+            entry.chromeRoot.dataset.active = isActive ? 'true' : 'false';
         }
     }
 
@@ -559,12 +567,28 @@ export class GraphPanelDocumentationLayer {
     }
 
     /**
-     * Resize handle element of an area.
+     * One corner grip of an area.
      * @param {string} areaId - Area id.
-     * @returns {HTMLElement|null} Handle or null.
+     * @param {ResizeCorner} [corner='se'] - Which corner; the bottom-right one by default, which is
+     *   the grip this accessor returned before the other two existed.
+     * @returns {HTMLElement|null} Grip or null for an unknown id.
      */
-    getResizeHandleElement(areaId: string): HTMLElement | null {
-        return this.#entries.get(areaId)?.resizeEl ?? null;
+    getResizeHandleElement(areaId: string, corner: ResizeCorner = 'se'): HTMLElement | null {
+        const entry = this.#entries.get(areaId);
+        if (!entry) {
+            return null;
+        }
+        return entry.resizeEls.find((grip) => grip.dataset.corner === corner) ?? null;
+    }
+
+    /**
+     * All corner grips of an area, bottom-right first.
+     * @param {string} areaId - Area id.
+     * @returns {HTMLElement[]} A copy, so a caller cannot reorder the entry's array.
+     */
+    getResizeHandleElements(areaId: string): HTMLElement[] {
+        const entry = this.#entries.get(areaId);
+        return entry ? [...entry.resizeEls] : [];
     }
 
     /**
@@ -682,13 +706,19 @@ export class GraphPanelDocumentationLayer {
         contentEl.className = CONTENT_CLASS;
         bodyEl.appendChild(contentEl);
 
-        const resizeEl = document.createElement('div');
-        resizeEl.className = RESIZE_CLASS;
-        resizeEl.dataset.zone = 'resize';
-        resizeEl.setAttribute('aria-hidden', 'true');
+        // Decoration only — the hit test is geometric. `data-corner` documents which band each grip
+        // stands for; the chrome layer is where a grip stays visible over a node.
+        const resizeEls: HTMLElement[] = RESIZE_CORNERS.map((corner) => {
+            const grip = document.createElement('div');
+            grip.className = RESIZE_CLASS;
+            grip.dataset.zone = 'resize';
+            grip.dataset.corner = corner;
+            grip.setAttribute('aria-hidden', 'true');
+            return grip;
+        });
 
         header.appendChild(titleEl);
-        root.append(header, bodyEl, resizeEl);
+        root.append(header, bodyEl);
         layer.appendChild(root);
 
         // The burger is the area's only always-visible control, so it lives in the chrome layer
@@ -696,6 +726,9 @@ export class GraphPanelDocumentationLayer {
         const chromeRoot = document.createElement('div');
         chromeRoot.className = CHROME_CLASS;
         chromeRoot.dataset.areaId = area.id;
+        // Selection is paint order, not layout: `data-active` only selects the frame rule in the
+        // stylesheet. `render()` re-flags the active entry after the entry loop.
+        chromeRoot.dataset.active = 'false';
 
         const menuButton = document.createElement('button');
         menuButton.type = 'button';
@@ -711,6 +744,8 @@ export class GraphPanelDocumentationLayer {
         menuIcon.draggable = false;
         menuButton.appendChild(menuIcon);
         chromeRoot.appendChild(menuButton);
+        // The grips are painted above the node canvas, so a node over a corner cannot hide them.
+        chromeRoot.append(...resizeEls);
         chromeLayer.appendChild(chromeRoot);
 
         menuButton.addEventListener('mousedown', (event) => {
@@ -734,7 +769,7 @@ export class GraphPanelDocumentationLayer {
             menuButton,
             bodyEl,
             contentEl,
-            resizeEl,
+            resizeEls,
             markdown: '',
             title: '',
             color: '',

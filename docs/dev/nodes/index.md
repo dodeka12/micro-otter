@@ -10,6 +10,12 @@ This folder contains documentation about node definitions, the transpiler, and c
 
 - **[node-definition-reference.md](node-definition-reference.md)** - Complete JSON schema for node definitions including inputs/outputs, controls, dynamic structure, implementations, capabilities, i18n support, and per-connector/per-control `description` fields (colocated in each package's `node_definitions.json`).
 
+- **[graph-json-format.md](graph-json-format.md)** - The collection document a hand-written demo, fixture or bug reproduction is written in: the nine keys a stored node carries, the connector indices a connection names, which of the format page, the generated reference and a type's `user-docs/nodes/<package>/<type>.md` page answers which question, and how to check the file with `npm run validate:collection-json`.
+
+- **[node-docs-generation.md](node-docs-generation.md)** - The generator behind the reference: the package-resolution, model and writer stages, the versioned JSON artefact beside each page, the drift and coverage gates, the golden test that holds the port model against the app, and where a new field goes.
+
+- **[generated/index.md](generated/index.md)** - Generated node reference: one page and one `<package>.json` artefact per node package, written from the definitions by `uv run mo nodes docs`, with every connector's index, description and *Shown for* condition, the controls, the per-option reveal tables of the dropdowns that change what shows, and the complete default control values of every shipped type. It states what a type *offers*; the run-time behaviour of the same types is written per node under `user-docs/nodes/<package>/<type>.md`. `uv run mo nodes docs --check` fails the build when a page or an artefact drifts, and a run refuses to write while an option of a port-changing dropdown is undescribed.
+
 - **[addons/](addons/index.md)** - Add-on node packages — the authoring guide. Overview of the parts of an add-on (manifest, module namespace, variants, node definitions, generators, capability checks) plus per-feature detail: [manifest](addons/manifest.md), [module namespace](addons/module-namespace.md), [variants](addons/variants.md), [node definitions](addons/node-definitions.md), [generators](addons/generators.md), [capability checks](addons/capability-checks.md), [installation](addons/installation.md), and [build & deploy](addons/build-and-deploy.md).
 
 - **[transpiler-architecture.md](transpiler-architecture.md)** - Architecture of the transpiler system that converts node graphs into executable MicroPython code.

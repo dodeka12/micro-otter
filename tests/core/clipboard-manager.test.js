@@ -2,9 +2,35 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { clipboardManager } from '../../src/micro_otter/nodes/html/js/core/clipboard-manager.js';
 import { NodeGraph } from '../../src/micro_otter/nodes/html/js/data/node-graph.js';
+import { createNodeDefinitionLookup } from '../../src/micro_otter/nodes/html/js/data/node-definition-resolver.js';
+
+/**
+ * Definitions the test graph hydrates from, so a copied node is stored slim and a pasted node
+ * gets its ports back from the definition rather than from the clipboard payload.
+ */
+const NODE_DEFINITIONS = {
+    const: {
+        title: { en: 'Constant' },
+        color: '#123456',
+        controls: [{ id: 'value', type: 'number', label: { en: 'Value' }, defaultValue: 0 }],
+        outputs: [{ id: 'out0', name: { en: 'Value' }, outputType: 'float' }],
+    },
+    print: {
+        title: { en: 'Print' },
+        inputs: [
+            { id: 'title', name: { en: 'Title' }, allowedTypes: ['string'] },
+            { id: 'in0', name: { en: 'Value' }, allowedTypes: ['float'] },
+        ],
+    },
+};
 
 function buildGraph() {
     const graph = new NodeGraph({ id: 'graph-a', name: 'Graph A' });
+    graph.setNodeTypeDefinitionLookup(
+        createNodeDefinitionLookup({
+            getNodeType: (typeId) => NODE_DEFINITIONS[typeId] ?? null,
+        })
+    );
 
     const source = graph.addNode({
         type: 'const',
@@ -90,8 +116,11 @@ describe('clipboard-manager behavior migration', () => {
         assert.ok(pastedNode);
         assert.equal(pastedNode.x, source.x + 20);
         assert.equal(pastedNode.y, source.y + 20);
-        assert.deepEqual(pastedNode.controlValues, source.controlValues);
-        assert.equal(pastedNode.color, source.color);
+        // The user-authored control value is stored, so the paste carries it.
+        assert.deepEqual(pastedNode.controlValues, { value: 42 });
+        // The colour is definition-derived, so both nodes carry the definition's colour: the
+        // pasted node was hydrated, not copied from a stored presentation block.
+        assert.equal(pastedNode.color, '#123456');
         assert.equal(pastedNode.collapsed, source.collapsed);
     });
 
@@ -199,10 +228,7 @@ describe('clipboard-manager behavior migration', () => {
         const pastedSecondSource = graph.getNode(pastedIds[1]);
 
         assert.equal(pastedIds.length, 2);
-        assert.deepEqual(
-            { x: pastedSource.x, y: pastedSource.y },
-            { x: source.x, y: source.y }
-        );
+        assert.deepEqual({ x: pastedSource.x, y: pastedSource.y }, { x: source.x, y: source.y });
         assert.deepEqual(
             { x: pastedSecondSource.x, y: pastedSecondSource.y },
             { x: secondSource.x, y: secondSource.y }
@@ -244,10 +270,7 @@ describe('clipboard-manager behavior migration', () => {
             assert.equal(clipboardManager.copy(graph, [structuralNode.id]), false);
             assert.equal(clipboardManager.getNodeCount(), 0);
 
-            const duplicatedIds = clipboardManager.duplicate(graph, [
-                structuralNode.id,
-                source.id,
-            ]);
+            const duplicatedIds = clipboardManager.duplicate(graph, [structuralNode.id, source.id]);
 
             assert.equal(duplicatedIds.length, 1);
             assert.equal(graph.getNode(duplicatedIds[0]).type, 'const');

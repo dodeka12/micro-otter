@@ -21,6 +21,10 @@ import NodeControlNumber from './node-control-number.js';
 import NodeControlText from './node-control-text.js';
 import type { NodeControlBaseDefinition } from './node-control-base.js';
 import { resolveNodeWidth } from './node-width.js';
+import {
+    buildControlValuesForRuntimeSnapshot,
+    filterRuntimeInputDefaults,
+} from './runtime-node-definition-migration.js';
 
 type NodeId = string;
 type LocalizedNameMap = Record<string, string>;
@@ -60,26 +64,78 @@ interface NodeDataPayload extends Record<string, unknown> {
     inputDefaults?: unknown;
     collapsed?: unknown;
     capabilityIssues?: unknown;
+    /**
+     * Placeholder marker of an in-memory copy.
+     *
+     * `toData()` never writes it, so no document this app saves carries it; the field exists so
+     * `toInternalData()` can hand a copy its placeholder state. Hydration is authoritative
+     * wherever a definition lookup is installed.
+     */
+    definitionMissing?: unknown;
 }
 
-interface NodeDataState {
+/**
+ * Definition-derived node state, as produced by
+ * `collectRuntimeDefinitionNodePatches()` from a runtime node type.
+ *
+ * Every key is optional: an absent block is left untouched. `controlValues` and
+ * `inputDefaults` may be omitted, in which case they are derived from the snapshot's
+ * `controls`/`inputs` and the node's current values, exactly as the collection load path
+ * does.
+ */
+export interface NodeDefinitionSnapshot {
+    typeName?: unknown;
+    icon?: unknown;
+    color?: unknown;
+    inputs?: unknown;
+    outputs?: unknown;
+    controls?: unknown;
+    controlValues?: Record<string, unknown> | null;
+    inputDefaults?: Record<string, unknown> | null;
+    width?: unknown;
+}
+
+/**
+ * The record a saved node stores: identity, the name the user typed, geometry, collapse state and
+ * the two value maps the user can change.
+ *
+ * Everything else a node draws or validates is definition-derived and rebuilt by hydration, so it
+ * is deliberately absent here. The nine keys are always written, in this order, so every document
+ * has one shape and no reader has to tell "absent because default" from "absent because old build".
+ */
+interface NodePersistedData {
     id: NodeId;
     type: string;
-    typeName: LocalizedNameMap;
     userName: UserNameMap;
-    title: string;
-    icon: string | null;
-    color: string;
     x: number;
     y: number;
     width: number;
+    collapsed: boolean;
+    controlValues: ValueMap;
+    inputDefaults: ValueMap;
+}
+
+/**
+ * The complete state a live node holds, definition-derived blocks included.
+ *
+ * Used for in-memory copies (duplicate, paste, `addNode(instance)`), never for storage.
+ */
+interface NodeInternalData extends NodePersistedData {
+    typeName: LocalizedNameMap;
+    title: string;
+    icon: string | null;
+    color: string;
     height: number;
     inputs: Array<NodeInput | unknown>;
     outputs: NodeOutput[];
     controls: unknown[];
-    controlValues: ValueMap;
-    inputDefaults: ValueMap;
-    collapsed: boolean;
+    /**
+     * Placeholder state of the copied node.
+     *
+     * A copy of a placeholder is a placeholder until hydration resolves its type, so a duplicate
+     * is drawn as one message instead of as a node with invented ports.
+     */
+    definitionMissing: boolean;
 }
 
 type ControlConstructor = new (definition?: NodeControlBaseDefinition) => NodeControlBase;
@@ -304,6 +360,16 @@ export class NodeData extends AppEventEmitter {
     collapsed: boolean;
     capabilityIssues: NodeCapabilityIssue[];
 
+    /**
+     * Whether this node is a placeholder: a node whose type no installed definition provides.
+     *
+     * The flag is in-memory state, not authored data: it is set by
+     * `NodeGraph.hydrateNodesFromDefinitions()` and by nothing else, `toData()` never writes it,
+     * and a successful hydration clears it. `#definitionMissing` rather than a public field, so
+     * only {@link setDefinitionMissing} and hydration can change it.
+     */
+    #definitionMissing: boolean;
+
     constructor(payload: NodeDataPayload = {}) {
         super();
         this.id = normalizeNodeId(payload.id, '0');
@@ -346,6 +412,34 @@ export class NodeData extends AppEventEmitter {
                 : {};
         this.collapsed = Boolean(payload.collapsed);
         this.capabilityIssues = normalizeCapabilityIssues(payload.capabilityIssues, this.id);
+        // Only an in-memory copy sets this; a written document never carries it, because
+        // `toData()` does not write it.
+        this.#definitionMissing = payload.definitionMissing === true;
+    }
+
+    /**
+     * Mark or unmark this node as a placeholder.
+     *
+     * Called by definition hydration only: a node whose type the active lookup cannot resolve is
+     * a placeholder (it keeps its identity and geometry but shows no ports), and a node whose type
+     * resolves again stops being one.
+     *
+     * @param flag - `true` marks a placeholder, anything else marks a normal node.
+     */
+    setDefinitionMissing(flag: boolean): void {
+        this.#definitionMissing = flag === true;
+    }
+
+    /**
+     * Whether this node currently is a placeholder.
+     *
+     * Renderers, connection drawing and deploy validation read this to explain a node that no
+     * installed definition provides, instead of drawing or validating invented ports.
+     *
+     * @returns `true` while the node's type has no definition.
+     */
+    isDefinitionMissing(): boolean {
+        return this.#definitionMissing;
     }
 
     #enrichInput(input: unknown): NodeInput | unknown {
@@ -369,6 +463,125 @@ export class NodeData extends AppEventEmitter {
         }
 
         return enriched;
+    }
+
+    /**
+     * Apply a definition-derived state snapshot to this node in one step.
+     *
+     * This is the hydration primitive: it writes the presentation and shape blocks a node
+     * no longer stores (`typeName`, `icon`, `color`, `inputs`, `outputs`, `controls`, the
+     * resolved `width`) plus the value maps that belong to those blocks. The values are
+     * normalised through the same helpers the constructor and the setters use, so a
+     * hydrated node is indistinguishable from one built from a full snapshot.
+     *
+     * It emits no events: hydration is silent by contract, so it can never mark a graph or
+     * a collection as changed (Locked Decision 3). A `controlValues` map missing a control
+     * key is completed from that control's `default`/`legacyDefault`, and `inputDefaults`
+     * is limited to inputs the definition still declares.
+     *
+     * @param snapshot - Definition-derived state; absent keys are left untouched.
+     * @returns `true` when at least one field actually changed.
+     */
+    applyDefinitionSnapshot(snapshot: NodeDefinitionSnapshot = {}): boolean {
+        let changed = false;
+
+        // A snapshot only exists for a node whose type resolved, so applying one ends the
+        // placeholder state: the type is back, and with it the node's ports.
+        if (this.#definitionMissing) {
+            this.#definitionMissing = false;
+            changed = true;
+        }
+
+        if (snapshot.typeName !== undefined) {
+            const nextTypeName = cloneLocalizedName(snapshot.typeName, this.type);
+            if (!localizedNameEquals(this.typeName, nextTypeName)) {
+                this.typeName = nextTypeName;
+                this.title = this.getDisplayName();
+                changed = true;
+            }
+        }
+
+        if (snapshot.icon !== undefined) {
+            const nextIcon = (normalizeLegacyRuntimePath(snapshot.icon) as string | null) || null;
+            if (nextIcon !== (this.icon || null)) {
+                this.icon = nextIcon;
+                changed = true;
+            }
+        }
+
+        if (typeof snapshot.color === 'string' && snapshot.color !== this.color) {
+            this.color = snapshot.color;
+            changed = true;
+        }
+
+        if (Array.isArray(snapshot.inputs)) {
+            const nextInputs = snapshot.inputs.map((input) => this.#enrichInput(input));
+            if (JSON.stringify(nextInputs) !== JSON.stringify(this.inputs)) {
+                this.inputs = nextInputs;
+                changed = true;
+            }
+        }
+
+        if (Array.isArray(snapshot.outputs)) {
+            const nextOutputs = snapshot.outputs.map(
+                (output) =>
+                    ({
+                        ...((output ?? {}) as NodeOutput),
+                        icon: normalizeLegacyRuntimePath((output as NodeOutput)?.icon),
+                    }) as NodeOutput
+            );
+            if (JSON.stringify(nextOutputs) !== JSON.stringify(this.outputs)) {
+                this.outputs = nextOutputs;
+                changed = true;
+            }
+        }
+
+        // The stored controls and value maps are the baseline for the derivation below, so
+        // they are read before the snapshot replaces the control block.
+        const previousControls = this.controls;
+        const definitionControls = Array.isArray(snapshot.controls)
+            ? (snapshot.controls as Array<{ id: string }>)
+            : (previousControls as Array<{ id: string }>);
+        const nextControlValues = buildControlValuesForRuntimeSnapshot(
+            definitionControls,
+            snapshot.controlValues ?? this.controlValues,
+            previousControls
+        );
+        const definitionInputs = Array.isArray(snapshot.inputs)
+            ? (snapshot.inputs as Array<{ id: string }>)
+            : (this.inputs as Array<{ id: string }>);
+        const nextInputDefaults = filterRuntimeInputDefaults(
+            definitionInputs.filter((input) => Boolean(input) && typeof input === 'object'),
+            snapshot.inputDefaults ?? this.inputDefaults
+        );
+
+        if (
+            Array.isArray(snapshot.controls) &&
+            JSON.stringify(definitionControls) !== JSON.stringify(previousControls)
+        ) {
+            this.controls = definitionControls.slice();
+            changed = true;
+        }
+
+        if (JSON.stringify(nextControlValues) !== JSON.stringify(this.controlValues)) {
+            this.controlValues = nextControlValues;
+            changed = true;
+        }
+
+        if (JSON.stringify(nextInputDefaults) !== JSON.stringify(this.inputDefaults)) {
+            this.inputDefaults = nextInputDefaults;
+            changed = true;
+        }
+
+        const nextWidth = resolveNodeWidth({
+            instanceWidth: snapshot.width ?? this.width,
+        });
+        if (nextWidth !== this.width) {
+            this.width = nextWidth;
+            changed = true;
+        }
+
+        return changed;
     }
 
     setId(id: NodeId): void {
@@ -611,40 +824,78 @@ export class NodeData extends AppEventEmitter {
         return output.outputType;
     }
 
-    toData(): NodeDataState {
+    /**
+     * Write the persisted node record: exactly the nine keys the user authored.
+     *
+     * The definition-derived blocks (`typeName`, `title`, `icon`, `color`, `height`, `inputs`,
+     * `outputs`, `controls`) are not stored; hydration rebuilds them from the node definition on
+     * every path that materialises a node. `controlValues` is written complete, because the
+     * legacy-default seeding path needs one entry point for a missing key.
+     *
+     * @returns The persistent node record, safe to `JSON.stringify()`.
+     */
+    toData(): NodePersistedData {
         return {
             id: this.id,
             type: this.type,
-            typeName: { ...this.typeName },
             userName: cloneUserNameMap(this.userName),
-            title: this.title,
-            icon: this.icon,
-            color: this.color,
             x: this.x,
             y: this.y,
             width: this.width,
-            height: this.height,
-            inputs: this.inputs.map((inp) => this.#serializeInput(inp)),
-            outputs: this.outputs.slice(),
-            controls: this.controls.slice(),
+            collapsed: this.collapsed,
             controlValues: { ...this.controlValues },
             inputDefaults: { ...this.inputDefaults },
-            collapsed: this.collapsed,
         };
     }
 
-    #serializeInput(input: unknown): NodeInput | unknown {
+    /**
+     * Copy the complete in-memory state, definition-derived blocks included.
+     *
+     * Used for in-memory copies — duplicate, paste, `addNode(instance)` — so a copied node is
+     * complete even without waiting for hydration. The result is plain data that the `NodeData`
+     * constructor accepts: an input's `defaultControl` instance is converted back to its
+     * definition by `#copyInput()`. The placeholder flag travels with the copy, so a duplicated
+     * placeholder stays one; hydration still has the last word.
+     *
+     * @returns Full node state; never written to a document.
+     */
+    toInternalData(): NodeInternalData {
+        return {
+            ...this.toData(),
+            typeName: { ...this.typeName },
+            title: this.title,
+            icon: this.icon,
+            color: this.color,
+            height: this.height,
+            inputs: this.inputs.map((inp) => this.#copyInput(inp)),
+            outputs: this.outputs.slice(),
+            controls: this.controls.slice(),
+            definitionMissing: this.#definitionMissing,
+        };
+    }
+
+    /**
+     * Copy one input descriptor for an in-memory copy.
+     *
+     * A hydrated input's `defaultControl` is a `NodeControlBase` instance, while the constructor
+     * expects the plain definition, so an instance is converted back here. This is a copy
+     * helper, not a storage serialiser: `toData()` never sees an input descriptor at all.
+     *
+     * @param input - Input descriptor as the model holds it.
+     * @returns Plain copy with any control instance replaced by its definition.
+     */
+    #copyInput(input: unknown): NodeInput | unknown {
         if (!input || typeof input !== 'object') {
             return input;
         }
 
-        const serialized: NodeInput = { ...((input as NodeInput) ?? {}) };
+        const copied: NodeInput = { ...((input as NodeInput) ?? {}) };
 
-        if (serialized.defaultControl instanceof NodeControlBase) {
-            serialized.defaultControl = serialized.defaultControl.getDefinition();
+        if (copied.defaultControl instanceof NodeControlBase) {
+            copied.defaultControl = copied.defaultControl.getDefinition();
         }
 
-        return serialized;
+        return copied;
     }
 
     static fromData(data: NodeDataPayload = {}): NodeData {
