@@ -280,7 +280,20 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
+        # hatch-vcs derives the package version from the tags, and the default
+        # shallow checkout carries none: the build then falls back to `0.0.0`, and
+        # the exe would report a version no release ever had. The full history
+        # (tags included) is a build input here, exactly as it is in
+        # `release-draft.yml`.
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch the release tags
+        # `fetch-depth: 0` brings the history, but whether the tags arrive with it is
+        # the checkout action's decision. `release-draft.yml` fetches them explicitly
+        # for the same reason: they are the only source of the version.
+        run: git fetch --tags --force origin
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -298,10 +311,20 @@ jobs:
       - name: Build exe
         run: pwsh -File deploy/packaging/build-exe.ps1
 
-      - name: Smoke exe
+      - name: Smoke exe and verify its version
         shell: pwsh
         run: |
           .\dist\micro-otter.exe --help
+          # The exe must carry the version of the tag it is released under. The
+          # version is read from the tags, so the commit under test has to be a
+          # release tag itself: `--exact-match` fails on a branch that is ahead of
+          # one, and the version probe below catches a build that resolved `0.0.0`
+          # or a `dev` version anyway.
+          $tag = (git describe --tags --exact-match --match "v[0-9]*" HEAD 2>$null)
+          if ($LASTEXITCODE -ne 0 -or -not $tag) {
+            throw "the dispatched commit carries no release tag; dispatch this workflow on the v<version> tag"
+          }
+          $expected = $tag -replace '^v', ''
           $proc = Start-Process -FilePath ".\dist\micro-otter.exe" -ArgumentList @("serve","--host","127.0.0.1","--port","18000","--no-open-browser") -PassThru
           try {
             $ok = $false
@@ -312,6 +335,11 @@ jobs:
               } catch { Start-Sleep -Seconds 1 }
             }
             if (-not $ok) { throw "capabilities probe never reported micro-otter" }
+            $version = (Invoke-RestMethod -Uri "http://127.0.0.1:18000/api/version" -TimeoutSec 5).version
+            if ($version -ne $expected) {
+              throw "the exe reports '$version' but ${tag} expects '$expected'; do not upload this artifact"
+            }
+            Write-Host "exe version: $version"
           } finally {
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
           }

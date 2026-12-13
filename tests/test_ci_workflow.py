@@ -125,6 +125,19 @@ def test_windows_job_builds_and_uploads_the_exe_on_demand() -> None:
     assert _upload_path("windows") == "dist/micro-otter.exe"
 
 
+def test_windows_job_reads_the_tags_the_version_comes_from() -> None:
+    """The exe must be built from a tag: a tagless checkout would embed `0.0.0`."""
+    steps = _jobs()["windows"]["steps"]
+    checkout = next(step for step in steps if step.get("uses") == "actions/checkout@v4")
+    assert checkout["with"]["fetch-depth"] == "0", (
+        "hatch-vcs derives the version from the tags, so the windows checkout must fetch "
+        "the full history that carries them"
+    )
+    assert "api/version" in _text(), (
+        "the smoke step must fail unless the exe reports the dispatched tag's version"
+    )
+
+
 def test_ci_builds_no_firmware_image() -> None:
     """Firmware images are built by hand for a release (docs/workflow/release.md)."""
     text = _text()
