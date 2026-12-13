@@ -574,7 +574,10 @@ skips every job; `workflow_dispatch` (**Run workflow**) runs the full gate on de
 
 The `windows` job is the one manual-only job: it builds the exe when someone asks for it
 (`if: github.event_name == 'workflow_dispatch'`), because a Windows release is assembled by hand.
-Its id stays in the required status-check set, where a skipped job satisfies the check.
+Its id stays in the required status-check set, where a skipped job satisfies the check. The job
+checks out the full history and fetches the tags explicitly, because hatch-vcs derives the package
+version from them; its smoke step then fails unless the dispatched commit is exactly a `v*` tag and
+the running exe reports that version, so a build that fell back to `0.0.0` is never uploaded.
 `bump-version.yml` is not part of this gate at all; it is the tagging half of the app release
 described below.
 
@@ -585,7 +588,7 @@ described below.
 | `docs` | `uv sync --group docs`, `uv run mkdocs build --strict`, `npm run check:docs-links`, upload `site/` as the `docs-site` artifact | `npm run check:docs && npm run check:docs-links` |
 | `packaging` | `bash deploy/packaging/build-wheel.sh`, `bash deploy/packaging/verify-wheel.sh`, upload `dist/*.whl` | `bash deploy/packaging/build-wheel.sh && bash deploy/packaging/verify-wheel.sh` |
 | `docker` | build `deploy/docker/Dockerfile.runtime`, start + smoke (uid `10001`, no idf.py/git/gh/gpg, `healthy`), `docker compose … config` | a host with a Docker daemon (see [docker-images.md](../deployment/docker-images.md)) |
-| `windows` | **manual only**: `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve`, upload `dist/micro-otter.exe` | a Windows host (see [release.md](../../workflow/release.md)) |
+| `windows` | **manual only**: full-history checkout plus `git fetch --tags`, `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve` with `api/version` equal to the tag, upload `dist/micro-otter.exe` | a Windows host (see [release.md](../../workflow/release.md)) |
 
 The Node suite (`npm run test:node`) is **suspended in CI**, temporarily: it was 386 s of the ~400 s
 `web` job, so every merge paid it twice — once on the pull request, once in the post-merge `push` run.

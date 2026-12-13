@@ -1,5 +1,11 @@
 # Changelog
 
+## [Since 1.51.0] — 2026-12-13
+- The Windows exe carries the release version · the build reads the tags, needs the dispatched commit
+  to be a release tag and stops unless the exe reports that version, so a `0.0.0` build can no longer
+  reach a release
+→ [Details](2026/12/13_fix-windows-exe-tag-version.md)
+
 ## [Since 1.50.0] — 2026-12-12
 - A double-clicked exe starts the editor · `micro-otter.exe` with no argument serves the app and
   opens the browser, while `serve` keeps the configured browser behaviour
