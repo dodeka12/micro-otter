@@ -4715,11 +4715,16 @@ ESP-IDF toolchain.</p>
 <h2 id="install-and-run-the-exe">Install and run the exe<a class="headerlink" href="#install-and-run-the-exe" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Download <code>micro-otter.exe</code> from a release.</li>
-<li>Put it on your <code>PATH</code> (or run it by full path):</li>
+<li>Double-click it, or run it with no command: the exe serves the editor on
+   <code>http://127.0.0.1:8000</code> and opens it in your default browser.</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">micro-otter</span><span class="p">.</span><span class="n">exe</span> <span class="n">serve</span>       <span class="c"># http://127.0.0.1:8000</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">micro-otter</span><span class="p">.</span><span class="n">exe</span> <span class="n">doctor</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">micro-otter</span><span class="p">.</span><span class="n">exe</span>             <span class="c"># double-click: serves http://127.0.0.1:8000 and opens it</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">micro-otter</span><span class="p">.</span><span class="n">exe</span> <span class="n">serve</span>       <span class="c"># the same server, without the browser launch</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">micro-otter</span><span class="p">.</span><span class="n">exe</span> <span class="n">doctor</span>
 </code></pre></div>
+<p>Put the exe on your <code>PATH</code> to call it by name from any directory. Keep the console window open while
+you use the editor — the server, the Firmware actions, and the USB serial bridge all run there — and
+close it to stop the server.</p>
 <p>The exe bundles the server, the web app, and the toolchain assets. The maintainer builds it with
 <code>deploy/packaging/build-exe.ps1</code>; the CI <code>windows</code> job builds and smokes it on every pull request in
 the published repository.</p>
