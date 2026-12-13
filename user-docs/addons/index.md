@@ -59,8 +59,9 @@ lists nothing, and `Install add-on` additionally needs `local-file-access`.
 
 - The palette gains the package's node types as soon as the install finishes — no page reload — and the
   package list badges its rows `Add-on`.
-- A node whose package is gone keeps its place in the graph with the capability-error border; the
-  tooltip names the package to install, and reinstalling it clears the issue.
+- A node whose package is gone is drawn as a placeholder: the body carries the message naming the
+  type and the package to install, the border is the error colour, no ports are drawn, and the tooltip
+  says the same thing. Installing the add-on and reloading brings the node back intact.
 - Firmware images and the device are untouched until the next build or deploy.
 
 ## Limits

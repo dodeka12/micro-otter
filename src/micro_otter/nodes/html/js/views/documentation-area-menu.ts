@@ -86,6 +86,12 @@ export function createDocumentationAreaMenuItems(
                 disabled: activeFontSize === 'large',
                 action: () => actions.setFontSize(areaId, 'large'),
             },
+            {
+                id: 'fontSizeXLarge',
+                label: t('documentationArea.menu.fontSizeXLarge', 'Extra Large'),
+                disabled: activeFontSize === 'xlarge',
+                action: () => actions.setFontSize(areaId, 'xlarge'),
+            },
         ],
     });
 

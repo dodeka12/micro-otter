@@ -56,9 +56,9 @@ opener is rendered disabled (`_isEntryDisabled()`), so it drops out of both path
 Rows carry the data the rest of the class navigates by:
 
 ```html
-<div class="menu__item" role="menuitem" tabindex="0" data-index="2" data-item-id="delete-collection">…
+<div class="menu__item" role="menuitem" tabindex="0" data-index="0" data-item-id="upload-to-device">…
 <div class="menu__item menu__item--submenu" role="menuitem" aria-haspopup="menu"
-     aria-expanded="false" tabindex="0" data-index="6" data-item-id="group-collection">…
+     aria-expanded="false" tabindex="0" data-index="3" data-item-id="group-collection">…
 ```
 
 The rendered rows are the single source of truth for navigation: `_getSelectableRows()` reads
@@ -323,15 +323,15 @@ deliberately passes **no `onSelect`**: `MenuWindow` assigns the parent callback 
 which is what makes a child selection arrive at `_handleMenuItemSelect()` as if the row had been clicked
 in the parent menu.
 
-The menu is laid out as three leaves, a separator, three action groups, a separator and one info group:
+The menu is laid out as two daily leaves, a separator, three action groups, a separator and one info
+group:
 
 | Row | Id | Label key | Contents |
 | --- | --- | --- | --- |
-| leaf | `create-collection` | `menu.item.createCollection` | new collection dialog |
 | leaf | `upload-to-device` | `menu.item.uploadToDevice` | `disabled` unless a compatible device is connected |
-| leaf | `delete-collection` | `menu.item.deleteCollection` | delete the active collection |
+| leaf | `browse-demos` | `menu.item.browseDemos` | the shared demo picker (`Workspace.openDemoPicker()`) |
 | — | — | — | separator |
-| group | `group-collection` | `menu.group.collection` | `download-json`, `upload-json`, `browse-demos` |
+| group | `group-collection` | `menu.group.collection` | `create-collection`, `download-json`, `upload-json`, separator, `delete-collection` |
 | group | `group-database` | `menu.group.database` | `backup-db`, `restore-db` |
 | group | `group-target-config` | `menu.group.targetConfig` | `upload-target-config`, `download-target-config-template`, `download-current-target-config`, `backup-target-config-db`, `restore-target-config-db` |
 | — | — | — | separator |
@@ -343,8 +343,10 @@ Contract worth preserving:
   every leaf id above (including the ids inside the groups) has a `case`. Group ids never reach that
   switch because a `menuview` row is not selectable, and an unknown id falls into the
   `unknown-menu-item` warning branch — a typo in an id shows up in the log instead of doing nothing.
-- **Three leaves stay leaves.** The daily actions must stay one click away; only import/export-ish
-  actions are grouped.
+- **The two daily leaves stay leaves.** Upload to Device and Browse Demos stay one click away because
+  they are the rows a user reaches for in every session. Everything that creates, exports, imports or
+  deletes a collection is grouped behind the *Collection* row, where the separator keeps the
+  destructive row apart from the export/import pair.
 - **Graph actions live on the graph tab.** Rename Graph and Delete Graph are graph-tab context-menu
   actions owned by `CollectionView`; they are deliberately not hamburger rows.
 - **Group labels live in both locales.** `menu.group.collection|database|targetConfig|info` resolve to

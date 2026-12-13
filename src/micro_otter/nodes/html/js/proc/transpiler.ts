@@ -401,25 +401,43 @@ export type FunctionGraphValidationMessageId =
     (typeof FUNCTION_GRAPH_VALIDATION_MESSAGE_IDS)[keyof typeof FUNCTION_GRAPH_VALIDATION_MESSAGE_IDS];
 
 /**
+ * Stable message ids of validation errors that are not specific to function graphs.
+ *
+ * Kept apart from {@link FUNCTION_GRAPH_VALIDATION_MESSAGE_IDS} so that constant stays exactly the
+ * set of failures a function graph can produce.
+ */
+export const GRAPH_VALIDATION_MESSAGE_IDS = {
+    /** A node's type has no definition in the active runtime, i.e. the node is a placeholder. */
+    nodeTypeMissing: 'node-type-missing',
+} as const;
+
+/** Union of the ids in {@link GRAPH_VALIDATION_MESSAGE_IDS}. */
+export type GraphNodeValidationMessageId =
+    (typeof GRAPH_VALIDATION_MESSAGE_IDS)[keyof typeof GRAPH_VALIDATION_MESSAGE_IDS];
+
+/** Every stable message id a {@link GraphValidationError} can carry. */
+export type GraphValidationMessageId = FunctionGraphValidationMessageId | GraphNodeValidationMessageId;
+
+/**
  * Validation failure with a stable message id and structured details.
  *
  * The message keeps the human-readable text (prefixed with the id, so logs stay
  * greppable); `messageId` and `details` are what callers and tests match on.
  */
 export class GraphValidationError extends Error {
-    /** Stable id from {@link FUNCTION_GRAPH_VALIDATION_MESSAGE_IDS}. */
-    readonly messageId: FunctionGraphValidationMessageId;
+    /** Stable id from {@link FUNCTION_GRAPH_VALIDATION_MESSAGE_IDS} or {@link GRAPH_VALIDATION_MESSAGE_IDS}. */
+    readonly messageId: GraphValidationMessageId;
 
     /** Names and counts that make the failure actionable. */
     readonly details: Record<string, unknown>;
 
     /**
-     * @param messageId - Stable message id.
+     * @param messageId - Stable message id from {@link GraphValidationMessageId}.
      * @param message - Human-readable description.
      * @param details - Graph, node and port names for the message.
      */
     constructor(
-        messageId: FunctionGraphValidationMessageId,
+        messageId: GraphValidationMessageId,
         message: string,
         details: Record<string, unknown> = {}
     ) {
@@ -2466,13 +2484,14 @@ export class Transpiler {
      *
      * Checks for:
      * - Cycles in graph (topological sort should fail)
+     * - Missing node definitions (a placeholder node whose type the runtime does not provide)
      * - Missing node implementations
      * - Invalid connections
      * - Required capabilities
      *
      * @param {object} graph - NodeGraph to validate
      * @param {string} language - Target language
-     * @throws {Error} If validation fails
+     * @throws {GraphValidationError|Error} If validation fails
      * @private
      *
      * @example
@@ -2555,8 +2574,18 @@ export class Transpiler {
             const nodeDefinition = this.#resolveNodeDefinition(nodeType);
 
             if (!nodeDefinition) {
-                throw new Error(
-                    `Missing node definition for type: ${nodeType} (node: ${nodeId}) in graph "${graphName}"`
+                // A placeholder node: the active runtime provides no definition for its type, so no
+                // code can be generated for it. The error names the type, so the message that
+                // explains which package is missing can be built from it.
+                throw new GraphValidationError(
+                    GRAPH_VALIDATION_MESSAGE_IDS.nodeTypeMissing,
+                    `Missing node definition for type: ${nodeType} (node: ${nodeId}) in graph "${graphName}"`,
+                    {
+                        graphId: graph.getId?.() ?? null,
+                        graphName,
+                        nodeId,
+                        nodeType,
+                    }
                 );
             }
 

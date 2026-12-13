@@ -32,6 +32,7 @@ happens to live somewhere else, plus one extra rule about its device-module name
 | Installation | `mo addons …` | Validate, install, list, uninstall. | [installation.md](installation.md) |
 | Licence | `LICENSE` (+ `README.md`) | The package's own licence text; copied and archived verbatim. | [installation.md](installation.md#licence) |
 | Build & deploy | — | Staging, `.mpy` compile, variant override, deploy. | [build-and-deploy.md](build-and-deploy.md) |
+| Node documentation | `mo nodes docs` | A page plus a JSON artefact for the installed nodes, built outside the package folder. | [node-definitions.md](node-definitions.md#documenting-the-installed-nodes) |
 
 ## The one rule that makes it an add-on
 

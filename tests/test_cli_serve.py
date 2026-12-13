@@ -118,3 +118,44 @@ def test_serve_no_open_browser_does_not_launch():
 
     assert result.exit_code == 0
     launch.assert_not_called()
+
+
+def test_bare_invocation_serves_the_app():
+    """A double-clicked exe sends no command: it serves and opens the browser."""
+
+    with (
+        mock.patch("micro_otter.tools.serial_bridge.run_bridge") as run_bridge,
+        mock.patch("micro_otter.cli.app._open_browser_when_ready") as launch,
+    ):
+        result = runner.invoke(app, [])
+
+    assert result.exit_code == 0
+    _assert_run_bridge(run_bridge, "127.0.0.1", 8000)
+    launch.assert_called_once_with("http://127.0.0.1:8000/")
+
+
+def test_bare_invocation_reads_the_environment(monkeypatch):
+    """Only the browser launch is forced; the address follows the configuration."""
+
+    monkeypatch.setenv("MICRO_OTTER_PORT", "8700")
+
+    with (
+        mock.patch("micro_otter.tools.serial_bridge.run_bridge") as run_bridge,
+        mock.patch("micro_otter.cli.app._open_browser_when_ready") as launch,
+    ):
+        result = runner.invoke(app, [])
+
+    assert result.exit_code == 0
+    _assert_run_bridge(run_bridge, "127.0.0.1", 8700)
+    launch.assert_called_once_with("http://127.0.0.1:8700/")
+
+
+def test_help_still_prints_usage_without_serving():
+    """``--help`` stays the way to read the command list instead of serving."""
+
+    with mock.patch("micro_otter.tools.serial_bridge.run_bridge") as run_bridge:
+        result = runner.invoke(app, ["--help"])
+
+    assert result.exit_code == 0
+    assert "serve" in result.stdout
+    run_bridge.assert_not_called()

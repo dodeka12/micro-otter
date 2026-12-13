@@ -79,7 +79,7 @@ Every graph runs in one execution type, picked in the graph toolbar or Settings 
 | Mode | Toolbar label | When it runs | Extra settings |
 |---|---|---|---|
 | `startup` | Startup | once when the device boots | — |
-| `continuous` | Loop | repeatedly, forever | Interval (ms); `0` yields without waiting |
+| `continuous` | Loop | repeatedly, forever | Interval (ms), the period between the starts of consecutive passes; `0` yields without waiting |
 | `irq` | Interrupt | once per interrupt edge | Interrupt |
 | `event` | Event | when the watched signals fire | Signals, Trigger mode (`any` / `all`), Run once at startup |
 | `function` | Function | only when another node calls it | Category, Icon, Description, Inputs, Outputs |

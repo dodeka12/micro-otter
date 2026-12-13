@@ -416,6 +416,39 @@ describe('deriveWiringPins unknown node types', () => {
         );
     });
 
+    it('derives no pin for a placeholder, even when a pin is still stored on it', () => {
+        const types = {
+            'stdmo.led': { controls: [pinControl('pinId', 'digitalOutput')] },
+        };
+        // A placeholder keeps its stored control values, so the picker control it once had may
+        // still look like a slot. Only a resolved type may contribute rows.
+        const flagged = node('ghost-1', 'hello.pin', { pinId: 4 });
+        flagged.definitionMissing = true;
+        const flaggedThroughModel = {
+            ...node('ghost-2', 'hello.pin', { pinId: 5 }),
+            isDefinitionMissing: () => true,
+        };
+        const graphs = [
+            graph('graph-1', 'Init', [
+                node('led-1', 'stdmo.led', { pinId: 2 }),
+                flagged,
+                flaggedThroughModel,
+            ]),
+        ];
+
+        const { rows, skippedNodes } = deriveWiringPins({
+            collection: collection({ graphs }),
+            getNodeType: nodeTypes(types),
+            getDeviceTarget: () => target(TARGET_PINS),
+        });
+
+        assert.equal(skippedNodes, 2);
+        assert.deepEqual(
+            rows.map((row) => row.nodeId),
+            ['led-1']
+        );
+    });
+
     it('returns an empty result when the collection is missing', () => {
         assert.deepEqual(deriveWiringPins({ collection: null }), { rows: [], skippedNodes: 0 });
         assert.deepEqual(deriveWiringPins({}), { rows: [], skippedNodes: 0 });

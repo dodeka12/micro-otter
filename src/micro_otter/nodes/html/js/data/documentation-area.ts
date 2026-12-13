@@ -31,9 +31,10 @@ export type DocumentationAreaContentAlign = 'top' | 'bottom';
  * Text-size preset for the Markdown body and its headings.
  *
  * The title is deliberately excluded: it stays at its fixed 16 px size. `normal` is the default so
- * documents written before the field existed keep their original look.
+ * documents written before the field existed keep their original look. `xlarge` is for a graph used
+ * as a presentation, where a reader stands away from the screen.
  */
-export type DocumentationAreaFontSize = 'small' | 'normal' | 'large';
+export type DocumentationAreaFontSize = 'small' | 'normal' | 'large' | 'xlarge';
 
 export interface DocumentationAreaData {
     id: string;
@@ -118,15 +119,15 @@ export function normalizeAreaContentAlign(value: unknown): DocumentationAreaCont
 }
 
 /**
- * Coerce a stored font-size preset to `small`, `normal` or `large`.
+ * Coerce a stored font-size preset to `small`, `normal`, `large` or `xlarge`.
  *
- * Anything other than the exact strings (including `undefined`, `null` and `''`) falls back to
- * `normal`, so a corrupted document can never produce an unknown `data-font-size` value.
+ * Anything other than the exact strings (including `undefined`, `null`, `'XLarge'` and `''`) falls
+ * back to `normal`, so a corrupted document can never produce an unknown `data-font-size` value.
  * @param {unknown} value - Candidate preset.
- * @returns {DocumentationAreaFontSize} `'small'`, `'normal'` or `'large'`.
+ * @returns {DocumentationAreaFontSize} `'small'`, `'normal'`, `'large'` or `'xlarge'`.
  */
 export function normalizeAreaFontSize(value: unknown): DocumentationAreaFontSize {
-    if (value === 'small' || value === 'large') {
+    if (value === 'small' || value === 'large' || value === 'xlarge') {
         return value;
     }
     return DOCUMENTATION_AREA_DEFAULT_FONT_SIZE;
@@ -277,7 +278,8 @@ export default class DocumentationArea {
 
     /**
      * Set the Markdown body/heading font-size preset.
-     * @param {unknown} fontSize - `'small'`, `'normal'` or `'large'`; anything else falls back to `'normal'`.
+     * @param {unknown} fontSize - `'small'`, `'normal'`, `'large'` or `'xlarge'`; anything else falls
+     * back to `'normal'`.
      * @returns {DocumentationArea} This instance.
      */
     setFontSize(fontSize: unknown): this {

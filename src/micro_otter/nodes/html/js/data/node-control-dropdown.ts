@@ -10,6 +10,8 @@ import type {
 export interface DropdownOptionDefinition extends Record<string, unknown> {
     value?: unknown;
     label?: string | LocalizedLabelMap;
+    /** One sentence saying what choosing this option does. */
+    description?: string | LocalizedLabelMap;
     /** Text the picker row shows instead of `label` (dynamic "create new…" sentinel). */
     displayLabel?: string | LocalizedLabelMap;
     activeInputs?: unknown[];
@@ -25,6 +27,8 @@ export const MULTI_DROPDOWN_TYPE = 'multi-dropdown';
 export interface DropdownOptionState {
     value: unknown;
     label: LocalizedLabelMap;
+    /** One sentence saying what choosing this option does, when the option declares one. */
+    description?: LocalizedLabelMap;
     /** Text the picker row shows instead of `label`, when the option overrides it. */
     displayLabel?: LocalizedLabelMap;
     activeInputs: unknown[];
@@ -64,6 +68,8 @@ export interface NodeControlDropdownState extends NodeControlBaseState {
 class DropdownOption {
     value: unknown;
     label: LocalizedLabelMap;
+    /** One sentence saying what choosing this option does, when the option declares one. */
+    description?: LocalizedLabelMap;
     displayLabel?: LocalizedLabelMap;
     activeInputs: unknown[];
     activeOutputs: unknown[];
@@ -74,6 +80,10 @@ class DropdownOption {
     constructor(option: DropdownOptionDefinition = {}) {
         this.value = option.value ?? null;
         this.label = normalizeLabel(option.label);
+        // Same rule as `displayLabel`: a declared value is normalized like `label`, an absent one
+        // stays absent so state snapshots and stored nodes keep their exact shape.
+        this.description =
+            option.description === undefined ? undefined : normalizeLabel(option.description);
         // Only a declared override is carried: an absent one must stay absent so the picker
         // falls back to the regular label.
         this.displayLabel =
@@ -97,6 +107,9 @@ class DropdownOption {
             inputTypes: cloneTypeMap(this.inputTypes),
             outputTypes: cloneTypeMap(this.outputTypes),
         };
+        if (this.description) {
+            state.description = { ...this.description };
+        }
         if (this.displayLabel) {
             state.displayLabel = { ...this.displayLabel };
         }

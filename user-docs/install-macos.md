@@ -23,6 +23,9 @@ micro-otter serve          # http://127.0.0.1:8000
 micro-otter doctor         # reports what is missing, with hints
 ```
 
+`micro-otter` with no command is the same server with the editor opened in your browser, which is how
+a double-clicked Windows exe starts it; `micro-otter serve` leaves the browser to the configuration.
+
 The same wheel is the one attached to a release, so both routes run identical code.
 
 ## Build firmware (native toolchain)

@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "power",
+      "name": "Power",
+      "version": "0.5.1",
+      "types": [
+        {
+          "typeId": "power.battery-monitor",
+          "localTypeId": "battery-monitor",
+          "packageId": "power",
+          "title": {
+            "en": "Battery Monitor",
+            "de": "Batterieüberwachung"
+          },
+          "category": "power",
+          "icon": "icons/battery_4_bar_24dp.svg",
+          "executionPhase": "both",
+          "info": {
+            "en": "Reads a resistor-divided pack voltage via ADC and outputs the pack voltage plus warning and low-battery flags.",
+            "de": "Liest die über einen Spannungsteiler geführte Packspannung per ADC und gibt die Packspannung sowie Warn- und Unterspannungsflags aus."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "voltage",
+              "name": {
+                "en": "Voltage",
+                "de": "Spannung"
+              },
+              "description": {
+                "en": "Measured pack voltage in volts.",
+                "de": "Gemessene Packspannung in Volt."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "warn",
+              "name": {
+                "en": "Warn",
+                "de": "Warnung"
+              },
+              "description": {
+                "en": "True when the pack is at or below the warning threshold (per-cell).",
+                "de": "True, wenn der Akku die Warnschwelle (pro Zelle) erreicht oder unterschreitet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "low",
+              "name": {
+                "en": "Low",
+                "de": "Niedrig"
+              },
+              "description": {
+                "en": "True when the pack is at or below the cutoff threshold.",
+                "de": "True, wenn der Akku die Abschaltschwelle erreicht oder unterschreitet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "adcPin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "ADC Pin",
+                "de": "ADC-Pin"
+              },
+              "description": {
+                "en": "ADC pin connected to the voltage-divider midpoint.",
+                "de": "Mit dem Spannungsteiler-Mittelpunkt verbundener ADC-Pin."
+              },
+              "default": 1,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            },
+            {
+              "id": "topK",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Top Resistor (kΩ)",
+                "de": "Oberer Widerstand (kΩ)"
+              },
+              "description": {
+                "en": "Top divider resistor in kΩ (toward the pack).",
+                "de": "Oberer Teilerwiderstand in kΩ (zum Akku hin)."
+              },
+              "default": 100,
+              "min": 1,
+              "max": 1000,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "bottomK",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Bottom Resistor (kΩ)",
+                "de": "Unterer Widerstand (kΩ)"
+              },
+              "description": {
+                "en": "Bottom divider resistor in kΩ (toward ground).",
+                "de": "Unterer Teilerwiderstand in kΩ (zur Masse hin)."
+              },
+              "default": 22,
+              "min": 1,
+              "max": 1000,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "cells",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Cells",
+                "de": "Zellen"
+              },
+              "description": {
+                "en": "Number of series cells in the pack.",
+                "de": "Anzahl der in Reihe geschalteten Zellen im Akku."
+              },
+              "default": 4,
+              "min": 1,
+              "max": 8,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "warnVPerCell",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Warn V/cell",
+                "de": "Warnung V/Zelle"
+              },
+              "description": {
+                "en": "Per-cell voltage below which the pack is flagged low (warning).",
+                "de": "Spannung pro Zelle, unterhalb derer der Akku als niedrig markiert wird (Warnung)."
+              },
+              "default": 3.4,
+              "min": 2.5,
+              "max": 4.5,
+              "step": 0.05,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "cutVPerCell",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Cutoff V/cell",
+                "de": "Abschaltspannung V/Zelle"
+              },
+              "description": {
+                "en": "Per-cell voltage at which the pack is considered empty (cutoff).",
+                "de": "Spannung pro Zelle, bei der der Akku als leer gilt (Abschaltung)."
+              },
+              "default": 3.1,
+              "min": 2.5,
+              "max": 4.5,
+              "step": 0.05,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "adcPin": 1,
+            "topK": 100,
+            "bottomK": 22,
+            "cells": 4,
+            "warnVPerCell": 3.4,
+            "cutVPerCell": 3.1
+          },
+          "seededInputValues": {}
+        }
+      ]
+    }
+  ]
+}

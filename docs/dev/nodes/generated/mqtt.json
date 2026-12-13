@@ -1,0 +1,1340 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "mqtt",
+      "name": "MQTT",
+      "version": "0.25.0",
+      "types": [
+        {
+          "typeId": "mqtt.mqtt-read",
+          "localTypeId": "mqtt-read",
+          "packageId": "mqtt",
+          "title": {
+            "en": "MQTT Read",
+            "de": "MQTT lesen"
+          },
+          "category": "mqtt",
+          "icon": "icons/cloud_download_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Reads the latest value from a subscribed MQTT topic.",
+            "de": "Liest den letzten Wert eines abonnierten MQTT-Topics."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "default",
+              "name": {
+                "en": "Default",
+                "de": "Standard"
+              },
+              "description": {
+                "en": "Value emitted while no usable message is available.",
+                "de": "Wert, der ausgegeben wird, solange keine nutzbare Nachricht vorliegt."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "string"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Latest value received from the topic.",
+                "de": "Zuletzt vom Topic empfangener Wert."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "float",
+                "int",
+                "bool",
+                "string"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "updated",
+              "name": {
+                "en": "Updated",
+                "de": "Aktualisiert"
+              },
+              "description": {
+                "en": "True when a new usable message arrived this cycle.",
+                "de": "True, wenn in diesem Zyklus eine neue nutzbare Nachricht ankam."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "topic",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Topic",
+                "de": "Topic"
+              },
+              "description": {
+                "en": "Topic already used in this graph, or create a new one.",
+                "de": "Bereits im Graphen verwendetes Topic oder ein neues anlegen."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "graphTopics",
+              "options": []
+            },
+            {
+              "id": "customTopic",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "New topic",
+                "de": "Neues Topic"
+              },
+              "description": {
+                "en": "Full topic path to read from, e.g. home/sensor/temperature.",
+                "de": "Vollständiger Topic-Pfad, z. B. home/sensor/temperature."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "payloadMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Payload Mode",
+                "de": "Nutzlastmodus"
+              },
+              "description": {
+                "en": "Single value or one JSON object written into a variable store.",
+                "de": "Einzelwert oder ein JSON-Objekt, das in einen Variablenspeicher geschrieben wird."
+              },
+              "default": "value",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "value",
+                  "label": {
+                    "en": "Single value",
+                    "de": "Einzelwert"
+                  },
+                  "description": {
+                    "en": "Reads the payload as the Value Type you set, and the JSON Key picks a field inside a JSON payload.",
+                    "de": "Liest die Nutzlast als den gewählten Werttyp, und der JSON-Schlüssel wählt ein Feld innerhalb einer JSON-Nutzlast."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "valueType",
+                    "jsonKey"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "json-store",
+                  "label": {
+                    "en": "JSON to store",
+                    "de": "JSON in Speicher"
+                  },
+                  "description": {
+                    "en": "Reads the outputs as usual and also copies the whole JSON payload into the Store each time it updates.",
+                    "de": "Liest die Ausgänge wie gewohnt und kopiert zusätzlich die gesamte JSON-Nutzlast bei jeder Aktualisierung in den Speicher."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "storeNamespace"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "storeNamespace",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Store",
+                "de": "Speicher"
+              },
+              "description": {
+                "en": "Variables namespace that receives one entry per JSON key. Keys are created as needed.",
+                "de": "Variablen-Namespace, der pro JSON-Schlüssel einen Eintrag erhält. Schlüssel werden bei Bedarf angelegt."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "qos",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "QoS",
+                "de": "QoS"
+              },
+              "description": {
+                "en": "Subscription quality of service.",
+                "de": "Quality of Service des Abonnements."
+              },
+              "default": 0,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 0,
+                  "label": {
+                    "en": "0 — At most once",
+                    "de": "0 — höchstens einmal"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 1,
+                  "label": {
+                    "en": "1 — At least once",
+                    "de": "1 — mindestens einmal"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "valueType",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Value Type",
+                "de": "Werttyp"
+              },
+              "description": {
+                "en": "How the incoming payload is interpreted.",
+                "de": "Wie die eingehende Nutzlast interpretiert wird."
+              },
+              "default": "string",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "string",
+                  "label": {
+                    "en": "String",
+                    "de": "Text"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "float",
+                  "label": {
+                    "en": "Float",
+                    "de": "Fließkomma"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "int",
+                  "label": {
+                    "en": "Int",
+                    "de": "Ganzzahl"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "bool",
+                  "label": {
+                    "en": "Bool",
+                    "de": "Boolesch"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "jsonKey",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "JSON Key",
+                "de": "JSON-Schlüssel"
+              },
+              "description": {
+                "en": "Optional key to extract from a JSON payload.",
+                "de": "Optionaler Schlüssel, der aus einer JSON-Nutzlast extrahiert wird."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "defaultWhenDisconnected",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Default on Dis.",
+                "de": "Standard bei Trennung"
+              },
+              "description": {
+                "en": "Emit the default value whenever no usable message arrived since the current connection was established.",
+                "de": "Den Standardwert ausgeben, solange seit dem aktuellen Verbindungsaufbau keine nutzbare Nachricht ankam."
+              },
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "topic": "",
+            "customTopic": "",
+            "payloadMode": "value",
+            "storeNamespace": "",
+            "qos": 0,
+            "valueType": "string",
+            "jsonKey": "",
+            "defaultWhenDisconnected": false
+          },
+          "seededInputValues": {
+            "default": 0
+          }
+        },
+        {
+          "typeId": "mqtt.mqtt-status",
+          "localTypeId": "mqtt-status",
+          "packageId": "mqtt",
+          "title": {
+            "en": "MQTT Status",
+            "de": "MQTT-Status"
+          },
+          "category": "mqtt",
+          "icon": "icons/cloud_check_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "True while the MQTT connection to the broker is up.",
+            "de": "True, solange die MQTT-Verbindung zum Broker steht."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "connected",
+              "name": {
+                "en": "Connected",
+                "de": "Verbunden"
+              },
+              "description": {
+                "en": "True while the broker connection is established.",
+                "de": "True, solange die Broker-Verbindung besteht."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [],
+          "seededControlValues": {},
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "mqtt.mqtt-write",
+          "localTypeId": "mqtt-write",
+          "packageId": "mqtt",
+          "title": {
+            "en": "MQTT Write",
+            "de": "MQTT schreiben"
+          },
+          "category": "mqtt",
+          "icon": "icons/cloud_upload_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Publishes a value to an MQTT topic.",
+            "de": "Veröffentlicht einen Wert auf einem MQTT-Topic."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no MQTT message is published.",
+                "de": "Wenn deaktiviert, wird keine MQTT-Nachricht gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value to publish.",
+                "de": "Zu veröffentlichender Wert."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "string"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "topic",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Topic",
+                "de": "Topic"
+              },
+              "description": {
+                "en": "Topic already used in this graph, or create a new one.",
+                "de": "Bereits im Graphen verwendetes Topic oder ein neues anlegen."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "graphTopics",
+              "options": []
+            },
+            {
+              "id": "customTopic",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "New topic",
+                "de": "Neues Topic"
+              },
+              "description": {
+                "en": "Full topic path to publish to, e.g. home/sensor/temperature.",
+                "de": "Vollständiger Topic-Pfad, z. B. home/sensor/temperature."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "payloadMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Payload Mode",
+                "de": "Nutzlastmodus"
+              },
+              "description": {
+                "en": "Publish the input value, or the whole variable store as one JSON object.",
+                "de": "Den Eingabewert oder den gesamten Variablenspeicher als ein JSON-Objekt veröffentlichen."
+              },
+              "default": "value",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "value",
+                  "label": {
+                    "en": "Single value",
+                    "de": "Einzelwert"
+                  },
+                  "description": {
+                    "en": "Publishes the value arriving at the Value input.",
+                    "de": "Veröffentlicht den am Eingang Wert ankommenden Wert."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "json-store",
+                  "label": {
+                    "en": "JSON from store",
+                    "de": "JSON aus Speicher"
+                  },
+                  "description": {
+                    "en": "Publishes the Store as one JSON object; without a Store nothing is sent.",
+                    "de": "Veröffentlicht den Speicher als ein JSON-Objekt; ohne Speicher wird nichts gesendet."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "storeNamespace"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "storeNamespace",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Store",
+                "de": "Speicher"
+              },
+              "description": {
+                "en": "Variables namespace whose entries are published as one JSON object.",
+                "de": "Variablen-Namespace, dessen Einträge als ein JSON-Objekt veröffentlicht werden."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "qos",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "QoS",
+                "de": "QoS"
+              },
+              "description": {
+                "en": "Publish quality of service.",
+                "de": "Quality of Service der Veröffentlichung."
+              },
+              "default": 0,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 0,
+                  "label": {
+                    "en": "0 — At most once",
+                    "de": "0 — höchstens einmal"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 1,
+                  "label": {
+                    "en": "1 — At least once",
+                    "de": "1 — mindestens einmal"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "retain",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Retain",
+                "de": "Behalten"
+              },
+              "description": {
+                "en": "Publish the message as retained. Recommended for state topics, since brokers keep the last value for new subscribers.",
+                "de": "Nachricht als retained veröffentlichen. Empfohlen für Status-Topics, da der Broker den letzten Wert für neue Abonnenten vorhält."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "publishMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Publish Mode",
+                "de": "Veröffentlichungsmodus"
+              },
+              "description": {
+                "en": "Publish only when the value changes, or every loop.",
+                "de": "Nur bei Wertänderung oder in jeder Schleife veröffentlichen."
+              },
+              "default": "on-change",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "on-change",
+                  "label": {
+                    "en": "On change",
+                    "de": "Bei Änderung"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "every-loop",
+                  "label": {
+                    "en": "Every loop",
+                    "de": "Jede Schleife"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "topic": "",
+            "customTopic": "",
+            "payloadMode": "value",
+            "storeNamespace": "",
+            "qos": 0,
+            "retain": true,
+            "publishMode": "on-change"
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": 0
+          }
+        },
+        {
+          "typeId": "mqtt.mqtt-will",
+          "localTypeId": "mqtt-will",
+          "packageId": "mqtt",
+          "title": {
+            "en": "MQTT Will",
+            "de": "MQTT-Testament"
+          },
+          "category": "mqtt",
+          "icon": "icons/cloud_off_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Let the broker publish a payload if this device disconnects uncleanly.",
+            "de": "Lässt den Broker eine Nutzlast senden, wenn dieses Gerät die Verbindung unsauber verliert."
+          },
+          "inputs": [],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "willTopic",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Topic",
+                "de": "Topic"
+              },
+              "description": {
+                "en": "Topic the broker publishes the will to, e.g. home/device/status.",
+                "de": "Topic, auf dem der Broker das Testament veröffentlicht, z. B. home/device/status."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "graphTopics",
+              "options": []
+            },
+            {
+              "id": "customWillTopic",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "New topic",
+                "de": "Neues Topic"
+              },
+              "description": {
+                "en": "Full topic path for the will, e.g. home/device/status.",
+                "de": "Vollständiger Topic-Pfad für das Testament, z. B. home/device/status."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "willPayload",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Payload",
+                "de": "Nutzlast"
+              },
+              "description": {
+                "en": "Payload the broker publishes when the link dies uncleanly.",
+                "de": "Nutzlast, die der Broker veröffentlicht, wenn die Verbindung unsauber abbricht."
+              },
+              "default": "offline",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "willRetain",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Retain",
+                "de": "Behalten"
+              },
+              "description": {
+                "en": "Keep the will as the retained value of the topic.",
+                "de": "Das Testament als retained Wert des Topics behalten."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "willQos",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "QoS",
+                "de": "QoS"
+              },
+              "description": {
+                "en": "Quality of service of the will delivery.",
+                "de": "Quality of Service der Testament-Zustellung."
+              },
+              "default": 0,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 0,
+                  "label": {
+                    "en": "0 — At most once",
+                    "de": "0 — höchstens einmal"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 1,
+                  "label": {
+                    "en": "1 — At least once",
+                    "de": "1 — mindestens einmal"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "willTopic": "",
+            "customWillTopic": "",
+            "willPayload": "offline",
+            "willRetain": true,
+            "willQos": 0
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "mqtt.mqtt-announce",
+          "localTypeId": "mqtt-announce",
+          "packageId": "mqtt",
+          "title": {
+            "en": "MQTT Announce",
+            "de": "MQTT-Ankündigung"
+          },
+          "category": "mqtt",
+          "icon": "icons/campaign_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Publish a retained payload now, again after every reconnect and when a trigger topic fires.",
+            "de": "Veröffentlicht eine retained Nutzlast jetzt, erneut nach jedem Verbindungsaufbau und wenn ein Auslöser-Topic eintrifft."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no MQTT message is published.",
+                "de": "Wenn deaktiviert, wird keine MQTT-Nachricht gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "payload",
+              "name": {
+                "en": "Payload",
+                "de": "Nutzlast"
+              },
+              "description": {
+                "en": "Value to announce. Replaces the Payload control when connected.",
+                "de": "Auszukündigender Wert. Ersetzt die Nutzlast-Steuerung, wenn verbunden."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "string"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "announceTopic",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Topic",
+                "de": "Topic"
+              },
+              "description": {
+                "en": "Topic the retained announcement is published to.",
+                "de": "Topic, auf dem die retained Ankündigung veröffentlicht wird."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "graphTopics",
+              "options": []
+            },
+            {
+              "id": "customAnnounceTopic",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "New topic",
+                "de": "Neues Topic"
+              },
+              "description": {
+                "en": "Full topic path for the announcement, e.g. homeassistant/sensor/kitchen/config.",
+                "de": "Vollständiger Topic-Pfad für die Ankündigung, z. B. homeassistant/sensor/kitchen/config."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "payloadMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Payload Mode",
+                "de": "Nutzlastmodus"
+              },
+              "description": {
+                "en": "Publish the payload value, or the whole variable store as one JSON object.",
+                "de": "Den Nutzlast-Wert oder den gesamten Variablenspeicher als ein JSON-Objekt veröffentlichen."
+              },
+              "default": "value",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "value",
+                  "label": {
+                    "en": "Single value",
+                    "de": "Einzelwert"
+                  },
+                  "description": {
+                    "en": "Publishes the Payload input, or the text in the Payload field when no input is connected.",
+                    "de": "Veröffentlicht den Eingang Nutzlast oder, wenn kein Eingang verbunden ist, den Text im Feld Nutzlast."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "json-store",
+                  "label": {
+                    "en": "JSON from store",
+                    "de": "JSON aus Speicher"
+                  },
+                  "description": {
+                    "en": "Publishes the Store as one JSON object; without a Store nothing is sent.",
+                    "de": "Veröffentlicht den Speicher als ein JSON-Objekt; ohne Speicher wird nichts gesendet."
+                  },
+                  "activeInputs": [],
+                  "activeControls": [
+                    "storeNamespace"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "storeNamespace",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Store",
+                "de": "Speicher"
+              },
+              "description": {
+                "en": "Variables namespace published as one JSON object.",
+                "de": "Variablen-Namespace, der als ein JSON-Objekt veröffentlicht wird."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "payload",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Payload",
+                "de": "Nutzlast"
+              },
+              "description": {
+                "en": "Payload announced while the Payload input is not connected.",
+                "de": "Nutzlast, die angekündigt wird, solange der Nutzlast-Eingang nicht verbunden ist."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "retain",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Retain",
+                "de": "Behalten"
+              },
+              "description": {
+                "en": "Keep the announcement as the retained value of the topic.",
+                "de": "Die Ankündigung als retained Wert des Topics behalten."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "qos",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "QoS",
+                "de": "QoS"
+              },
+              "description": {
+                "en": "Publish quality of service.",
+                "de": "Quality of Service der Veröffentlichung."
+              },
+              "default": 0,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": 0,
+                  "label": {
+                    "en": "0 — At most once",
+                    "de": "0 — höchstens einmal"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": 1,
+                  "label": {
+                    "en": "1 — At least once",
+                    "de": "1 — mindestens einmal"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "publishMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Publish Mode",
+                "de": "Veröffentlichungsmodus"
+              },
+              "description": {
+                "en": "Publish only when the payload changes, or every loop.",
+                "de": "Nur bei Änderung der Nutzlast oder in jeder Schleife veröffentlichen."
+              },
+              "default": "on-change",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "on-change",
+                  "label": {
+                    "en": "On change",
+                    "de": "Bei Änderung"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "every-loop",
+                  "label": {
+                    "en": "Every loop",
+                    "de": "Jede Schleife"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "triggerTopic",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Trigger Topic",
+                "de": "Auslöser-Topic"
+              },
+              "description": {
+                "en": "Optional topic whose messages re-assert the announcement, e.g. homeassistant/status.",
+                "de": "Optionales Topic, dessen Nachrichten die Ankündigung erneut senden, z. B. homeassistant/status."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "graphTopics",
+              "options": []
+            },
+            {
+              "id": "customTriggerTopic",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "New topic",
+                "de": "Neues Topic"
+              },
+              "description": {
+                "en": "Full topic path of the trigger, e.g. homeassistant/status.",
+                "de": "Vollständiger Topic-Pfad des Auslösers, z. B. homeassistant/status."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "triggerValue",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Trigger Value",
+                "de": "Auslöser-Wert"
+              },
+              "description": {
+                "en": "Only re-announce when the trigger payload equals this value. Empty means any message triggers.",
+                "de": "Nur erneut ankündigen, wenn die Auslöser-Nutzlast diesem Wert entspricht. Leer bedeutet: jede Nachricht löst aus."
+              },
+              "default": "online",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "announceTopic": "",
+            "customAnnounceTopic": "",
+            "payloadMode": "value",
+            "storeNamespace": "",
+            "payload": "",
+            "retain": true,
+            "qos": 0,
+            "publishMode": "on-change",
+            "triggerTopic": "",
+            "customTriggerTopic": "",
+            "triggerValue": "online"
+          },
+          "seededInputValues": {
+            "enabled": true
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -100,9 +100,7 @@ describe('NodeData - Data Type Support', () => {
             const node = new NodeData({
                 id: 1,
                 type: 'branching-node',
-                inputs: [
-                    { id: 'value', name: 'Value', allowedTypes: ['float', 'unknown'] },
-                ],
+                inputs: [{ id: 'value', name: 'Value', allowedTypes: ['float', 'unknown'] }],
                 outputs: [
                     { id: 'true', name: 'True', outputType: 'any', type_input_source: 'value' },
                 ],
@@ -171,45 +169,37 @@ describe('NodeData - Data Type Support', () => {
     });
 
     describe('Serialization', () => {
-        it('should preserve input allowedTypes through toData()', () => {
+        it('should preserve input allowedTypes through the in-memory copy', () => {
             const node = new NodeData({
                 id: 1,
                 type: 'test',
-                inputs: [
-                    { id: 'in0', name: 'Input', allowedTypes: ['float', 'string'] },
-                ],
+                inputs: [{ id: 'in0', name: 'Input', allowedTypes: ['float', 'string'] }],
             });
 
-            const data = node.toData();
+            const data = node.toInternalData();
             assert.deepEqual(data.inputs[0].allowedTypes, ['float', 'string']);
         });
 
-        it('should preserve output outputType through toData()', () => {
+        it('should preserve output outputType through the in-memory copy', () => {
             const node = new NodeData({
                 id: 1,
                 type: 'test',
-                outputs: [
-                    { id: 'out0', name: 'Output', outputType: 'rgbColor' },
-                ],
+                outputs: [{ id: 'out0', name: 'Output', outputType: 'rgbColor' }],
             });
 
-            const data = node.toData();
+            const data = node.toInternalData();
             assert.equal(data.outputs[0].outputType, 'rgbColor');
         });
 
-        it('should round-trip type information through fromData()', () => {
+        it('should round-trip type information through an in-memory copy', () => {
             const original = new NodeData({
                 id: 1,
                 type: 'test',
-                inputs: [
-                    { id: 'in0', name: 'Input', allowedTypes: ['float'] },
-                ],
-                outputs: [
-                    { id: 'out0', name: 'Output', outputType: 'string' },
-                ],
+                inputs: [{ id: 'in0', name: 'Input', allowedTypes: ['float'] }],
+                outputs: [{ id: 'out0', name: 'Output', outputType: 'string' }],
             });
 
-            const restored = NodeData.fromData(original.toData());
+            const restored = NodeData.fromData(original.toInternalData());
             assert.deepEqual(restored.getInputAllowedTypes('in0'), ['float']);
             assert.equal(restored.getOutputType('out0'), 'string');
         });

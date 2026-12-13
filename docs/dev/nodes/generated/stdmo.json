@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "stdmo",
+      "name": "Standard Motion",
+      "version": "1.4.0",
+      "types": [
+        {
+          "typeId": "stdmo.servo",
+          "localTypeId": "servo",
+          "packageId": "stdmo",
+          "title": {
+            "en": "Servo",
+            "de": "Servo"
+          },
+          "category": "hardware",
+          "icon": "icons/servo_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Sets the angle of a servo motor via PWM.",
+            "de": "Stellt den Winkel eines Servos per PWM ein."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the servo is not driven.",
+                "de": "Wenn deaktiviert, wird der Servo nicht angesteuert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "angle",
+              "name": {
+                "en": "Angle",
+                "de": "Winkel"
+              },
+              "description": {
+                "en": "Desired servo angle (range min..max).",
+                "de": "Gewünschter Servowinkel (Bereich min..max)."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "double"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "angleOut",
+              "name": {
+                "en": "Angle",
+                "de": "Winkel"
+              },
+              "description": {
+                "en": "Current servo angle.",
+                "de": "Aktueller Servowinkel."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "pin",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "PWM Pin",
+                "de": "PWM-Pin"
+              },
+              "description": {
+                "en": "PWM pin driving the servo.",
+                "de": "PWM-Pin, der den Servo ansteuert."
+              },
+              "default": 0,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "targetPinsForCapability",
+              "options": []
+            },
+            {
+              "id": "minUs",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Min µs",
+                "de": "Min µs"
+              },
+              "description": {
+                "en": "Pulse width for the minimum angle, in µs.",
+                "de": "Pulsbreite für den Minimalwinkel, in µs."
+              },
+              "default": 1000,
+              "min": 500,
+              "max": 2500,
+              "step": 10,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "maxUs",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Max µs",
+                "de": "Max µs"
+              },
+              "description": {
+                "en": "Pulse width for the maximum angle, in µs.",
+                "de": "Pulsbreite für den Maximalwinkel, in µs."
+              },
+              "default": 2000,
+              "min": 1500,
+              "max": 3000,
+              "step": 10,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "rangeMin",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Range Min",
+                "de": "Bereich Min"
+              },
+              "description": {
+                "en": "Angle mapped to the minimum pulse width.",
+                "de": "Winkel, der der minimalen Pulsbreite zugeordnet wird."
+              },
+              "default": -90,
+              "min": -180,
+              "max": 0,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "rangeMax",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Range Max",
+                "de": "Bereich Max"
+              },
+              "description": {
+                "en": "Angle mapped to the maximum pulse width.",
+                "de": "Winkel, der der maximalen Pulsbreite zugeordnet wird."
+              },
+              "default": 90,
+              "min": 0,
+              "max": 180,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "maxRate",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Max °/s",
+                "de": "Max °/s"
+              },
+              "description": {
+                "en": "Maximum rate of change in degrees per second.",
+                "de": "Maximale Änderungsrate in Grad pro Sekunde."
+              },
+              "default": 180,
+              "min": 1,
+              "max": 720,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "pin": 0,
+            "minUs": 1000,
+            "maxUs": 2000,
+            "rangeMin": -90,
+            "rangeMax": 90,
+            "maxRate": 180
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "angle": 0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -64,8 +64,11 @@ import {
     FUNCTION_OUTPUT_NODE_TYPE,
     buildFunctionStructuralConnectorPatch,
     buildFunctionStructuralNodePayload,
+    isFunctionGraphManagedNodeType,
     resolveFunctionStructuralNodePosition,
 } from './graph-function-nodes.js';
+import type { NodeDefinitionResolver } from './node-definition-resolver.js';
+import { collectRuntimeDefinitionNodePatches } from './runtime-node-definition-migration.js';
 
 const DEFAULT_GRAPH_NAME = 'Graph';
 /** Default loop interval in milliseconds (shared with the settings surfaces). */
@@ -977,12 +980,22 @@ function cloneDocumentationArea(source: unknown): DocumentationArea {
     });
 }
 
+/**
+ * Copy a node for an in-memory duplicate, paste or `addNode(instance)` call.
+ *
+ * A `NodeData` instance is copied from its full in-memory state, not from the slim persisted
+ * record, so the copy keeps its ports, controls and presentation even before hydration runs.
+ * @param node - Instance or plain record to copy.
+ * @returns Detached `NodeData` copy.
+ */
 function cloneNode(node: NodeData | Record<string, unknown>): NodeDataLike {
     if (!node || typeof node !== 'object') {
         throw new TypeError(`Node must be an object or NodeData. ${typeof node} given: ${node}.`);
     }
     if (node instanceof NodeData) {
-        return new NodeData(node.toData() as unknown as Record<string, unknown>) as NodeDataLike;
+        return new NodeData(
+            node.toInternalData() as unknown as Record<string, unknown>
+        ) as NodeDataLike;
     }
     return new NodeData(node) as NodeDataLike;
 }
@@ -1136,6 +1149,8 @@ class NodeGraph extends AppEventEmitter {
 
     #dataTypeDefinitionLookup: DataTypeDefinitionLookup;
 
+    #nodeTypeDefinitionLookup: NodeDefinitionResolver | null = null;
+
     /**
      * Build a graph model with validated defaults.
      * @param {{
@@ -1263,6 +1278,94 @@ class NodeGraph extends AppEventEmitter {
 
     setDataTypeDefinitionLookup(lookup: DataTypeDefinitionLookup): void {
         this.#dataTypeDefinitionLookup = typeof lookup === 'function' ? lookup : null;
+    }
+
+    /**
+     * Install (or clear) the node-definition lookup used to hydrate nodes.
+     *
+     * Without a lookup nothing is hydrated, which keeps a bare graph unit-testable. The
+     * owning collection installs one as soon as it knows its runtime.
+     *
+     * @param lookup - Resolver `(typeId, graph) => definition`, or `null` to clear it.
+     */
+    setNodeTypeDefinitionLookup(lookup: NodeDefinitionResolver | null): void {
+        this.#nodeTypeDefinitionLookup = typeof lookup === 'function' ? lookup : null;
+    }
+
+    /**
+     * Hydrate nodes from their definitions.
+     *
+     * Applies the definition-derived state — presentation, ports, controls, value defaults
+     * and width — to the named nodes, or to every node when no id is given. The patch is
+     * applied silently: no graph event is emitted, so hydration can never dirty a
+     * collection or bump its version (Locked Decision 3). A node whose type the lookup cannot
+     * resolve is marked as a placeholder: it keeps its identity and geometry but draws no ports,
+     * because ports it never gets are worse than an honest gap. A node that resolves again is
+     * unmarked by the same pass, so installing a lookup is also the recovery. `NodeGraph.fromData()`,
+     * `addNode()` and `restoreNode()` call this through {@link NodeGraph.constructor}/
+     * `#hydrateMaterializedNode()`, so every materialisation path ends up with a fully hydrated node.
+     *
+     * @param nodeIds - Nodes to hydrate; empty means all nodes of the graph.
+     * @returns Ids of the nodes hydration changed: a definition patch applied, or the placeholder
+     *   state flipped.
+     */
+    hydrateNodesFromDefinitions(nodeIds: NodeIdentifier[] = []): string[] {
+        const lookup = this.#nodeTypeDefinitionLookup;
+        if (!lookup) {
+            return [];
+        }
+
+        const requested = Array.isArray(nodeIds)
+            ? nodeIds.map((nodeId) => normalizeNodeIdentifier(nodeId, '')).filter(Boolean)
+            : [];
+        const targets = requested.length
+            ? requested
+                  .map((nodeId) => this.getNode(nodeId))
+                  .filter((node): node is NodeDataLike => Boolean(node))
+            : this.#nodes;
+
+        if (!targets.length) {
+            return [];
+        }
+
+        const { patches, updatedNodeIds } = collectRuntimeDefinitionNodePatches({
+            nodes: targets,
+            getNodeType: (typeId: string) => lookup(typeId, this),
+        });
+
+        const placeholderChanges: string[] = [];
+
+        this.#runWithoutEvents(() => {
+            // The placeholder state is decided before the patches are applied, so a node that
+            // resolves ends this pass as a normal node and one that does not ends it as a
+            // placeholder, whatever state it arrived in.
+            targets.forEach((node) => {
+                const typeId = normalizeNodeIdentifier(node.type, '');
+                // The function-graph id families are provided by the app, not by a node package:
+                // when one of them does not resolve (a graph without a signature yet, a generated
+                // call node whose graph is gone) nothing can be installed to bring it back, so the
+                // node is not reported as a missing type. That matches the capability check in the
+                // graph panel, which clears its issue for the same ids.
+                const missing =
+                    !(typeId && lookup(typeId, this)) && !isFunctionGraphManagedNodeType(typeId);
+                if (node.isDefinitionMissing() === missing) {
+                    return;
+                }
+                node.setDefinitionMissing(missing);
+                placeholderChanges.push(normalizeNodeIdentifier(node.id, ''));
+            });
+
+            patches.forEach((entry) => {
+                const node = this.getNode(entry.nodeId);
+                node?.applyDefinitionSnapshot(entry.patch);
+            });
+
+            // Connector typing depends on the ports that were just hydrated, so the derived
+            // types are recomputed before any observer can read them.
+            this.recomputeDynamicConnectorTyping(updatedNodeIds);
+        });
+
+        return Array.from(new Set([...updatedNodeIds, ...placeholderChanges]));
     }
 
     getDataTypeKind(typeId: string): 'value' | 'structure' {
@@ -1501,6 +1604,41 @@ class NodeGraph extends AppEventEmitter {
         }
 
         this.emit(name, payload);
+    }
+
+    /**
+     * Run a model mutation with graph events suspended.
+     *
+     * The previous event state is restored afterwards, so nesting inside an already silent
+     * block stays silent. Hydration uses it because its contract is that it never emits a
+     * change (Locked Decision 3).
+     *
+     * @param operation - Mutation to run without emitting.
+     * @returns Whatever `operation` returns.
+     * @private
+     */
+    #runWithoutEvents<T>(operation: () => T): T {
+        const previousEventState = this.#enableEvents;
+        this.#enableEvents = false;
+        try {
+            return operation();
+        } finally {
+            this.#enableEvents = previousEventState;
+        }
+    }
+
+    /**
+     * Hydrate a node that was just materialised from data.
+     *
+     * `addNode()`/`restoreNode()` are the entry points of every created, pasted, imported,
+     * undone and restored node, so hydrating here is what makes such a node as complete as
+     * one that came back from a reload.
+     *
+     * @param node - Node that was just pushed into the graph.
+     * @private
+     */
+    #hydrateMaterializedNode(node: NodeDataLike): void {
+        this.hydrateNodesFromDefinitions([node.id]);
     }
 
     enableEvents(): void {
@@ -2787,6 +2925,7 @@ class NodeGraph extends AppEventEmitter {
         const cloned = cloneNode(node);
         cloned.setId(this.getNextNodeId());
         this.#nodes.push(cloned);
+        this.#hydrateMaterializedNode(cloned);
         this.#refreshDynamicConnectorTypingForNodes([cloned.id]);
         this.#emitChange('node-added', new NodeGraphNodeAddedPayload(this.#id, cloned.id));
         return cloned;
@@ -2812,6 +2951,7 @@ class NodeGraph extends AppEventEmitter {
         cloned.setId(restoredId);
 
         this.#nodes.push(cloned);
+        this.#hydrateMaterializedNode(cloned);
         this.#refreshDynamicConnectorTypingForNodes([restoredId]);
 
         this.#maxNodeId = Math.max(this.#maxNodeId, nodeIdentifierSeed(restoredId));
@@ -3322,6 +3462,29 @@ class NodeGraph extends AppEventEmitter {
         return hasChanges;
     }
 
+    /**
+     * Whether a connection has to be kept although it does not validate right now.
+     *
+     * A node hydrated from its definition has its ports by the time any connection is checked,
+     * so a connection that still fails names a connector the definition no longer has and is
+     * pruned. A node with **no** connectors on the relevant side has not been hydrated yet — a
+     * document stored without its definition snapshot, or a node whose type is not installed —
+     * and dropping its connections would lose wiring the user drew. Those are kept; the missing
+     * ports keep them from rendering or connecting, and the collection validator reports them.
+     *
+     * @param connection - Connection under validation.
+     * @returns True when a side has no connectors at all, so the failure is not conclusive.
+     * @private
+     */
+    #connectionSurvivesMissingConnectors(connection: NodeConnection): boolean {
+        const fromNode = this.getNode(connection.fromNode);
+        const toNode = this.getNode(connection.toNode);
+        const outputs = Array.isArray(fromNode?.outputs) ? fromNode.outputs : [];
+        const inputs = Array.isArray(toNode?.inputs) ? toNode.inputs : [];
+
+        return outputs.length === 0 || inputs.length === 0;
+    }
+
     #pruneInvalidIncomingConnectionsForNode(nodeId: NodeIdentifier): void {
         const normalizedNodeId = normalizeNodeIdentifier(nodeId, '');
         const incomingConnections = this.#connections.filter(
@@ -3341,7 +3504,7 @@ class NodeGraph extends AppEventEmitter {
                 { allowExistingConnectionMatch: true }
             );
 
-            if (validation.valid) {
+            if (validation.valid || this.#connectionSurvivesMissingConnectors(connection)) {
                 return;
             }
 
@@ -3374,7 +3537,7 @@ class NodeGraph extends AppEventEmitter {
                 { allowExistingConnectionMatch: true }
             );
 
-            if (validation.valid) {
+            if (validation.valid || this.#connectionSurvivesMissingConnectors(connection)) {
                 return;
             }
 

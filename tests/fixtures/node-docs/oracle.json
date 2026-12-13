@@ -1,0 +1,4623 @@
+{
+    "schemaVersion": 1,
+    "packages": [
+        {
+            "id": "core",
+            "types": [
+                {
+                    "typeId": "core.const",
+                    "executionPhase": "loop",
+                    "inputs": [],
+                    "outputs": [
+                        "out0"
+                    ],
+                    "controls": [
+                        {
+                            "id": "valueMode",
+                            "type": "dropdown",
+                            "default": "custom"
+                        },
+                        {
+                            "id": "valueType",
+                            "type": "dropdown",
+                            "default": "float"
+                        },
+                        {
+                            "id": "floatValue",
+                            "type": "number",
+                            "default": 50
+                        },
+                        {
+                            "id": "intValue",
+                            "type": "number",
+                            "default": 50
+                        },
+                        {
+                            "id": "boolValue",
+                            "type": "checkbox",
+                            "default": false
+                        },
+                        {
+                            "id": "stringValue",
+                            "type": "text",
+                            "default": "Hello"
+                        },
+                        {
+                            "id": "specialValue",
+                            "type": "dropdown",
+                            "default": "pi"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "valueMode": "custom",
+                        "valueType": "float",
+                        "floatValue": 50,
+                        "intValue": 50,
+                        "boolValue": false,
+                        "stringValue": "Hello",
+                        "specialValue": "pi"
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "core.print",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "title",
+                        "in0"
+                    ],
+                    "outputs": [],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "enabled": true,
+                        "title": "Value"
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "core.math",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "in0",
+                        "in1"
+                    ],
+                    "outputs": [
+                        "out0"
+                    ],
+                    "controls": [
+                        {
+                            "id": "operation",
+                            "type": "dropdown",
+                            "default": "add"
+                        },
+                        {
+                            "id": "angleUnit",
+                            "type": "dropdown",
+                            "default": "degrees"
+                        },
+                        {
+                            "id": "decimalPlaces",
+                            "type": "number",
+                            "default": 0
+                        }
+                    ],
+                    "seededControlValues": {
+                        "operation": "add",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0
+                    },
+                    "seededInputValues": {
+                        "in0": 0,
+                        "in1": 0
+                    },
+                    "selections": [
+                        {
+                            "key": "operation=add",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=subtract",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=multiply",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=divide",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=modulus",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=power",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=root",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=sqrt",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=square",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=fraction",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=round",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=floor",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=ceil",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=exp",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=ln",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=log",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=sin",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=cos",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=tan",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=asin",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=acos",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=atan",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=atan2",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=sinh",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=cosh",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=tanh",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=asinh",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=acosh",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=atanh",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "core.range-adapt",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "value",
+                        "default",
+                        "min",
+                        "max",
+                        "invert"
+                    ],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "mode",
+                            "type": "dropdown",
+                            "default": "clamp"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "mode": "clamp"
+                    },
+                    "seededInputValues": {
+                        "value": 0,
+                        "default": 0,
+                        "min": 0,
+                        "max": 100,
+                        "invert": false
+                    },
+                    "selections": [
+                        {
+                            "key": "mode=clamp",
+                            "visibleInputs": [
+                                "invert",
+                                "max",
+                                "min",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "mode=wrap",
+                            "visibleInputs": [
+                                "invert",
+                                "max",
+                                "min",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "mode=ping-pong",
+                            "visibleInputs": [
+                                "invert",
+                                "max",
+                                "min",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "mode=to-default",
+                            "visibleInputs": [
+                                "default",
+                                "invert",
+                                "max",
+                                "min",
+                                "value"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "core.range-convert",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "value",
+                        "inMin",
+                        "inMax",
+                        "outMin",
+                        "outMax",
+                        "power",
+                        "sigma",
+                        "steps"
+                    ],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "conversion",
+                            "type": "dropdown",
+                            "default": "linear"
+                        },
+                        {
+                            "id": "quantization",
+                            "type": "dropdown",
+                            "default": "floor"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "conversion": "linear",
+                        "quantization": "floor"
+                    },
+                    "seededInputValues": {
+                        "value": 0,
+                        "inMin": 0,
+                        "inMax": 100,
+                        "outMin": 0,
+                        "outMax": 100,
+                        "power": 2,
+                        "sigma": 0.51,
+                        "steps": 4
+                    },
+                    "selections": [
+                        {
+                            "key": "conversion=linear",
+                            "visibleInputs": [
+                                "inMax",
+                                "inMin",
+                                "outMax",
+                                "outMin",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "conversion=power",
+                            "visibleInputs": [
+                                "inMax",
+                                "inMin",
+                                "outMax",
+                                "outMin",
+                                "power",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "conversion=exponential",
+                            "visibleInputs": [
+                                "inMax",
+                                "inMin",
+                                "outMax",
+                                "outMin",
+                                "sigma",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "conversion=stepped",
+                            "visibleInputs": [
+                                "inMax",
+                                "inMin",
+                                "outMax",
+                                "outMin",
+                                "steps",
+                                "value"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "core.compare",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "in0",
+                        "in1"
+                    ],
+                    "outputs": [
+                        "out0"
+                    ],
+                    "controls": [
+                        {
+                            "id": "operation",
+                            "type": "dropdown",
+                            "default": "equal"
+                        },
+                        {
+                            "id": "epsilon",
+                            "type": "number",
+                            "default": 0
+                        }
+                    ],
+                    "seededControlValues": {
+                        "operation": "equal",
+                        "epsilon": 0
+                    },
+                    "seededInputValues": {
+                        "in0": 0,
+                        "in1": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "core.logic",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "in0",
+                        "in1"
+                    ],
+                    "outputs": [
+                        "out0"
+                    ],
+                    "controls": [
+                        {
+                            "id": "operation",
+                            "type": "dropdown",
+                            "default": "and"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "operation": "and"
+                    },
+                    "seededInputValues": {
+                        "in0": false,
+                        "in1": false
+                    },
+                    "selections": [
+                        {
+                            "key": "operation=and",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=or",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=not",
+                            "visibleInputs": [
+                                "in0"
+                            ]
+                        },
+                        {
+                            "key": "operation=nor",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=nand",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        },
+                        {
+                            "key": "operation=xor",
+                            "visibleInputs": [
+                                "in0",
+                                "in1"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "core.time",
+                    "executionPhase": "loop",
+                    "inputs": [],
+                    "outputs": [
+                        "out0",
+                        "out1"
+                    ],
+                    "controls": [
+                        {
+                            "id": "unit",
+                            "type": "dropdown",
+                            "default": "seconds"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "unit": "seconds"
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "core.memoryInfo",
+                    "executionPhase": "loop",
+                    "inputs": [],
+                    "outputs": [
+                        "out0"
+                    ],
+                    "controls": [
+                        {
+                            "id": "runGcBeforeRead",
+                            "type": "checkbox",
+                            "default": true
+                        }
+                    ],
+                    "seededControlValues": {
+                        "runGcBeforeRead": true
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "core.adc-input",
+                    "executionPhase": "both",
+                    "inputs": [],
+                    "outputs": [
+                        "voltage"
+                    ],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 1
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 1
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "core.adc-array",
+                    "executionPhase": "both",
+                    "inputs": [],
+                    "outputs": [
+                        "samples"
+                    ],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 1
+                        },
+                        {
+                            "id": "sampleRate",
+                            "type": "dropdown",
+                            "default": 5000
+                        },
+                        {
+                            "id": "blockSamples",
+                            "type": "dropdown",
+                            "default": 64
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 1,
+                        "sampleRate": 5000,
+                        "blockSamples": 64
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "core.dac-output",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 25
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 25
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "core.digital-input",
+                    "executionPhase": "both",
+                    "inputs": [],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 0
+                        },
+                        {
+                            "id": "pull",
+                            "type": "dropdown",
+                            "default": null
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 0
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "core.digital-output",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 2
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 2
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": false
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "core.voltage-divider",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "value"
+                    ],
+                    "outputs": [
+                        "voltage"
+                    ],
+                    "controls": [
+                        {
+                            "id": "topK",
+                            "type": "number",
+                            "default": 100
+                        },
+                        {
+                            "id": "bottomK",
+                            "type": "number",
+                            "default": 22
+                        }
+                    ],
+                    "seededControlValues": {
+                        "topK": 100,
+                        "bottomK": 22
+                    },
+                    "seededInputValues": {
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "core.select",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "condition",
+                        "trueValue",
+                        "falseValue"
+                    ],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "condition": true,
+                        "trueValue": "ON",
+                        "falseValue": "OFF"
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "core.select-index",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "index",
+                        "value_1",
+                        "value_2",
+                        "value_3",
+                        "value_4",
+                        "value_5",
+                        "value_6",
+                        "value_7",
+                        "value_8"
+                    ],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "count",
+                            "type": "dropdown",
+                            "default": 2
+                        }
+                    ],
+                    "seededControlValues": {
+                        "count": 2
+                    },
+                    "seededInputValues": {
+                        "index": 0,
+                        "value_1": 0,
+                        "value_2": 0,
+                        "value_3": 0,
+                        "value_4": 0,
+                        "value_5": 0,
+                        "value_6": 0,
+                        "value_7": 0,
+                        "value_8": 0
+                    },
+                    "selections": [
+                        {
+                            "key": "count=2",
+                            "visibleInputs": [
+                                "index",
+                                "value_1",
+                                "value_2"
+                            ]
+                        },
+                        {
+                            "key": "count=3",
+                            "visibleInputs": [
+                                "index",
+                                "value_1",
+                                "value_2",
+                                "value_3"
+                            ]
+                        },
+                        {
+                            "key": "count=4",
+                            "visibleInputs": [
+                                "index",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4"
+                            ]
+                        },
+                        {
+                            "key": "count=5",
+                            "visibleInputs": [
+                                "index",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5"
+                            ]
+                        },
+                        {
+                            "key": "count=6",
+                            "visibleInputs": [
+                                "index",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5",
+                                "value_6"
+                            ]
+                        },
+                        {
+                            "key": "count=7",
+                            "visibleInputs": [
+                                "index",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5",
+                                "value_6",
+                                "value_7"
+                            ]
+                        },
+                        {
+                            "key": "count=8",
+                            "visibleInputs": [
+                                "index",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5",
+                                "value_6",
+                                "value_7",
+                                "value_8"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "core.compose",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "item_1",
+                        "item_2",
+                        "item_3",
+                        "item_4",
+                        "item_5",
+                        "item_6",
+                        "item_7",
+                        "item_8"
+                    ],
+                    "outputs": [
+                        "tuple"
+                    ],
+                    "controls": [
+                        {
+                            "id": "count",
+                            "type": "dropdown",
+                            "default": 2
+                        }
+                    ],
+                    "seededControlValues": {
+                        "count": 2
+                    },
+                    "seededInputValues": {},
+                    "selections": [
+                        {
+                            "key": "count=2",
+                            "visibleInputs": [
+                                "item_1",
+                                "item_2"
+                            ]
+                        },
+                        {
+                            "key": "count=3",
+                            "visibleInputs": [
+                                "item_1",
+                                "item_2",
+                                "item_3"
+                            ]
+                        },
+                        {
+                            "key": "count=4",
+                            "visibleInputs": [
+                                "item_1",
+                                "item_2",
+                                "item_3",
+                                "item_4"
+                            ]
+                        },
+                        {
+                            "key": "count=5",
+                            "visibleInputs": [
+                                "item_1",
+                                "item_2",
+                                "item_3",
+                                "item_4",
+                                "item_5"
+                            ]
+                        },
+                        {
+                            "key": "count=6",
+                            "visibleInputs": [
+                                "item_1",
+                                "item_2",
+                                "item_3",
+                                "item_4",
+                                "item_5",
+                                "item_6"
+                            ]
+                        },
+                        {
+                            "key": "count=7",
+                            "visibleInputs": [
+                                "item_1",
+                                "item_2",
+                                "item_3",
+                                "item_4",
+                                "item_5",
+                                "item_6",
+                                "item_7"
+                            ]
+                        },
+                        {
+                            "key": "count=8",
+                            "visibleInputs": [
+                                "item_1",
+                                "item_2",
+                                "item_3",
+                                "item_4",
+                                "item_5",
+                                "item_6",
+                                "item_7",
+                                "item_8"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "core.decompose",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "tuple"
+                    ],
+                    "outputs": [
+                        "item_1",
+                        "item_2",
+                        "item_3",
+                        "item_4",
+                        "item_5",
+                        "item_6",
+                        "item_7",
+                        "item_8"
+                    ],
+                    "controls": [
+                        {
+                            "id": "count",
+                            "type": "dropdown",
+                            "default": 2
+                        }
+                    ],
+                    "seededControlValues": {
+                        "count": 2
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "core.tuple-select",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "tuple",
+                        "index",
+                        "default"
+                    ],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "indexMode",
+                            "type": "dropdown",
+                            "default": "default"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "indexMode": "default"
+                    },
+                    "seededInputValues": {
+                        "index": 0,
+                        "default": 0
+                    },
+                    "selections": [
+                        {
+                            "key": "indexMode=default",
+                            "visibleInputs": [
+                                "default",
+                                "index",
+                                "tuple"
+                            ]
+                        },
+                        {
+                            "key": "indexMode=clamp",
+                            "visibleInputs": [
+                                "index",
+                                "tuple"
+                            ]
+                        },
+                        {
+                            "key": "indexMode=wrap",
+                            "visibleInputs": [
+                                "index",
+                                "tuple"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "stdmo",
+            "types": [
+                {
+                    "typeId": "stdmo.servo",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "angle"
+                    ],
+                    "outputs": [
+                        "angleOut"
+                    ],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 0
+                        },
+                        {
+                            "id": "minUs",
+                            "type": "number",
+                            "default": 1000
+                        },
+                        {
+                            "id": "maxUs",
+                            "type": "number",
+                            "default": 2000
+                        },
+                        {
+                            "id": "rangeMin",
+                            "type": "number",
+                            "default": -90
+                        },
+                        {
+                            "id": "rangeMax",
+                            "type": "number",
+                            "default": 90
+                        },
+                        {
+                            "id": "maxRate",
+                            "type": "number",
+                            "default": 180
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 0,
+                        "minUs": 1000,
+                        "maxUs": 2000,
+                        "rangeMin": -90,
+                        "rangeMax": 90,
+                        "maxRate": 180
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "angle": 0
+                    },
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "webview",
+            "types": [
+                {
+                    "typeId": "webview.web-root",
+                    "executionPhase": "init",
+                    "inputs": [],
+                    "outputs": [
+                        "root"
+                    ],
+                    "controls": [
+                        {
+                            "id": "title",
+                            "type": "text",
+                            "default": "Micro Otter"
+                        },
+                        {
+                            "id": "refreshIntervalMs",
+                            "type": "number",
+                            "default": 1000
+                        }
+                    ],
+                    "seededControlValues": {
+                        "title": "Micro Otter",
+                        "refreshIntervalMs": 1000
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-page",
+                    "executionPhase": "init",
+                    "inputs": [],
+                    "outputs": [
+                        "element"
+                    ],
+                    "controls": [
+                        {
+                            "id": "pageName",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pageName": ""
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.row",
+                    "executionPhase": "init",
+                    "inputs": [
+                        "parent"
+                    ],
+                    "outputs": [
+                        "column_1",
+                        "column_2",
+                        "column_3",
+                        "column_4"
+                    ],
+                    "controls": [
+                        {
+                            "id": "columnCount",
+                            "type": "dropdown",
+                            "default": 1
+                        }
+                    ],
+                    "seededControlValues": {
+                        "columnCount": 1
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.column",
+                    "executionPhase": "init",
+                    "inputs": [
+                        "parent"
+                    ],
+                    "outputs": [
+                        "row_1",
+                        "row_2",
+                        "row_3",
+                        "row_4",
+                        "row_5",
+                        "row_6",
+                        "row_7",
+                        "row_8",
+                        "row_9",
+                        "row_10"
+                    ],
+                    "controls": [
+                        {
+                            "id": "rowCount",
+                            "type": "dropdown",
+                            "default": 1
+                        }
+                    ],
+                    "seededControlValues": {
+                        "rowCount": 1
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.content",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "title",
+                        "value"
+                    ],
+                    "outputs": [
+                        "element"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "title": "",
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.value-table",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "label_1",
+                        "value_1",
+                        "label_2",
+                        "value_2",
+                        "label_3",
+                        "value_3",
+                        "label_4",
+                        "value_4",
+                        "label_5",
+                        "value_5"
+                    ],
+                    "outputs": [
+                        "element"
+                    ],
+                    "controls": [
+                        {
+                            "id": "rowCount",
+                            "type": "dropdown",
+                            "default": 1
+                        },
+                        {
+                            "id": "decimalPlaces",
+                            "type": "number",
+                            "default": 2
+                        }
+                    ],
+                    "seededControlValues": {
+                        "rowCount": 1,
+                        "decimalPlaces": 2
+                    },
+                    "seededInputValues": {
+                        "label_1": "",
+                        "value_1": 0,
+                        "label_2": "",
+                        "value_2": 0,
+                        "label_3": "",
+                        "value_3": 0,
+                        "label_4": "",
+                        "value_4": 0,
+                        "label_5": "",
+                        "value_5": 0
+                    },
+                    "selections": [
+                        {
+                            "key": "rowCount=1",
+                            "visibleInputs": [
+                                "label_1",
+                                "parent",
+                                "value_1"
+                            ]
+                        },
+                        {
+                            "key": "rowCount=2",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "parent",
+                                "value_1",
+                                "value_2"
+                            ]
+                        },
+                        {
+                            "key": "rowCount=3",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "parent",
+                                "value_1",
+                                "value_2",
+                                "value_3"
+                            ]
+                        },
+                        {
+                            "key": "rowCount=4",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "label_4",
+                                "parent",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4"
+                            ]
+                        },
+                        {
+                            "key": "rowCount=5",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "label_4",
+                                "label_5",
+                                "parent",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "webview.radar-display",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "pieceIndex",
+                        "pieceRadiusNormalized"
+                    ],
+                    "outputs": [
+                        "element"
+                    ],
+                    "controls": [
+                        {
+                            "id": "maxRadiusPx",
+                            "type": "number",
+                            "default": 64
+                        },
+                        {
+                            "id": "startAngleDeg",
+                            "type": "number",
+                            "default": -90
+                        },
+                        {
+                            "id": "endAngleDeg",
+                            "type": "number",
+                            "default": 90
+                        },
+                        {
+                            "id": "pieceCount",
+                            "type": "number",
+                            "default": 24
+                        },
+                        {
+                            "id": "fillColor",
+                            "type": "color",
+                            "default": "#70d6ff"
+                        },
+                        {
+                            "id": "initialRadiusNormalized",
+                            "type": "number",
+                            "default": 0
+                        }
+                    ],
+                    "seededControlValues": {
+                        "maxRadiusPx": 64,
+                        "startAngleDeg": -90,
+                        "endAngleDeg": 90,
+                        "pieceCount": 24,
+                        "fillColor": "#70d6ff",
+                        "initialRadiusNormalized": 0
+                    },
+                    "seededInputValues": {
+                        "pieceIndex": 0,
+                        "pieceRadiusNormalized": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.joystick-display",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "useUserInput",
+                        "axis1",
+                        "axis2"
+                    ],
+                    "outputs": [
+                        "element",
+                        "axis1",
+                        "axis2",
+                        "changed"
+                    ],
+                    "controls": [
+                        {
+                            "id": "outerRadiusPx",
+                            "type": "number",
+                            "default": 64
+                        },
+                        {
+                            "id": "outerStrokeWidthPx",
+                            "type": "number",
+                            "default": 2
+                        },
+                        {
+                            "id": "outerStrokeColor",
+                            "type": "color",
+                            "default": "#8db5ff"
+                        },
+                        {
+                            "id": "outerFillColor",
+                            "type": "color",
+                            "default": "#0f1526"
+                        },
+                        {
+                            "id": "innerRadiusPx",
+                            "type": "number",
+                            "default": 10
+                        },
+                        {
+                            "id": "innerFillColor",
+                            "type": "color",
+                            "default": "#70d6ff"
+                        },
+                        {
+                            "id": "showDegreeMarks",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "degreeMarkIntervalDeg",
+                            "type": "dropdown",
+                            "default": 30
+                        },
+                        {
+                            "id": "degreeMarkColor",
+                            "type": "color",
+                            "default": "#7fa1d6"
+                        },
+                        {
+                            "id": "recenterOnRelease",
+                            "type": "checkbox",
+                            "default": true
+                        }
+                    ],
+                    "seededControlValues": {
+                        "outerRadiusPx": 64,
+                        "outerStrokeWidthPx": 2,
+                        "outerStrokeColor": "#8db5ff",
+                        "outerFillColor": "#0f1526",
+                        "innerRadiusPx": 10,
+                        "innerFillColor": "#70d6ff",
+                        "showDegreeMarks": true,
+                        "degreeMarkIntervalDeg": 30,
+                        "degreeMarkColor": "#7fa1d6",
+                        "recenterOnRelease": true
+                    },
+                    "seededInputValues": {
+                        "useUserInput": false,
+                        "axis1": 0,
+                        "axis2": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.graph-display",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "title",
+                        "x",
+                        "y"
+                    ],
+                    "outputs": [
+                        "element"
+                    ],
+                    "controls": [
+                        {
+                            "id": "yRangeMode",
+                            "type": "dropdown",
+                            "default": "auto"
+                        },
+                        {
+                            "id": "minY",
+                            "type": "number",
+                            "default": -1
+                        },
+                        {
+                            "id": "maxY",
+                            "type": "number",
+                            "default": 1
+                        },
+                        {
+                            "id": "xRangeMode",
+                            "type": "dropdown",
+                            "default": "auto"
+                        },
+                        {
+                            "id": "minX",
+                            "type": "number",
+                            "default": 0
+                        },
+                        {
+                            "id": "maxX",
+                            "type": "number",
+                            "default": 1
+                        },
+                        {
+                            "id": "heightPx",
+                            "type": "number",
+                            "default": 240
+                        },
+                        {
+                            "id": "xLabel",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "yLabel",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "lineColor",
+                            "type": "color",
+                            "default": "#70d6ff"
+                        },
+                        {
+                            "id": "tickCount",
+                            "type": "number",
+                            "default": 5
+                        },
+                        {
+                            "id": "maxPoints",
+                            "type": "number",
+                            "default": 256
+                        }
+                    ],
+                    "seededControlValues": {
+                        "yRangeMode": "auto",
+                        "minY": -1,
+                        "maxY": 1,
+                        "xRangeMode": "auto",
+                        "minX": 0,
+                        "maxX": 1,
+                        "heightPx": 240,
+                        "xLabel": "",
+                        "yLabel": "",
+                        "lineColor": "#70d6ff",
+                        "tickCount": 5,
+                        "maxPoints": 256
+                    },
+                    "seededInputValues": {
+                        "title": "Line Graph"
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.title-content",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "title"
+                    ],
+                    "outputs": [
+                        "element"
+                    ],
+                    "controls": [
+                        {
+                            "id": "headingLevel",
+                            "type": "dropdown",
+                            "default": 2
+                        }
+                    ],
+                    "seededControlValues": {
+                        "headingLevel": 2
+                    },
+                    "seededInputValues": {
+                        "title": ""
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-view-tile",
+                    "executionPhase": "init",
+                    "inputs": [
+                        "parent"
+                    ],
+                    "outputs": [
+                        "element"
+                    ],
+                    "controls": [
+                        {
+                            "id": "title",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "title": ""
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-view-number-input",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "title",
+                        "value"
+                    ],
+                    "outputs": [
+                        "element",
+                        "value",
+                        "changed"
+                    ],
+                    "controls": [
+                        {
+                            "id": "minValue",
+                            "type": "number",
+                            "default": 0
+                        },
+                        {
+                            "id": "maxValue",
+                            "type": "number",
+                            "default": 100
+                        },
+                        {
+                            "id": "step",
+                            "type": "number",
+                            "default": 1
+                        },
+                        {
+                            "id": "maxDigits",
+                            "type": "number",
+                            "default": 6
+                        },
+                        {
+                            "id": "persist",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "minValue": 0,
+                        "maxValue": 100,
+                        "step": 1,
+                        "maxDigits": 6,
+                        "persist": false
+                    },
+                    "seededInputValues": {
+                        "title": "",
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-view-string-input",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "title",
+                        "value"
+                    ],
+                    "outputs": [
+                        "element",
+                        "value",
+                        "changed"
+                    ],
+                    "controls": [
+                        {
+                            "id": "maxLength",
+                            "type": "number",
+                            "default": 20
+                        },
+                        {
+                            "id": "persist",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "maxLength": 20,
+                        "persist": false
+                    },
+                    "seededInputValues": {
+                        "title": "",
+                        "value": ""
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-view-slider",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "title",
+                        "value"
+                    ],
+                    "outputs": [
+                        "element",
+                        "value",
+                        "changed"
+                    ],
+                    "controls": [
+                        {
+                            "id": "minValue",
+                            "type": "number",
+                            "default": 0
+                        },
+                        {
+                            "id": "maxValue",
+                            "type": "number",
+                            "default": 100
+                        },
+                        {
+                            "id": "step",
+                            "type": "number",
+                            "default": 1
+                        },
+                        {
+                            "id": "persist",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "minValue": 0,
+                        "maxValue": 100,
+                        "step": 1,
+                        "persist": false
+                    },
+                    "seededInputValues": {
+                        "title": "",
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-view-checkbox",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "title",
+                        "value"
+                    ],
+                    "outputs": [
+                        "element",
+                        "value",
+                        "changed"
+                    ],
+                    "controls": [
+                        {
+                            "id": "persist",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "persist": false
+                    },
+                    "seededInputValues": {
+                        "title": "",
+                        "value": false
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-view-select",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent",
+                        "title",
+                        "value",
+                        "label_1",
+                        "value_1",
+                        "label_2",
+                        "value_2",
+                        "label_3",
+                        "value_3",
+                        "label_4",
+                        "value_4",
+                        "label_5",
+                        "value_5",
+                        "label_6",
+                        "value_6",
+                        "label_7",
+                        "value_7",
+                        "label_8",
+                        "value_8"
+                    ],
+                    "outputs": [
+                        "element",
+                        "value",
+                        "label",
+                        "changed"
+                    ],
+                    "controls": [
+                        {
+                            "id": "optionCount",
+                            "type": "dropdown",
+                            "default": 1
+                        },
+                        {
+                            "id": "defaultIndex",
+                            "type": "number",
+                            "default": 0
+                        },
+                        {
+                            "id": "persist",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "optionCount": 1,
+                        "defaultIndex": 0,
+                        "persist": false
+                    },
+                    "seededInputValues": {
+                        "title": "",
+                        "value": "",
+                        "label_1": "Option 1",
+                        "value_1": "",
+                        "label_2": "Option 2",
+                        "value_2": "",
+                        "label_3": "Option 3",
+                        "value_3": "",
+                        "label_4": "Option 4",
+                        "value_4": "",
+                        "label_5": "Option 5",
+                        "value_5": "",
+                        "label_6": "Option 6",
+                        "value_6": "",
+                        "label_7": "Option 7",
+                        "value_7": "",
+                        "label_8": "Option 8",
+                        "value_8": ""
+                    },
+                    "selections": [
+                        {
+                            "key": "optionCount=0",
+                            "visibleInputs": [
+                                "parent",
+                                "title",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "optionCount=1",
+                            "visibleInputs": [
+                                "label_1",
+                                "parent",
+                                "title",
+                                "value",
+                                "value_1"
+                            ]
+                        },
+                        {
+                            "key": "optionCount=2",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "parent",
+                                "title",
+                                "value",
+                                "value_1",
+                                "value_2"
+                            ]
+                        },
+                        {
+                            "key": "optionCount=3",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "parent",
+                                "title",
+                                "value",
+                                "value_1",
+                                "value_2",
+                                "value_3"
+                            ]
+                        },
+                        {
+                            "key": "optionCount=4",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "label_4",
+                                "parent",
+                                "title",
+                                "value",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4"
+                            ]
+                        },
+                        {
+                            "key": "optionCount=5",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "label_4",
+                                "label_5",
+                                "parent",
+                                "title",
+                                "value",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5"
+                            ]
+                        },
+                        {
+                            "key": "optionCount=6",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "label_4",
+                                "label_5",
+                                "label_6",
+                                "parent",
+                                "title",
+                                "value",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5",
+                                "value_6"
+                            ]
+                        },
+                        {
+                            "key": "optionCount=7",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "label_4",
+                                "label_5",
+                                "label_6",
+                                "label_7",
+                                "parent",
+                                "title",
+                                "value",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5",
+                                "value_6",
+                                "value_7"
+                            ]
+                        },
+                        {
+                            "key": "optionCount=8",
+                            "visibleInputs": [
+                                "label_1",
+                                "label_2",
+                                "label_3",
+                                "label_4",
+                                "label_5",
+                                "label_6",
+                                "label_7",
+                                "label_8",
+                                "parent",
+                                "title",
+                                "value",
+                                "value_1",
+                                "value_2",
+                                "value_3",
+                                "value_4",
+                                "value_5",
+                                "value_6",
+                                "value_7",
+                                "value_8"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "webview.web-view-button",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "parent"
+                    ],
+                    "outputs": [
+                        "element",
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "label",
+                            "type": "text",
+                            "default": "Press"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "label": "Press"
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-store-read",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "value"
+                    ],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "name": ""
+                    },
+                    "seededInputValues": {
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-store-write",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "name": ""
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-store-save",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "save"
+                    ],
+                    "outputs": [],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "enabled": true,
+                        "save": false
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "webview.web-store-load",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "load"
+                    ],
+                    "outputs": [],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "load": true
+                    },
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "audio",
+            "types": [
+                {
+                    "typeId": "audio.i2s-input",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block",
+                        "level"
+                    ],
+                    "controls": [
+                        {
+                            "id": "i2sId",
+                            "type": "dropdown",
+                            "default": 0
+                        },
+                        {
+                            "id": "bclkPin",
+                            "type": "dropdown",
+                            "default": 4
+                        },
+                        {
+                            "id": "wsPin",
+                            "type": "dropdown",
+                            "default": 5
+                        },
+                        {
+                            "id": "dataPin",
+                            "type": "dropdown",
+                            "default": 7
+                        },
+                        {
+                            "id": "sampleRate",
+                            "type": "dropdown",
+                            "default": 16000
+                        },
+                        {
+                            "id": "blockSamples",
+                            "type": "dropdown",
+                            "default": 256
+                        }
+                    ],
+                    "seededControlValues": {
+                        "i2sId": 0,
+                        "bclkPin": 4,
+                        "wsPin": 5,
+                        "dataPin": 7,
+                        "sampleRate": 16000,
+                        "blockSamples": 256
+                    },
+                    "seededInputValues": {
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.i2s-output",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "enabled",
+                        "gainLevel"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "i2sId",
+                            "type": "dropdown",
+                            "default": 1
+                        },
+                        {
+                            "id": "bclkPin",
+                            "type": "dropdown",
+                            "default": 4
+                        },
+                        {
+                            "id": "wsPin",
+                            "type": "dropdown",
+                            "default": 5
+                        },
+                        {
+                            "id": "dataPin",
+                            "type": "dropdown",
+                            "default": 6
+                        },
+                        {
+                            "id": "sdPin",
+                            "type": "dropdown",
+                            "default": null
+                        },
+                        {
+                            "id": "gainPin",
+                            "type": "dropdown",
+                            "default": null
+                        },
+                        {
+                            "id": "sampleRate",
+                            "type": "dropdown",
+                            "default": 16000
+                        },
+                        {
+                            "id": "blockSamples",
+                            "type": "dropdown",
+                            "default": 256
+                        }
+                    ],
+                    "seededControlValues": {
+                        "i2sId": 1,
+                        "bclkPin": 4,
+                        "wsPin": 5,
+                        "dataPin": 6,
+                        "sampleRate": 16000,
+                        "blockSamples": 256
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "gainLevel": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.overdrive",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "drive",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "drive": 0,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.bitcrusher",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "bits",
+                        "mix",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "bits": 4,
+                        "mix": 1,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.square-fuzz",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "level",
+                        "mix",
+                        "envelopeFollow",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "level": -6,
+                        "mix": 0.5,
+                        "envelopeFollow": true,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.downsampler",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "hold",
+                        "mix",
+                        "antiAlias",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "hold": 4,
+                        "mix": 1,
+                        "antiAlias": true,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.gain",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "volume",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "volume": 0,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.pitch-shifter",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "semitones",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "semitones": 0,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.filter",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "lowHz",
+                        "highHz",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [
+                        {
+                            "id": "sampleRate",
+                            "type": "dropdown",
+                            "default": 16000
+                        }
+                    ],
+                    "seededControlValues": {
+                        "sampleRate": 16000
+                    },
+                    "seededInputValues": {
+                        "lowHz": 300,
+                        "highHz": 3000,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.ring-mod",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "frequency",
+                        "depth",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [
+                        {
+                            "id": "sampleRate",
+                            "type": "dropdown",
+                            "default": 16000
+                        }
+                    ],
+                    "seededControlValues": {
+                        "sampleRate": 16000
+                    },
+                    "seededInputValues": {
+                        "frequency": 150,
+                        "depth": 1,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.noise",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "level",
+                        "threshold",
+                        "envelopeFollow",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "level": -60,
+                        "threshold": -60,
+                        "envelopeFollow": true,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "audio.oscillator",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "block",
+                        "frequency",
+                        "phase",
+                        "mix",
+                        "saturate",
+                        "enabled"
+                    ],
+                    "outputs": [
+                        "block",
+                        "level"
+                    ],
+                    "controls": [
+                        {
+                            "id": "wave",
+                            "type": "dropdown",
+                            "default": "sine"
+                        },
+                        {
+                            "id": "sampleRate",
+                            "type": "dropdown",
+                            "default": 16000
+                        },
+                        {
+                            "id": "blockSamples",
+                            "type": "dropdown",
+                            "default": 256
+                        }
+                    ],
+                    "seededControlValues": {
+                        "wave": "sine",
+                        "sampleRate": 16000,
+                        "blockSamples": 256
+                    },
+                    "seededInputValues": {
+                        "frequency": 440,
+                        "phase": 0,
+                        "mix": 1,
+                        "saturate": true,
+                        "enabled": true
+                    },
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "power",
+            "types": [
+                {
+                    "typeId": "power.battery-monitor",
+                    "executionPhase": "both",
+                    "inputs": [],
+                    "outputs": [
+                        "voltage",
+                        "warn",
+                        "low"
+                    ],
+                    "controls": [
+                        {
+                            "id": "adcPin",
+                            "type": "dropdown",
+                            "default": 1
+                        },
+                        {
+                            "id": "topK",
+                            "type": "number",
+                            "default": 100
+                        },
+                        {
+                            "id": "bottomK",
+                            "type": "number",
+                            "default": 22
+                        },
+                        {
+                            "id": "cells",
+                            "type": "number",
+                            "default": 4
+                        },
+                        {
+                            "id": "warnVPerCell",
+                            "type": "number",
+                            "default": 3.4
+                        },
+                        {
+                            "id": "cutVPerCell",
+                            "type": "number",
+                            "default": 3.1
+                        }
+                    ],
+                    "seededControlValues": {
+                        "adcPin": 1,
+                        "topK": 100,
+                        "bottomK": 22,
+                        "cells": 4,
+                        "warnVPerCell": 3.4,
+                        "cutVPerCell": 3.1
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "mqtt",
+            "types": [
+                {
+                    "typeId": "mqtt.mqtt-read",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "default"
+                    ],
+                    "outputs": [
+                        "value",
+                        "updated"
+                    ],
+                    "controls": [
+                        {
+                            "id": "topic",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "customTopic",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "payloadMode",
+                            "type": "dropdown",
+                            "default": "value"
+                        },
+                        {
+                            "id": "storeNamespace",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "qos",
+                            "type": "dropdown",
+                            "default": 0
+                        },
+                        {
+                            "id": "valueType",
+                            "type": "dropdown",
+                            "default": "string"
+                        },
+                        {
+                            "id": "jsonKey",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "defaultWhenDisconnected",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "topic": "",
+                        "customTopic": "",
+                        "payloadMode": "value",
+                        "storeNamespace": "",
+                        "qos": 0,
+                        "valueType": "string",
+                        "jsonKey": "",
+                        "defaultWhenDisconnected": false
+                    },
+                    "seededInputValues": {
+                        "default": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "mqtt.mqtt-status",
+                    "executionPhase": "loop",
+                    "inputs": [],
+                    "outputs": [
+                        "connected"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "mqtt.mqtt-write",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "topic",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "customTopic",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "payloadMode",
+                            "type": "dropdown",
+                            "default": "value"
+                        },
+                        {
+                            "id": "storeNamespace",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "qos",
+                            "type": "dropdown",
+                            "default": 0
+                        },
+                        {
+                            "id": "retain",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "publishMode",
+                            "type": "dropdown",
+                            "default": "on-change"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "topic": "",
+                        "customTopic": "",
+                        "payloadMode": "value",
+                        "storeNamespace": "",
+                        "qos": 0,
+                        "retain": true,
+                        "publishMode": "on-change"
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "mqtt.mqtt-will",
+                    "executionPhase": "loop",
+                    "inputs": [],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "willTopic",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "customWillTopic",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "willPayload",
+                            "type": "text",
+                            "default": "offline"
+                        },
+                        {
+                            "id": "willRetain",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "willQos",
+                            "type": "dropdown",
+                            "default": 0
+                        }
+                    ],
+                    "seededControlValues": {
+                        "willTopic": "",
+                        "customWillTopic": "",
+                        "willPayload": "offline",
+                        "willRetain": true,
+                        "willQos": 0
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "mqtt.mqtt-announce",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "payload"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "announceTopic",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "customAnnounceTopic",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "payloadMode",
+                            "type": "dropdown",
+                            "default": "value"
+                        },
+                        {
+                            "id": "storeNamespace",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "payload",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "retain",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "qos",
+                            "type": "dropdown",
+                            "default": 0
+                        },
+                        {
+                            "id": "publishMode",
+                            "type": "dropdown",
+                            "default": "on-change"
+                        },
+                        {
+                            "id": "triggerTopic",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "customTriggerTopic",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "triggerValue",
+                            "type": "text",
+                            "default": "online"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "announceTopic": "",
+                        "customAnnounceTopic": "",
+                        "payloadMode": "value",
+                        "storeNamespace": "",
+                        "payload": "",
+                        "retain": true,
+                        "qos": 0,
+                        "publishMode": "on-change",
+                        "triggerTopic": "",
+                        "customTriggerTopic": "",
+                        "triggerValue": "online"
+                    },
+                    "seededInputValues": {
+                        "enabled": true
+                    },
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "hass",
+            "types": [
+                {
+                    "typeId": "hass.hass-bridge",
+                    "executionPhase": "loop",
+                    "inputs": [],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "deviceId",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "deviceName",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "discoveryPrefix",
+                            "type": "text",
+                            "default": "homeassistant"
+                        },
+                        {
+                            "id": "topicPrefix",
+                            "type": "text",
+                            "default": "otter"
+                        },
+                        {
+                            "id": "availability",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "will",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "manufacturer",
+                            "type": "text",
+                            "default": "Micro-Otter"
+                        },
+                        {
+                            "id": "model",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "swVersion",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "deviceId": "",
+                        "deviceName": "",
+                        "discoveryPrefix": "homeassistant",
+                        "topicPrefix": "otter",
+                        "availability": true,
+                        "will": true,
+                        "manufacturer": "Micro-Otter",
+                        "model": "",
+                        "swVersion": ""
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "hass.hass-availability",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "id",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "id": ""
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": false
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "hass.hass-sensor",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "objectId",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "icon",
+                            "type": "icon",
+                            "default": ""
+                        },
+                        {
+                            "id": "availabilityMode",
+                            "type": "dropdown",
+                            "default": "all"
+                        },
+                        {
+                            "id": "availabilityFlags",
+                            "type": "multi-dropdown",
+                            "default": [
+                                "__device__"
+                            ]
+                        },
+                        {
+                            "id": "deviceClass",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "unit",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "stateClass",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "expireAfter",
+                            "type": "number",
+                            "default": 0
+                        }
+                    ],
+                    "seededControlValues": {
+                        "objectId": "",
+                        "name": "",
+                        "icon": "",
+                        "availabilityMode": "all",
+                        "availabilityFlags": [
+                            "__device__"
+                        ],
+                        "deviceClass": "",
+                        "unit": "",
+                        "stateClass": "",
+                        "expireAfter": 0
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "hass.hass-binary-sensor",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "objectId",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "icon",
+                            "type": "icon",
+                            "default": ""
+                        },
+                        {
+                            "id": "availabilityMode",
+                            "type": "dropdown",
+                            "default": "all"
+                        },
+                        {
+                            "id": "availabilityFlags",
+                            "type": "multi-dropdown",
+                            "default": [
+                                "__device__"
+                            ]
+                        },
+                        {
+                            "id": "deviceClass",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "expireAfter",
+                            "type": "number",
+                            "default": 0
+                        }
+                    ],
+                    "seededControlValues": {
+                        "objectId": "",
+                        "name": "",
+                        "icon": "",
+                        "availabilityMode": "all",
+                        "availabilityFlags": [
+                            "__device__"
+                        ],
+                        "deviceClass": "",
+                        "expireAfter": 0
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": false
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "hass.hass-number",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [
+                        "value",
+                        "command",
+                        "updated"
+                    ],
+                    "controls": [
+                        {
+                            "id": "objectId",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "icon",
+                            "type": "icon",
+                            "default": ""
+                        },
+                        {
+                            "id": "availabilityMode",
+                            "type": "dropdown",
+                            "default": "all"
+                        },
+                        {
+                            "id": "availabilityFlags",
+                            "type": "multi-dropdown",
+                            "default": [
+                                "__device__"
+                            ]
+                        },
+                        {
+                            "id": "authority",
+                            "type": "dropdown",
+                            "default": "device"
+                        },
+                        {
+                            "id": "reportState",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "min",
+                            "type": "number",
+                            "default": 0
+                        },
+                        {
+                            "id": "max",
+                            "type": "number",
+                            "default": 100
+                        },
+                        {
+                            "id": "step",
+                            "type": "number",
+                            "default": 1
+                        },
+                        {
+                            "id": "mode",
+                            "type": "dropdown",
+                            "default": "auto"
+                        },
+                        {
+                            "id": "unit",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "objectId": "",
+                        "name": "",
+                        "icon": "",
+                        "availabilityMode": "all",
+                        "availabilityFlags": [
+                            "__device__"
+                        ],
+                        "authority": "device",
+                        "reportState": true,
+                        "min": 0,
+                        "max": 100,
+                        "step": 1,
+                        "mode": "auto",
+                        "unit": ""
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "hass.hass-switch",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [
+                        "value",
+                        "command",
+                        "updated"
+                    ],
+                    "controls": [
+                        {
+                            "id": "objectId",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "icon",
+                            "type": "icon",
+                            "default": ""
+                        },
+                        {
+                            "id": "availabilityMode",
+                            "type": "dropdown",
+                            "default": "all"
+                        },
+                        {
+                            "id": "availabilityFlags",
+                            "type": "multi-dropdown",
+                            "default": [
+                                "__device__"
+                            ]
+                        },
+                        {
+                            "id": "authority",
+                            "type": "dropdown",
+                            "default": "device"
+                        },
+                        {
+                            "id": "reportState",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "payloadOn",
+                            "type": "text",
+                            "default": "true"
+                        },
+                        {
+                            "id": "payloadOff",
+                            "type": "text",
+                            "default": "false"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "objectId": "",
+                        "name": "",
+                        "icon": "",
+                        "availabilityMode": "all",
+                        "availabilityFlags": [
+                            "__device__"
+                        ],
+                        "authority": "device",
+                        "reportState": true,
+                        "payloadOn": "true",
+                        "payloadOff": "false"
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": false
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "hass.hass-select",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [
+                        "value",
+                        "command",
+                        "updated"
+                    ],
+                    "controls": [
+                        {
+                            "id": "objectId",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "icon",
+                            "type": "icon",
+                            "default": ""
+                        },
+                        {
+                            "id": "availabilityMode",
+                            "type": "dropdown",
+                            "default": "all"
+                        },
+                        {
+                            "id": "availabilityFlags",
+                            "type": "multi-dropdown",
+                            "default": [
+                                "__device__"
+                            ]
+                        },
+                        {
+                            "id": "authority",
+                            "type": "dropdown",
+                            "default": "device"
+                        },
+                        {
+                            "id": "reportState",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "options",
+                            "type": "text",
+                            "default": "low,medium,high"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "objectId": "",
+                        "name": "",
+                        "icon": "",
+                        "availabilityMode": "all",
+                        "availabilityFlags": [
+                            "__device__"
+                        ],
+                        "authority": "device",
+                        "reportState": true,
+                        "options": "low,medium,high"
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": ""
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "hass.hass-text",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [
+                        "value",
+                        "command",
+                        "updated"
+                    ],
+                    "controls": [
+                        {
+                            "id": "objectId",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "icon",
+                            "type": "icon",
+                            "default": ""
+                        },
+                        {
+                            "id": "availabilityMode",
+                            "type": "dropdown",
+                            "default": "all"
+                        },
+                        {
+                            "id": "availabilityFlags",
+                            "type": "multi-dropdown",
+                            "default": [
+                                "__device__"
+                            ]
+                        },
+                        {
+                            "id": "authority",
+                            "type": "dropdown",
+                            "default": "device"
+                        },
+                        {
+                            "id": "reportState",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "min",
+                            "type": "number",
+                            "default": 0
+                        },
+                        {
+                            "id": "max",
+                            "type": "number",
+                            "default": 255
+                        },
+                        {
+                            "id": "pattern",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "mode",
+                            "type": "dropdown",
+                            "default": "text"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "objectId": "",
+                        "name": "",
+                        "icon": "",
+                        "availabilityMode": "all",
+                        "availabilityFlags": [
+                            "__device__"
+                        ],
+                        "authority": "device",
+                        "reportState": true,
+                        "min": 0,
+                        "max": 255,
+                        "pattern": "",
+                        "mode": "text"
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": ""
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "hass.hass-button",
+                    "executionPhase": "loop",
+                    "inputs": [],
+                    "outputs": [
+                        "pressed"
+                    ],
+                    "controls": [
+                        {
+                            "id": "objectId",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "name",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "icon",
+                            "type": "icon",
+                            "default": ""
+                        },
+                        {
+                            "id": "availabilityMode",
+                            "type": "dropdown",
+                            "default": "all"
+                        },
+                        {
+                            "id": "availabilityFlags",
+                            "type": "multi-dropdown",
+                            "default": [
+                                "__device__"
+                            ]
+                        },
+                        {
+                            "id": "payloadPress",
+                            "type": "text",
+                            "default": "PRESS"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "objectId": "",
+                        "name": "",
+                        "icon": "",
+                        "availabilityMode": "all",
+                        "availabilityFlags": [
+                            "__device__"
+                        ],
+                        "payloadPress": "PRESS"
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "vars",
+            "types": [
+                {
+                    "typeId": "vars.var-read",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "store",
+                        "value"
+                    ],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "name",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "customStore",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "customName",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "name": "",
+                        "customStore": "",
+                        "customName": ""
+                    },
+                    "seededInputValues": {
+                        "store": "default",
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "vars.var-write",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "store",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "name",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "customStore",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "customName",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "name": "",
+                        "customStore": "",
+                        "customName": ""
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "store": "default",
+                        "value": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "vars.array-generate",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "count"
+                    ],
+                    "outputs": [
+                        "out"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "count": 60
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "vars.array-math",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "a",
+                        "b"
+                    ],
+                    "outputs": [
+                        "out"
+                    ],
+                    "controls": [
+                        {
+                            "id": "operation",
+                            "type": "dropdown",
+                            "default": "add"
+                        },
+                        {
+                            "id": "angleUnit",
+                            "type": "dropdown",
+                            "default": "degrees"
+                        },
+                        {
+                            "id": "decimalPlaces",
+                            "type": "number",
+                            "default": 0
+                        },
+                        {
+                            "id": "percent",
+                            "type": "number",
+                            "default": 100
+                        },
+                        {
+                            "id": "clamp",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "operation": "add",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0,
+                        "percent": 100,
+                        "clamp": false
+                    },
+                    "seededInputValues": {
+                        "a": 0,
+                        "b": 0
+                    },
+                    "selections": [
+                        {
+                            "key": "operation=add",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=subtract",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=multiply",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=divide",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=modulus",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=power",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=root",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=sqrt",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=square",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=fraction",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=exp",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=ln",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=log",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=floor",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=ceil",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=round",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=sin",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=cos",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=tan",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=asin",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=acos",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=atan",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=atan2",
+                            "visibleInputs": [
+                                "a",
+                                "b"
+                            ]
+                        },
+                        {
+                            "key": "operation=sinh",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=cosh",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=tanh",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=asinh",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=acosh",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=atanh",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=length",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=min",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=max",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=mean",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        },
+                        {
+                            "key": "operation=median",
+                            "visibleInputs": [
+                                "a"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "vars.var-store-save",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "save",
+                        "name"
+                    ],
+                    "outputs": [],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "enabled": true,
+                        "save": false,
+                        "name": "default"
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "vars.var-store-load",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "load",
+                        "name"
+                    ],
+                    "outputs": [],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "load": false,
+                        "name": "default"
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "vars.array-modify",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "in",
+                        "amount",
+                        "other",
+                        "count",
+                        "step",
+                        "offset"
+                    ],
+                    "outputs": [
+                        "out"
+                    ],
+                    "controls": [
+                        {
+                            "id": "modifyType",
+                            "type": "dropdown",
+                            "default": "shift"
+                        },
+                        {
+                            "id": "wrap",
+                            "type": "checkbox",
+                            "default": true
+                        },
+                        {
+                            "id": "clamp",
+                            "type": "checkbox",
+                            "default": false
+                        },
+                        {
+                            "id": "inplace",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "modifyType": "shift",
+                        "wrap": true,
+                        "clamp": false,
+                        "inplace": false
+                    },
+                    "seededInputValues": {
+                        "amount": 0,
+                        "count": 1,
+                        "step": 2,
+                        "offset": 0
+                    },
+                    "selections": [
+                        {
+                            "key": "modifyType=shift",
+                            "visibleInputs": [
+                                "amount",
+                                "in"
+                            ]
+                        },
+                        {
+                            "key": "modifyType=repeat",
+                            "visibleInputs": [
+                                "count",
+                                "in"
+                            ]
+                        },
+                        {
+                            "key": "modifyType=pingPong",
+                            "visibleInputs": [
+                                "count",
+                                "in"
+                            ]
+                        },
+                        {
+                            "key": "modifyType=concat",
+                            "visibleInputs": [
+                                "in",
+                                "other"
+                            ]
+                        },
+                        {
+                            "key": "modifyType=interlace",
+                            "visibleInputs": [
+                                "in",
+                                "offset",
+                                "other",
+                                "step"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "vars.array-select",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "array",
+                        "index",
+                        "default"
+                    ],
+                    "outputs": [
+                        "value"
+                    ],
+                    "controls": [
+                        {
+                            "id": "indexMode",
+                            "type": "dropdown",
+                            "default": "default"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "indexMode": "default"
+                    },
+                    "seededInputValues": {
+                        "index": 0,
+                        "default": 0
+                    },
+                    "selections": [
+                        {
+                            "key": "indexMode=default",
+                            "visibleInputs": [
+                                "array",
+                                "default",
+                                "index"
+                            ]
+                        },
+                        {
+                            "key": "indexMode=clamp",
+                            "visibleInputs": [
+                                "array",
+                                "index"
+                            ]
+                        },
+                        {
+                            "key": "indexMode=wrap",
+                            "visibleInputs": [
+                                "array",
+                                "index"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "vars.array-set",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "in",
+                        "index",
+                        "value",
+                        "indices",
+                        "start",
+                        "width",
+                        "stepWidth",
+                        "numSteps",
+                        "min",
+                        "max",
+                        "period",
+                        "periodCount",
+                        "phase",
+                        "amplitude",
+                        "offset",
+                        "mean",
+                        "stdDev",
+                        "fillValue"
+                    ],
+                    "outputs": [
+                        "out"
+                    ],
+                    "controls": [
+                        {
+                            "id": "setType",
+                            "type": "dropdown",
+                            "default": "set"
+                        },
+                        {
+                            "id": "indexMode",
+                            "type": "dropdown",
+                            "default": "clamp"
+                        },
+                        {
+                            "id": "inplace",
+                            "type": "checkbox",
+                            "default": false
+                        },
+                        {
+                            "id": "clamp",
+                            "type": "checkbox",
+                            "default": false
+                        }
+                    ],
+                    "seededControlValues": {
+                        "setType": "set",
+                        "indexMode": "clamp",
+                        "inplace": false,
+                        "clamp": false
+                    },
+                    "seededInputValues": {
+                        "index": 0,
+                        "value": 0,
+                        "start": 0,
+                        "width": -1,
+                        "stepWidth": 1,
+                        "numSteps": 2,
+                        "min": 0,
+                        "max": 1,
+                        "period": 30,
+                        "periodCount": 1,
+                        "phase": 0,
+                        "amplitude": 0.5,
+                        "offset": 0.5,
+                        "mean": 0.5,
+                        "stdDev": 0.15,
+                        "fillValue": 0
+                    },
+                    "selections": [
+                        {
+                            "key": "setType=set",
+                            "visibleInputs": [
+                                "fillValue",
+                                "in",
+                                "index",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "setType=setIndices",
+                            "visibleInputs": [
+                                "fillValue",
+                                "in",
+                                "indices",
+                                "value"
+                            ]
+                        },
+                        {
+                            "key": "setType=fill",
+                            "visibleInputs": [
+                                "in",
+                                "start",
+                                "value",
+                                "width"
+                            ]
+                        },
+                        {
+                            "key": "setType=ramp",
+                            "visibleInputs": [
+                                "in",
+                                "max",
+                                "min",
+                                "start",
+                                "width"
+                            ]
+                        },
+                        {
+                            "key": "setType=steps",
+                            "visibleInputs": [
+                                "in",
+                                "max",
+                                "min",
+                                "numSteps",
+                                "start",
+                                "stepWidth"
+                            ]
+                        },
+                        {
+                            "key": "setType=hat",
+                            "visibleInputs": [
+                                "in",
+                                "max",
+                                "min",
+                                "start",
+                                "width"
+                            ]
+                        },
+                        {
+                            "key": "setType=sin",
+                            "visibleInputs": [
+                                "amplitude",
+                                "in",
+                                "offset",
+                                "period",
+                                "periodCount",
+                                "phase",
+                                "start"
+                            ]
+                        },
+                        {
+                            "key": "setType=square",
+                            "visibleInputs": [
+                                "amplitude",
+                                "in",
+                                "offset",
+                                "period",
+                                "periodCount",
+                                "phase",
+                                "start"
+                            ]
+                        },
+                        {
+                            "key": "setType=sawtooth",
+                            "visibleInputs": [
+                                "amplitude",
+                                "in",
+                                "offset",
+                                "period",
+                                "periodCount",
+                                "phase",
+                                "start"
+                            ]
+                        },
+                        {
+                            "key": "setType=randomUniform",
+                            "visibleInputs": [
+                                "in",
+                                "max",
+                                "min"
+                            ]
+                        },
+                        {
+                            "key": "setType=randomNormal",
+                            "visibleInputs": [
+                                "in",
+                                "max",
+                                "mean",
+                                "min",
+                                "stdDev"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "vars.random-value",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "min",
+                        "max",
+                        "mean",
+                        "stdDev"
+                    ],
+                    "outputs": [
+                        "out"
+                    ],
+                    "controls": [
+                        {
+                            "id": "distribution",
+                            "type": "dropdown",
+                            "default": "uniform"
+                        },
+                        {
+                            "id": "valueType",
+                            "type": "dropdown",
+                            "default": "float"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "distribution": "uniform",
+                        "valueType": "float"
+                    },
+                    "seededInputValues": {
+                        "min": 0,
+                        "max": 1,
+                        "mean": 0.5,
+                        "stdDev": 0.15
+                    },
+                    "selections": [
+                        {
+                            "key": "distribution=uniform",
+                            "visibleInputs": [
+                                "max",
+                                "min"
+                            ]
+                        },
+                        {
+                            "key": "distribution=normal",
+                            "visibleInputs": [
+                                "max",
+                                "mean",
+                                "min",
+                                "stdDev"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "typeId": "vars.random-seed",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "seed"
+                    ],
+                    "outputs": [],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "enabled": true,
+                        "seed": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "vars.signal-post",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled",
+                        "fire"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "signal",
+                            "type": "dropdown",
+                            "default": ""
+                        },
+                        {
+                            "id": "customSignal",
+                            "type": "text",
+                            "default": ""
+                        },
+                        {
+                            "id": "once",
+                            "type": "checkbox",
+                            "default": true
+                        }
+                    ],
+                    "seededControlValues": {
+                        "signal": "",
+                        "customSignal": "",
+                        "once": true
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "fire": false
+                    },
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "led",
+            "types": [
+                {
+                    "typeId": "led.led-neopixel-output",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "enabled",
+                        "channel0",
+                        "channel1",
+                        "channel2",
+                        "channel3"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 2
+                        },
+                        {
+                            "id": "count",
+                            "type": "number",
+                            "default": 60
+                        },
+                        {
+                            "id": "order",
+                            "type": "dropdown",
+                            "default": "GRB"
+                        },
+                        {
+                            "id": "colorModel",
+                            "type": "dropdown",
+                            "default": "rgb"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 2,
+                        "count": 60,
+                        "order": "GRB",
+                        "colorModel": "rgb"
+                    },
+                    "seededInputValues": {
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "led.led-pwm-strip-output",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "enabled",
+                        "r",
+                        "g",
+                        "b"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "redPin",
+                            "type": "dropdown",
+                            "default": 0
+                        },
+                        {
+                            "id": "greenPin",
+                            "type": "dropdown",
+                            "default": 1
+                        },
+                        {
+                            "id": "bluePin",
+                            "type": "dropdown",
+                            "default": 2
+                        }
+                    ],
+                    "seededControlValues": {
+                        "redPin": 0,
+                        "greenPin": 1,
+                        "bluePin": 2
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "r": 0,
+                        "g": 0,
+                        "b": 0
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "led.led-single-output",
+                    "executionPhase": "both",
+                    "inputs": [
+                        "enabled",
+                        "value"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 2
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 2
+                    },
+                    "seededInputValues": {
+                        "enabled": true,
+                        "value": 0
+                    },
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "time",
+            "types": [
+                {
+                    "typeId": "time.time-service",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "server",
+                        "interval",
+                        "timezone",
+                        "enabled"
+                    ],
+                    "outputs": [],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "server": "pool.ntp.org",
+                        "interval": 60,
+                        "timezone": 0,
+                        "enabled": true
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "time.time-status",
+                    "executionPhase": "loop",
+                    "inputs": [],
+                    "outputs": [
+                        "epoch",
+                        "synced",
+                        "age"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "time.time-clock-parts",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "epoch",
+                        "timezone"
+                    ],
+                    "outputs": [
+                        "hour",
+                        "minute",
+                        "second"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "epoch": -1,
+                        "timezone": -100
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "time.time-date-parts",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "epoch",
+                        "timezone"
+                    ],
+                    "outputs": [
+                        "year",
+                        "month",
+                        "day",
+                        "weekday"
+                    ],
+                    "controls": [],
+                    "seededControlValues": {},
+                    "seededInputValues": {
+                        "epoch": -1,
+                        "timezone": -100
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "time.time-between",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "epoch",
+                        "timezone"
+                    ],
+                    "outputs": [
+                        "active"
+                    ],
+                    "controls": [
+                        {
+                            "id": "start",
+                            "type": "text",
+                            "default": "08:00"
+                        },
+                        {
+                            "id": "end",
+                            "type": "text",
+                            "default": "17:00"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "start": "08:00",
+                        "end": "17:00"
+                    },
+                    "seededInputValues": {
+                        "epoch": -1,
+                        "timezone": -100
+                    },
+                    "selections": []
+                },
+                {
+                    "typeId": "time.time-format",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "epoch",
+                        "timezone"
+                    ],
+                    "outputs": [
+                        "text"
+                    ],
+                    "controls": [
+                        {
+                            "id": "pattern",
+                            "type": "text",
+                            "default": "%Y-%m-%d %H:%M:%S"
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pattern": "%Y-%m-%d %H:%M:%S"
+                    },
+                    "seededInputValues": {
+                        "epoch": -1,
+                        "timezone": -100
+                    },
+                    "selections": []
+                }
+            ]
+        },
+        {
+            "id": "irq",
+            "types": [
+                {
+                    "typeId": "irq.interrupt-input",
+                    "executionPhase": "both",
+                    "inputs": [],
+                    "outputs": [
+                        "triggered",
+                        "count",
+                        "state"
+                    ],
+                    "controls": [
+                        {
+                            "id": "pin",
+                            "type": "dropdown",
+                            "default": 0
+                        },
+                        {
+                            "id": "trigger",
+                            "type": "dropdown",
+                            "default": "rising"
+                        },
+                        {
+                            "id": "pull",
+                            "type": "dropdown",
+                            "default": null
+                        },
+                        {
+                            "id": "debounceMs",
+                            "type": "number",
+                            "default": 0
+                        },
+                        {
+                            "id": "triggerName",
+                            "type": "text",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "pin": 0,
+                        "trigger": "rising",
+                        "debounceMs": 0,
+                        "triggerName": ""
+                    },
+                    "seededInputValues": {},
+                    "selections": []
+                },
+                {
+                    "typeId": "irq.interrupt-enable",
+                    "executionPhase": "loop",
+                    "inputs": [
+                        "enabled"
+                    ],
+                    "outputs": [],
+                    "controls": [
+                        {
+                            "id": "triggerName",
+                            "type": "dropdown",
+                            "default": ""
+                        }
+                    ],
+                    "seededControlValues": {
+                        "triggerName": ""
+                    },
+                    "seededInputValues": {
+                        "enabled": true
+                    },
+                    "selections": []
+                }
+            ]
+        }
+    ]
+}

@@ -82,7 +82,7 @@ This folder contains documentation about the view system architecture and UI com
 
 - **[graph-panel-view-architecture.md](graph-panel-view-architecture.md)** - GraphPanelView modular architecture with viewport, rendering, selection, interaction, and clipboard modules for canvas-based node graph editing, plus the flex layout skeleton and the panel toolbar (align-to-grid, execution type, interval).
 
-- **[graph-panel-documentation-areas.md](graph-panel-documentation-areas.md)** - Documentation areas ("group boxes"): the two-canvas plus DOM layer stack, the Markdown/math rendering, the translucency invariant, interaction and clipboard integration.
+- **[graph-panel-documentation-areas.md](graph-panel-documentation-areas.md)** - Documentation areas ("group boxes"): the two-canvas plus DOM layer stack, the Markdown/math rendering, the translucency invariant, interaction and clipboard integration, including the six resize directions, the three corner grips and the four font-size presets.
 
 - **[graph-panel-view-modularization-guide.md](graph-panel-view-modularization-guide.md)** - Implementation guide for integrating GraphPanelView modules with step-by-step migration patterns and code examples.
 

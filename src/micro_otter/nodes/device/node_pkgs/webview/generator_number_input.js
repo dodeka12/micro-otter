@@ -459,6 +459,11 @@
                     ? element.binding.elementId.trim()
                     : '';
             const safeElementId = elementId || `wv_el_numinput_${normalizeBindingSegment(nodeId)}`;
+            // `ch` sizes the content box only: the field adds 2x4px padding and a 1px border, and a
+            // number input also spends room on the native spinner. A bare `1ch` leaves nothing for
+            // either, so the chrome (10px) and the spinner are reserved explicitly — the same
+            // budget the graph-panel toolbar field uses.
+            const fieldWidth = `calc(${maxDigits}ch + 34px)`;
             const payloadKey =
                 typeof element?.binding?.payloadKey === 'string'
                     ? element.binding.payloadKey.trim()
@@ -467,7 +472,7 @@
             return [
                 `${indent}<div id="${escapeHtml(safeElementId)}" class="wv-input-control wv-number-input" data-wv-payload-key="${escapeHtml(payloadKey)}" data-wv-input-kind="number" data-wv-max-digits="${maxDigits}" data-wv-min="${bounds.minValue}" data-wv-max="${bounds.maxValue}" data-wv-step="${bounds.step}">`,
                 `${childIndent}<label class="wv-input-label">${escapeHtml(title)}</label>`,
-                `${childIndent}<input type="number" class="wv-input-field" style="width:${maxDigits}ch" min="${bounds.minValue}" max="${bounds.maxValue}" step="${bounds.step}" value="${escapeHtml(String(value))}" />`,
+                `${childIndent}<input type="number" class="wv-input-field" style="width:${fieldWidth}" min="${bounds.minValue}" max="${bounds.maxValue}" step="${bounds.step}" value="${escapeHtml(String(value))}" />`,
                 `${indent}</div>`,
             ];
         }

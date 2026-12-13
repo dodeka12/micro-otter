@@ -9,12 +9,18 @@ ESP-IDF toolchain.
 ## Install and run the exe
 
 1. Download `micro-otter.exe` from a release.
-2. Put it on your `PATH` (or run it by full path):
+2. Double-click it, or run it with no command: the exe serves the editor on
+   `http://127.0.0.1:8000` and opens it in your default browser.
 
 ```powershell
-micro-otter.exe serve       # http://127.0.0.1:8000
+micro-otter.exe             # double-click: serves http://127.0.0.1:8000 and opens it
+micro-otter.exe serve       # the same server, without the browser launch
 micro-otter.exe doctor
 ```
+
+Put the exe on your `PATH` to call it by name from any directory. Keep the console window open while
+you use the editor — the server, the Firmware actions, and the USB serial bridge all run there — and
+close it to stop the server.
 
 The exe bundles the server, the web app, and the toolchain assets. The maintainer builds it with
 `deploy/packaging/build-exe.ps1`; the CI `windows` job builds and smokes it on every pull request in

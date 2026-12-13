@@ -88,7 +88,7 @@ The remaining rows depend on the execution type.
 | Execution type | Extra settings |
 |---|---|
 | Startup | — (runs once at boot) |
-| Loop | Interval (ms); `0` yields without waiting |
+| Loop | Interval (ms) — the period between the start of one pass and the next; `0` yields without waiting |
 | Interrupt | Interrupt — a trigger name taken from the interrupt-capable nodes in the collection |
 | Event | Signals, Trigger mode (Any / All), Run once at startup |
 | Function | Category, Icon, Description, Inputs, Outputs |

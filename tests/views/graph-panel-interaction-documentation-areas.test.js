@@ -10,7 +10,12 @@ import assert from 'node:assert/strict';
 import { createDomHarness } from '../helpers/dom-harness.js';
 import { GraphPanelInteraction } from '../../src/micro_otter/nodes/html/js/views/graph-panel-interaction.js';
 
-function createInteraction({ nodeHit = null, connectorHit = null, areaHit = null } = {}) {
+function createInteraction({
+    nodeHit = null,
+    connectorHit = null,
+    areaHit = null,
+    activeBandHit = null,
+} = {}) {
     const calls = {
         areaMouseDown: [],
         areaDoubleClick: [],
@@ -79,6 +84,7 @@ function createInteraction({ nodeHit = null, connectorHit = null, areaHit = null
 
     const context = {
         hitTestDocumentationArea: () => areaHit,
+        hitTestActiveDocumentationAreaEdge: () => activeBandHit,
         onDocumentationAreaMouseDown: (hit, event) => calls.areaMouseDown.push({ hit, event }),
         onDocumentationAreaDoubleClick: (hit) => calls.areaDoubleClick.push(hit),
         onDocumentationAreaActivate: (areaId) => calls.areaActivate.push(areaId),
@@ -219,6 +225,90 @@ describe('GraphPanelInteraction documentation-area precedence', () => {
         assert.deepEqual(result, { handled: true });
         assert.equal(calls.detach, 1);
         assert.deepEqual(calls.cursor, ['grab']);
+    });
+
+    it('lets the selected band win over a node lying on it', () => {
+        const bandHit = { areaId: 'area-1', zone: 'resize', edge: 'se' };
+        const { interaction, context, calls } = createInteraction({
+            nodeHit: { id: 'node-1', x: 20, y: 20 },
+            areaHit: { areaId: 'area-1', zone: 'body' },
+            activeBandHit: bandHit,
+        });
+
+        const result = interaction.handleMouseDown(mouseEvent(), context);
+
+        assert.deepEqual(result, { handled: true });
+        assert.equal(calls.areaMouseDown.length, 1);
+        assert.equal(calls.areaMouseDown[0].hit, bandHit);
+        assert.equal(interaction.interaction.draggingNodeId, null);
+    });
+
+    it('lets the selected band win over a connector lying on it', () => {
+        const bandHit = { areaId: 'area-1', zone: 'resize', edge: 'ne' };
+        const { interaction, context, calls } = createInteraction({
+            connectorHit: {
+                nodeId: 'node-1',
+                index: 0,
+                kind: 'output',
+                type: 'float',
+                pos: { x: 1, y: 1 },
+            },
+            areaHit: { areaId: 'area-1', zone: 'body' },
+            activeBandHit: bandHit,
+        });
+
+        interaction.handleMouseDown(mouseEvent(), context);
+
+        assert.equal(calls.areaMouseDown.length, 1);
+        assert.equal(interaction.interaction.draggingConnection, null);
+    });
+
+    it('still lets a node control on the selected band win', () => {
+        const bandHit = { areaId: 'area-1', zone: 'resize', edge: 'se' };
+        const { interaction, context, calls } = createInteraction({
+            nodeHit: { id: 'node-1', x: 20, y: 20 },
+            activeBandHit: bandHit,
+        });
+        interaction.nodeUiMap.set('node-1', {
+            hitTestControl: () => ({ controlId: 'toggle' }),
+            handleClick: () => true,
+        });
+        context.canvas = {};
+
+        const result = interaction.handleMouseDown(mouseEvent(), context);
+
+        assert.deepEqual(result, { handled: true });
+        assert.equal(calls.areaMouseDown.length, 0);
+    });
+
+    it('keeps Shift+drag and Alt+drag meaning on the selected band', () => {
+        const bandHit = { areaId: 'area-1', zone: 'resize', edge: 'se' };
+        const shift = createInteraction({ activeBandHit: bandHit });
+
+        shift.interaction.handleMouseDown(mouseEvent({ shiftKey: true }), shift.context);
+
+        assert.equal(shift.calls.areaMouseDown.length, 0);
+        assert.equal(shift.calls.boxSelectionStarted, 1);
+
+        const alt = createInteraction({ activeBandHit: bandHit });
+
+        alt.interaction.handleMouseDown(mouseEvent({ altKey: true }), alt.context);
+
+        assert.equal(alt.calls.areaMouseDown.length, 0);
+        assert.ok(alt.interaction.interaction.panning);
+    });
+
+    it('keeps the node first when no band callback is wired', () => {
+        const { interaction, context, calls } = createInteraction({
+            nodeHit: { id: 'node-1', x: 20, y: 20 },
+            areaHit: { areaId: 'area-1', zone: 'body' },
+        });
+        delete context.hitTestActiveDocumentationAreaEdge;
+
+        interaction.handleMouseDown(mouseEvent(), context);
+
+        assert.equal(interaction.interaction.draggingNodeId, 'node-1');
+        assert.equal(calls.areaMouseDown.length, 0);
     });
 
     it('declines area keys first and stops the node shortcuts', () => {

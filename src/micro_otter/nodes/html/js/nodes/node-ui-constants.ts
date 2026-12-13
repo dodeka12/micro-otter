@@ -176,6 +176,17 @@ export const CONNECTOR_ROW_RESERVED_GAP: number = 6;
  */
 export const CONNECTOR_LABEL_FONT = '11px "Segoe UI", Arial, sans-serif';
 /**
+ * Font of the explanation drawn in the body of a placeholder node.
+ *
+ * A placeholder is a node whose type no installed definition provides: it draws no ports and no
+ * controls, and its body carries this one message instead — the text
+ * `createMissingNodeTypeIssue()` produces, which is what the red border means.
+ */
+export const NODE_PLACEHOLDER_FONT =
+    '400 10px system-ui, -apple-system, "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif';
+/** Line height, in pixels, of the placeholder explanation in a node body. */
+export const NODE_PLACEHOLDER_LINE_HEIGHT: number = 13;
+/**
  * Stroke width of an input socket, and of an output plug, in pixels.
  *
  * Highlighted connectors scale these by {@link CONNECTOR_HIGHLIGHT_STROKE_SCALE} so an

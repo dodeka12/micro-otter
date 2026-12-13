@@ -215,12 +215,18 @@ type HandleResult = { handled: boolean };
 
 
 /** Documentation-area hit as reported by the panel's hit test. */
-type DocumentationAreaHitLike = { areaId: string; zone: 'header' | 'resize' | 'body' };
+type DocumentationAreaHitLike = { areaId: string; zone: 'header' | 'resize' | 'body'; edge?: string };
 
 type MouseDownContext = {
     attachDocumentDragListeners?: () => void;
     showContextMenu?: (type: 'node' | 'canvas' | 'documentation-area', event: MouseEvent) => void;
     hitTestDocumentationArea?: (posWorld: Point) => DocumentationAreaHitLike | null;
+    /**
+     * Resize band of the *selected* area under the pointer. The frame drawn there sits above the
+     * node canvas, so the band has to win the press over nodes and connectors too. A node control
+     * is still tested first.
+     */
+    hitTestActiveDocumentationAreaEdge?: (posWorld: Point) => DocumentationAreaHitLike | null;
     onDocumentationAreaMouseDown?: (hit: DocumentationAreaHitLike, event: MouseEvent) => void;
     onDocumentationAreaDoubleClick?: (hit: DocumentationAreaHitLike, event: MouseEvent) => void;
     onDocumentationAreaActivate?: (areaId: string) => void;
@@ -237,6 +243,11 @@ type MouseDownContext = {
 type MouseMoveContext = {
     updateClipboard?: (event: MouseEvent) => void;
     onDocumentationAreaPointerMove?: (posWorld: Point) => boolean;
+    /**
+     * Resize band of the *selected* area under the pointer; used to keep the per-direction resize
+     * cursor instead of falling back to `grab`.
+     */
+    hitTestActiveDocumentationAreaEdge?: (posWorld: Point) => DocumentationAreaHitLike | null;
     canvasSize?: Size;
     canvasClientSize?: Size;
     gridEnabled?: boolean;
@@ -1126,6 +1137,18 @@ export class GraphPanelInteraction {
             }
         }
 
+        // The selected area's frame is painted on the chrome layer, above the node canvas, so a press
+        // on its resize band belongs to that area even where a node, a connector or a node resize
+        // handle lies underneath. Node controls were tested above, so a control stays reachable;
+        // Shift and Alt keep their box-select and pan meaning, exactly as for any other area press.
+        if (event.button === 0 && !event.shiftKey && !isAltPan) {
+            const activeBandHit = context.hitTestActiveDocumentationAreaEdge?.(posWorld) ?? null;
+            if (activeBandHit) {
+                context.onDocumentationAreaMouseDown?.(activeBandHit, event);
+                return { handled: true };
+            }
+        }
+
         const nodeHit = this.hitTestNode(posWorld);
 
         // Check for connector hit
@@ -1649,7 +1672,12 @@ export class GraphPanelInteraction {
 
         if (!isPrimaryDown) {
             const hoverResizeHandle = this.hitTestResizeHandle(posWorld);
-            this.setCursor(hoverResizeHandle ? 'ew-resize' : 'grab');
+            if (hoverResizeHandle) {
+                this.setCursor('ew-resize');
+            } else if (!context.hitTestActiveDocumentationAreaEdge?.(posWorld)) {
+                // Over the selected area's band the per-direction resize cursor stands.
+                this.setCursor('grab');
+            }
         }
 
         return { handled: false };

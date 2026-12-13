@@ -56,29 +56,42 @@ still a working app.
 
 ## Adding a demo
 
-1. Build the collection in the app, on the target and runtime the demo is for.
+1. Build the collection, on the target and runtime the demo is for. The app is the natural place for a
+   human to do it; the document may also be written by hand from
+   [graph-json-format.md](../nodes/graph-json-format.md) and the generated node reference, which is what
+   an agent does and what an author without the hardware has to do.
 2. Export it: hamburger menu → **Collection → Export Collection as JSON**.
 3. Save the file into `src/micro_otter/nodes/device/graphs/demo/` under the name it will keep.
    Neither the file name nor the collection title is translated; see the limitation below.
 4. Fill in Collection Settings — description, tags, author, licence, licence URL — because that is
    what the shelf shows.
-5. Run `npm run generate:demo-catalog`.
+5. Run `npm run generate:demo-documents` and `npm run generate:demo-catalog`. The first rewrites every
+   demo document through the real loader and writer, so the committed file carries the current stored
+   shape (the nine node keys, no definition snapshot, `history: null`) whatever build exported it; the
+   second rebuilds the catalogue.
 6. Run `npm run test:node`. The library test re-reads the folder and fails if the committed catalogue
    and the folder disagree.
-7. Start the app (`uv run micro-otter serve`), open **Collection → Browse Demos**, and insert the new
-   demo to see it as a user would.
+7. Start the app (`uv run micro-otter serve`), choose **Browse Demos** at the top of the hamburger
+   menu, and insert the new demo to see it as a user would.
 
 Two rules keep demos maintainable:
 
-- **Never hand-edit the exported file.** Change the collection in the app and export again; a
-  hand-edited document is a different program from the one that was tested.
+- **A demo built in the app is the version to trust.** A human author builds the collection in the
+  app, sees it on the canvas and exports it; a document edited afterwards is a different program from
+  the one the app showed. A demo the app cannot build for you — one written by an agent from the
+  format and the node reference, or one for hardware the author does not have — may be written as
+  JSON directly. The steps above are then what stands in for the app: the validator reads the
+  document, the writer normalises it, and the demo ships without `verifiedRun` until somebody has run
+  it on a device.
 - **Never rename a node or graph id.** A placed function-call node's type id is
   `function_graph.<graphId>`; renaming the graph leaves the call dangling.
 
 ## The demo-document contract
 
-A demo document *is* `Collection.toData()`, stored verbatim. The inserter checks the parts a broken
-file would silently damage:
+A demo document *is* `Collection.toData()`, written with a trailing `history: null`. It is a normal
+collection document in the current stored shape — see
+[graph-json-format.md](../nodes/graph-json-format.md) — and `npm run generate:demo-documents` keeps it
+that way. The inserter checks the parts a broken file would silently damage:
 
 | Rule | Why it is checked |
 |------|-------------------|
@@ -176,4 +189,5 @@ two descriptions that must be kept in step.
 | `tests/core/workspace-demo-picker.test.js`, `tests/core/workspace-demo-welcome.test.js` | the two flows the workspace owns |
 | `tests/core/workspace-demo-activation.test.js` | the insert activating through the workspace: the emitted event, the persisted id, the demo's own settings, the refusal, the log-only activation failure |
 | `npm run check:demo-catalog` | the committed catalogue matches the folder (part of `check:ci-local`) |
+| `npm run check:demo-documents` | the committed demo documents match what the writer produces from them (part of `check:ci-local`) |
 

@@ -41,13 +41,15 @@ Workspace (root)
 
 4. **NodeData**: Single node instance
     - Represents a firmware component (sensor, actuator, etc.)
-    - Contains node-specific properties
-    - Owns control values
+    - Stores the nine authored keys: identity, type, position, width, collapsed flag, control values and
+      input defaults
+    - Receives its ports, controls, title, icon and colour from the node definition at load
 
 5. **NodeControl**: Single control/parameter
-    - Input field, slider, dropdown, etc.
-    - Stores user-configured values
-    - Validates constraints
+    - Input field, slider, dropdown, etc., declared by a node definition
+    - The user's value is stored in the node's `controlValues`; the control object itself is rebuilt on
+      load
+    - Validates constraints taken from the definition
 
 ## Event Structure
 
@@ -100,32 +102,29 @@ a completed reload with `RuntimeCollection.RuntimesLoaded.v1` under the `runtime
 ### Serialization Flow (Top-Down)
 
 ```
-Workspace.serialize()
+Workspace.toData()
   → { collections: [...] }
-    → Collection.serialize()
-      → { version: X, graphs: [...] }
-        → NodeGraph.serialize()
-          → { nodes: [...], connections: [...] }
-            → NodeData.serialize()
-              → { id, type, properties, controls: [...] }
-                → NodeControl.serialize()
-                  → { type, value, constraints }
+    → Collection.toData()
+      → { id, title, targetId, deviceRuntimeId, version, graphs, ... }
+        → NodeGraph.toData()
+          → { nodes: [...], connections: [...], ... }
+            → NodeData.toData()
+              → { id, type, userName, x, y, width, collapsed, controlValues, inputDefaults }
 ```
 
-### Deserialization Flow (Bottom-Up)
+```
+Collection.fromData(data)
+  → graphs built from the records (connections validated tolerantly, ports not yet present)
+    → NodeGraph.fromData(graphData)
+      → NodeData.fromData(nodeData)             restores the nine authored keys
+        → hydration: applyDefinitionSnapshot()  adds ports, controls, name, icon, colour, height
+```
 
-```
-Workspace.deserialize(data)
-  → Parse JSON from IndexedDB
-    → Collection.deserialize(collectionData)
-      → Restore version information
-        → NodeGraph.deserialize(graphData)
-          → Restore connections metadata
-            → NodeData.deserialize(nodeData)
-              → Restore node properties
-                → NodeControl.deserialize(controlData)
-                  → Restore value with validation
-```
+Deserialization is deliberately tolerant: a document written by an older build still carries the full
+node snapshot and loads with it, and a connection whose endpoint has no ports yet is kept rather than
+dropped, because hydration has not run at that point. See
+[graph-json-format.md](../nodes/graph-json-format.md) for the document format and
+[collection-version-policy.md](collection-version-policy.md) for what a load does to the version.
 
 ## Key Properties per Level
 
@@ -301,7 +300,7 @@ box travels with the collection document and with graph updates:
   markdown: string,    // body, rendered through core/markdown-renderer.ts
   color: string,       // '#rrggbb' only — never an alpha channel
   contentAlign: 'top' | 'bottom', // Markdown body placement; default 'top'
-  fontSize: 'small' | 'normal' | 'large', // body/heading preset; default 'normal'
+  fontSize: 'small' | 'normal' | 'large' | 'xlarge', // body/heading preset; default 'normal'
   bounds: { x: number, y: number, width: number, height: number }
 }
 ```
@@ -363,46 +362,56 @@ a usable id instead of throwing, so a corrupted document cannot brick a collecti
 additive and optional, so it needs no schema bump (see
 [collection-version-policy.md](collection-version-policy.md)). Each area is
 `{ id, title, markdown, color, contentAlign, fontSize, bounds }`; `contentAlign` (`'top' | 'bottom'`)
-and `fontSize` (`'small' | 'normal' | 'large'`) were added later and are also additive — an entry
+and `fontSize` (`'small' | 'normal' | 'large' | 'xlarge'`) were added later and are also additive — an entry
 written by an older build has no key and normalizes to `'top'` / `'normal'` respectively.
 
 ### NodeData
 
+A node stores **nine keys** and nothing else. This is the shape `toData()` writes and `fromData()`
+reads; the full document format is on [graph-json-format.md](../nodes/graph-json-format.md).
+
 ```ts
 {
-  id: string,
-  type: string,  // "gpio-input", "timer", etc.
-  typeName: {
-    // Localized node-type display name from node definition title
-    [localeCode: string]: string
-  },
-  userName: {
-    // Optional per-locale user override (null when no overrides exist)
-    [localeCode: string]: string
-  } | null,
-  title: string,  // Compatibility field: resolved display name for default/legacy paths
-  position: {x, y},
+  id: string,              // unique inside the graph
+  type: string,            // fully qualified type id, e.g. "core.const"
+  userName: UserNameMap | null,  // per-locale user override; null when never renamed
+  x: number,
+  y: number,
+  width: number,           // stored width; the definition clamps it, it does not replace it
   collapsed: boolean,
-  properties: {
-    // Node-specific properties
-  },
-  inputs: Array<{
-    id: string,
-    name: string,
-    icon?: string,
-    defaultControl?: NodeControlBase  // Optional control shown when input disconnected
-  }>,
-  outputs: Array<{
-    id: string,
-    name: string,
-    icon?: string
-  }>,
-  controls: NodeControl[],
-  controlValues: {
-    // Current values for controls (keyed by control ID)
-  }
+  controlValues: Record<string, unknown>,  // control id -> value
+  inputDefaults: Record<string, unknown>   // input id -> value used while the input is unwired
 }
 ```
+
+Everything else a node draws or validates is **definition-derived** and rebuilt at load: `inputs`,
+`outputs`, `controls`, `typeName`, `title`, `icon`, `color` and `height` come from the node package's
+definition through `applyDefinitionSnapshot()`. That rebuild is *hydration*, and it is the invariant the
+whole storage format rests on:
+
+- Every materialisation path hydrates before an observer sees the node — `Collection.fromData()`,
+  `NodeGraph.addNode()`, `restoreNode()`, `addGraph()` and the installation of a definition lookup.
+- Hydration is **silent**: it emits no graph event and never marks a collection dirty, so a clean
+  document keeps its version and is not written back. See
+  [collection-version-policy.md](collection-version-policy.md).
+- `controlValues` and `inputDefaults` are pruned to the ids the definition declares, so a stale or
+  misspelled key cannot survive a load. A control the document omits is seeded from the definition's
+  default.
+- A type no lookup resolves is a **placeholder**, not an empty node: `isDefinitionMissing()` reports
+  it, the renderer draws one message instead of inventing ports, and transpile and deploy refuse it
+  with that message. A consumer that needs ports must ask the flag first, because a placeholder's port
+  lists are stale rather than empty.
+
+The in-memory copy shape (`NodeInternalData`, produced by `toInternalData()`) carries the derived
+blocks as well, because duplicate and paste must hand over a complete node; `toData()` never writes
+them.
+
+#### Hydration and NodeControl
+
+A control is not stored. `controls` is a list of `NodeControlBase` instances built from the
+definition's declarations, and the user's choices live in the node's `controlValues` map, keyed by
+control id. A control's constraints, options and layout therefore follow the definition rather than the
+document, and an upgraded package changes a control's range without a migration.
 
 ### Node Naming Model (I18n-Aware)
 
@@ -427,24 +436,31 @@ Behavior notes:
 - If a locale has no user entry, rendering/history labels fall back to localized `typeName`.
 - Locale changes do not mutate per-node naming state; names are resolved at read/render time.
 
-**Note on inputs.defaultControl**: When present, this is a `NodeControlBase` instance (e.g., `NodeControlNumber`) that renders as a scaled-down control next to disconnected input connectors. During serialization, it's converted to a plain object; during deserialization, it's enriched back to a `NodeControlBase` instance. See [Node UI Module Structure](../view-system/node-ui-module-structure.md#input-default-controls-architecture) for details.
+**Note on inputs.defaultControl**: When present, this is a `NodeControlBase` instance (e.g., `NodeControlNumber`) that renders as a scaled-down control next to disconnected input connectors. It comes from the definition's input declaration, so the document never carries it; the value the user sets there lives in the node's `inputDefaults` map. See [Node UI Module Structure](../view-system/node-ui-module-structure.md#input-default-controls-architecture) for details.
 
 ### NodeControl
+
+A control is **not persisted**. `NodeControlBase` is built at load from the definition's control
+declaration:
 
 ```ts
 {
   id: string,
-  type: "number"|"slider"|"text"|"dropdown"|"checkbox"|"color",
-  value: any,
-  constraints: {
-    min?: number,
-    max?: number,
-    step?: number,
-    options?: string[],
-    // ... type-specific constraints
-  }
+  type: "number" | "slider" | "text" | "dropdown" | "checkbox" | "color" | ...,
+  label: LocalizedLabelMap,
+  description: LocalizedLabelMap,
+  layout: NodeControlLayout,
+  definition: NodeControlBaseDefinition,  // min, max, step, options, ...
+  defaultValue: unknown,
+  value: unknown,      // the current value, mirrored from the node's controlValues map
+  disabled: boolean
 }
 ```
+
+Constraints, options and layout therefore follow the definition, and the only thing the document
+stores is the value under the control's id in `controlValues`. An upgraded node package changes a
+control's range or options without a document migration, and a control id the definition no longer
+declares is dropped from `controlValues` on load.
 
 ## View State vs Logical Data
 
@@ -452,7 +468,7 @@ Behavior notes:
 
 ### Logical Data (Data Backbone)
 
-- Node properties and control values
+- Node types, positions, widths, collapsed flags, user names, control values and input defaults
 - Graph structure and connections
 - Collection organization
 - Serialized via data backbone classes
@@ -555,15 +571,14 @@ User edits control in NodeUi
 
 ```
 Workspace loads from IndexedDB
-  → Workspace.deserialize(data)
-    → Collection.deserialize()
-      → NodeGraph.deserialize()
-        → emit("graph-loaded")
-          → GraphPanelView._onGraphLoaded()
-            → Create NodeUi instances via CollectionManager
-              → NodeUi.render()
-                → Create NodeControlUi instances
-                  → NodeControlUi.render()
+  → Collection.fromData(data)
+    → NodeGraph.fromData()
+      → emit("graph-loaded")
+        → GraphPanelView._onGraphLoaded()
+          → Create NodeUi instances via CollectionManager
+            → NodeUi.render()
+              → Create NodeControlUi instances
+                → NodeControlUi.render()
 ```
 
 ## Error Handling
@@ -578,8 +593,10 @@ Workspace loads from IndexedDB
 ### Deserialization Errors
 
 - Validate JSON structure at each level
-- Fall back to defaults for missing properties
-- Skip invalid nodes/controls
+- Fall back to defaults for missing keys, so a partial record still loads
+- Keep the node rather than dropping it when its type does not resolve: it loads as a placeholder that
+  reports the missing definition, and transpile and deploy refuse it
+- Drop only what cannot be placed: a connection whose endpoint node is absent from the graph
 - Emit warning events for UI notification
 
 ### Persistence Errors

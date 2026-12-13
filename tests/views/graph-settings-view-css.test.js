@@ -99,6 +99,14 @@ describe('graph settings stylesheet', () => {
         );
     });
 
+    it('lets the [hidden] attribute hide a group that sets its own display', () => {
+        assert.match(
+            css,
+            /\.view-graph-settings__group\[hidden\]\s*\{[^}]*display:\s*none/,
+            'the group display must not outrank the user agent [hidden] rule'
+        );
+    });
+
     it('no longer carries the removed signature preview rules', () => {
         assert.doesNotMatch(css, /\.view-graph-settings__function-preview/);
     });

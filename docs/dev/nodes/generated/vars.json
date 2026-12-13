@@ -1,0 +1,3650 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "vars",
+      "name": "Variables",
+      "version": "0.72.1",
+      "types": [
+        {
+          "typeId": "vars.var-read",
+          "localTypeId": "var-read",
+          "packageId": "vars",
+          "title": {
+            "en": "Variable Read",
+            "de": "Variable lesen"
+          },
+          "category": "data",
+          "icon": "icons/login_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Reads the current value of a named store entry, or the fallback input when missing.",
+            "de": "Liest den aktuellen Wert eines benannten Store-Eintrags oder den Fallback-Eingang, wenn er fehlt."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "store",
+              "name": {
+                "en": "Store",
+                "de": "Store"
+              },
+              "description": {
+                "en": "Name of the store namespace to read from.",
+                "de": "Name des Store-Namespaces, aus dem gelesen wird."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Default",
+                "de": "Standardwert"
+              },
+              "description": {
+                "en": "Value used when the store entry does not exist.",
+                "de": "Wert, der verwendet wird, wenn der Store-Eintrag nicht existiert."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "string",
+                "vars.array"
+              ],
+              "initialTypes": [
+                "float",
+                "int",
+                "bool",
+                "string",
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Current value of the store entry.",
+                "de": "Aktueller Wert des Store-Eintrags."
+              },
+              "allowedTypes": [
+                "any"
+              ],
+              "initialTypes": [
+                "any"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "name",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Use an existing variable of the selected store, or declare a new one.",
+                "de": "Vorhandene Variable des gewählten Stores verwenden oder eine neue deklarieren."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "varNames",
+              "options": []
+            },
+            {
+              "id": "customStore",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "New store",
+                "de": "Neuer Store"
+              },
+              "description": {
+                "en": "Namespace used when “New store…” is selected above. Empty falls back to \"default\".",
+                "de": "Namespace, der bei „Neuer Store…“ oben verwendet wird. Leer nutzt \"default\"."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "customName",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Variable name",
+                "de": "Variablenname"
+              },
+              "description": {
+                "en": "Name of the variable this node declares, used when “Declare variable…” is selected above.",
+                "de": "Name der Variable, die dieser Knoten deklariert; verwendet, wenn oben „Variable deklarieren…“ ausgewählt ist."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "name": "",
+            "customStore": "",
+            "customName": ""
+          },
+          "seededInputValues": {
+            "store": "default",
+            "value": 0
+          }
+        },
+        {
+          "typeId": "vars.var-write",
+          "localTypeId": "var-write",
+          "packageId": "vars",
+          "title": {
+            "en": "Variable Write",
+            "de": "Variable schreiben"
+          },
+          "category": "data",
+          "icon": "icons/logout_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Writes a value to a named store entry, creating it on first write.",
+            "de": "Schreibt einen Wert in einen benannten Store-Eintrag und legt ihn beim ersten Schreiben an."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the variable store is not updated.",
+                "de": "Wenn deaktiviert, wird der Variablenspeicher nicht aktualisiert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "store",
+              "name": {
+                "en": "Store",
+                "de": "Store"
+              },
+              "description": {
+                "en": "Name of the store namespace to write to.",
+                "de": "Name des Store-Namespaces, in den geschrieben wird."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value to store.",
+                "de": "Zu speichernder Wert."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "string",
+                "vars.array"
+              ],
+              "initialTypes": [
+                "float",
+                "int",
+                "bool",
+                "string",
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "name",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Use an existing variable of the selected store, or declare a new one.",
+                "de": "Vorhandene Variable des gewählten Stores verwenden oder eine neue deklarieren."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "varNames",
+              "options": []
+            },
+            {
+              "id": "customStore",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "New store",
+                "de": "Neuer Store"
+              },
+              "description": {
+                "en": "Namespace used when “New store…” is selected above. Empty falls back to \"default\".",
+                "de": "Namespace, der bei „Neuer Store…“ oben verwendet wird. Leer nutzt \"default\"."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "customName",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Variable name",
+                "de": "Variablenname"
+              },
+              "description": {
+                "en": "Name of the variable this node declares, used when “Declare variable…” is selected above.",
+                "de": "Name der Variable, die dieser Knoten deklariert; verwendet, wenn oben „Variable deklarieren…“ ausgewählt ist."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "name": "",
+            "customStore": "",
+            "customName": ""
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "store": "default",
+            "value": 0
+          }
+        },
+        {
+          "typeId": "vars.array-generate",
+          "localTypeId": "array-generate",
+          "packageId": "vars",
+          "title": {
+            "en": "Array Generate",
+            "de": "Array erzeugen"
+          },
+          "category": "data",
+          "icon": "icons/data_array_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Provides a float array of the given length and reuses its buffer between loop passes.",
+            "de": "Stellt ein Float-Array der angegebenen Länge bereit und verwendet seinen Puffer zwischen Durchläufen wieder."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "count",
+              "name": {
+                "en": "Length",
+                "de": "Länge"
+              },
+              "description": {
+                "en": "Number of elements to generate.",
+                "de": "Anzahl der zu erzeugenden Elemente."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out",
+              "name": {
+                "en": "Array",
+                "de": "Array"
+              },
+              "description": {
+                "en": "Generated array.",
+                "de": "Erzeugtes Array."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "count": 60
+          }
+        },
+        {
+          "typeId": "vars.array-math",
+          "localTypeId": "array-math",
+          "packageId": "vars",
+          "title": {
+            "en": "Array Math",
+            "de": "Array-Rechnen"
+          },
+          "category": "data",
+          "icon": "icons/combine_columns_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Applies an element-wise operation or a reduction to scalar and/or array operands.",
+            "de": "Wendet eine elementweise Operation oder eine Reduktion auf Skalar- und/oder Array-Operanden an."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "a",
+              "name": {
+                "en": "A",
+                "de": "A"
+              },
+              "description": {
+                "en": "First operand (scalar or array).",
+                "de": "Erster Operand (Skalar oder Array)."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "vars.array"
+              ],
+              "initialTypes": [
+                "float",
+                "int",
+                "bool",
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "operation=add",
+                "operation=subtract",
+                "operation=multiply",
+                "operation=divide",
+                "operation=modulus",
+                "operation=power",
+                "operation=root",
+                "operation=sqrt",
+                "operation=square",
+                "operation=fraction",
+                "operation=exp",
+                "operation=ln",
+                "operation=log",
+                "operation=floor",
+                "operation=ceil",
+                "operation=round",
+                "operation=sin",
+                "operation=cos",
+                "operation=tan",
+                "operation=asin",
+                "operation=acos",
+                "operation=atan",
+                "operation=atan2",
+                "operation=sinh",
+                "operation=cosh",
+                "operation=tanh",
+                "operation=asinh",
+                "operation=acosh",
+                "operation=atanh",
+                "operation=length",
+                "operation=min",
+                "operation=max",
+                "operation=mean",
+                "operation=median"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "b",
+              "name": {
+                "en": "B",
+                "de": "B"
+              },
+              "description": {
+                "en": "Second operand (scalar or array).",
+                "de": "Zweiter Operand (Skalar oder Array)."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "vars.array"
+              ],
+              "initialTypes": [
+                "float",
+                "int",
+                "bool",
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "operation=add",
+                "operation=subtract",
+                "operation=multiply",
+                "operation=divide",
+                "operation=modulus",
+                "operation=power",
+                "operation=root",
+                "operation=log",
+                "operation=atan2"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out",
+              "name": {
+                "en": "Result",
+                "de": "Ergebnis"
+              },
+              "description": {
+                "en": "Result array or scalar reduction.",
+                "de": "Ergebnis-Array oder skalare Reduktion."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "operation",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Operation",
+                "de": "Operation"
+              },
+              "description": {
+                "en": "Operation to apply (element-wise or reduction).",
+                "de": "Anzuwendende Operation (elementweise oder Reduktion)."
+              },
+              "default": "add",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "add",
+                  "label": {
+                    "en": "Add",
+                    "de": "Addieren"
+                  },
+                  "description": {
+                    "en": "Adds the two operands element-wise.",
+                    "de": "Addiert die beiden Operanden elementweise."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "subtract",
+                  "label": {
+                    "en": "Subtract",
+                    "de": "Subtrahieren"
+                  },
+                  "description": {
+                    "en": "Subtracts the second operand from the first element-wise.",
+                    "de": "Subtrahiert den zweiten Operanden elementweise vom ersten."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "multiply",
+                  "label": {
+                    "en": "Multiply",
+                    "de": "Multiplizieren"
+                  },
+                  "description": {
+                    "en": "Multiplies the two operands element-wise.",
+                    "de": "Multipliziert die beiden Operanden elementweise."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "divide",
+                  "label": {
+                    "en": "Divide",
+                    "de": "Dividieren"
+                  },
+                  "description": {
+                    "en": "Divides the first operand by the second element-wise; a divisor of zero yields 0.",
+                    "de": "Dividiert den ersten Operanden elementweise durch den zweiten; ein Divisor von null ergibt 0."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "modulus",
+                  "label": {
+                    "en": "Modulus",
+                    "de": "Modulo"
+                  },
+                  "description": {
+                    "en": "Returns the remainder of the division element-wise; a divisor of zero yields 0.",
+                    "de": "Liefert den Rest der Division elementweise; ein Divisor von null ergibt 0."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "power",
+                  "label": {
+                    "en": "Power",
+                    "de": "Potenz"
+                  },
+                  "description": {
+                    "en": "Raises the first operand to the power of the second element-wise.",
+                    "de": "Potenziert den ersten Operanden elementweise mit dem zweiten."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "root",
+                  "label": {
+                    "en": "Nth Root",
+                    "de": "N-te Wurzel"
+                  },
+                  "description": {
+                    "en": "Returns the element-wise root of the first operand whose degree is the second.",
+                    "de": "Liefert elementweise die Wurzel des ersten Operanden, deren Grad der zweite ist."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "sqrt",
+                  "label": {
+                    "en": "Square Root",
+                    "de": "Quadratwurzel"
+                  },
+                  "description": {
+                    "en": "Returns the square root of every element.",
+                    "de": "Liefert die Quadratwurzel jedes Elements."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "square",
+                  "label": {
+                    "en": "Square",
+                    "de": "Quadrat"
+                  },
+                  "description": {
+                    "en": "Multiplies every element by itself.",
+                    "de": "Multipliziert jedes Element mit sich selbst."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "fraction",
+                  "label": {
+                    "en": "Fraction",
+                    "de": "Bruchteil"
+                  },
+                  "description": {
+                    "en": "Returns the fractional part of every element.",
+                    "de": "Liefert den Nachkommaanteil jedes Elements."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "exp",
+                  "label": {
+                    "en": "Exponential",
+                    "de": "Exponentialfunktion"
+                  },
+                  "description": {
+                    "en": "Raises Euler's number to every element.",
+                    "de": "Potenziert Eulers Zahl mit jedem Element."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "ln",
+                  "label": {
+                    "en": "Natural Log",
+                    "de": "Natürlicher Logarithmus"
+                  },
+                  "description": {
+                    "en": "Returns the natural logarithm of every element.",
+                    "de": "Liefert den natürlichen Logarithmus jedes Elements."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "log",
+                  "label": {
+                    "en": "Logarithm",
+                    "de": "Logarithmus"
+                  },
+                  "description": {
+                    "en": "Returns the logarithm of the first operand to the base of the second element-wise.",
+                    "de": "Liefert elementweise den Logarithmus des ersten Operanden zur Basis des zweiten."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "floor",
+                  "label": {
+                    "en": "Floor",
+                    "de": "Abrunden"
+                  },
+                  "description": {
+                    "en": "Rounds every element down to the next whole number.",
+                    "de": "Rundet jedes Element auf die nächste ganze Zahl ab."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "ceil",
+                  "label": {
+                    "en": "Ceiling",
+                    "de": "Aufrunden"
+                  },
+                  "description": {
+                    "en": "Rounds every element up to the next whole number.",
+                    "de": "Rundet jedes Element auf die nächste ganze Zahl auf."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "round",
+                  "label": {
+                    "en": "Round",
+                    "de": "Runden"
+                  },
+                  "description": {
+                    "en": "Rounds every element to the number of decimal places you set.",
+                    "de": "Rundet jedes Element auf die eingestellten Dezimalstellen."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "decimalPlaces"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "sin",
+                  "label": {
+                    "en": "sin",
+                    "de": "sin"
+                  },
+                  "description": {
+                    "en": "Returns the sine of every element, read in the angle unit you set.",
+                    "de": "Liefert den Sinus jedes Elements in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "cos",
+                  "label": {
+                    "en": "cos",
+                    "de": "cos"
+                  },
+                  "description": {
+                    "en": "Returns the cosine of every element, read in the angle unit you set.",
+                    "de": "Liefert den Kosinus jedes Elements in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "tan",
+                  "label": {
+                    "en": "tan",
+                    "de": "tan"
+                  },
+                  "description": {
+                    "en": "Returns the tangent of every element, read in the angle unit you set.",
+                    "de": "Liefert den Tangens jedes Elements in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "asin",
+                  "label": {
+                    "en": "asin",
+                    "de": "asin"
+                  },
+                  "description": {
+                    "en": "Returns the arc sine of every element, reported in the angle unit you set.",
+                    "de": "Liefert den Arkussinus jedes Elements in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "acos",
+                  "label": {
+                    "en": "acos",
+                    "de": "acos"
+                  },
+                  "description": {
+                    "en": "Returns the arc cosine of every element, reported in the angle unit you set.",
+                    "de": "Liefert den Arkuskosinus jedes Elements in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "atan",
+                  "label": {
+                    "en": "atan",
+                    "de": "atan"
+                  },
+                  "description": {
+                    "en": "Returns the arc tangent of every element, reported in the angle unit you set.",
+                    "de": "Liefert den Arkustangens jedes Elements in der eingestellten Winkeleinheit."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "atan2",
+                  "label": {
+                    "en": "atan2",
+                    "de": "atan2"
+                  },
+                  "description": {
+                    "en": "Returns the element-wise arc tangent of the first operand over the second.",
+                    "de": "Liefert elementweise den Arkustangens des ersten Operanden über den zweiten."
+                  },
+                  "activeInputs": [
+                    "a",
+                    "b"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "angleUnit"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "sinh",
+                  "label": {
+                    "en": "sinh",
+                    "de": "sinh"
+                  },
+                  "description": {
+                    "en": "Returns the hyperbolic sine of every element, in radians.",
+                    "de": "Liefert den hyperbolischen Sinus jedes Elements im Bogenmaß."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "cosh",
+                  "label": {
+                    "en": "cosh",
+                    "de": "cosh"
+                  },
+                  "description": {
+                    "en": "Returns the hyperbolic cosine of every element, in radians.",
+                    "de": "Liefert den hyperbolischen Kosinus jedes Elements im Bogenmaß."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "tanh",
+                  "label": {
+                    "en": "tanh",
+                    "de": "tanh"
+                  },
+                  "description": {
+                    "en": "Returns the hyperbolic tangent of every element, in radians.",
+                    "de": "Liefert den hyperbolischen Tangens jedes Elements im Bogenmaß."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "asinh",
+                  "label": {
+                    "en": "asinh",
+                    "de": "asinh"
+                  },
+                  "description": {
+                    "en": "Returns the inverse hyperbolic sine of every element.",
+                    "de": "Liefert den Areasinus hyperbolicus jedes Elements."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "acosh",
+                  "label": {
+                    "en": "acosh",
+                    "de": "acosh"
+                  },
+                  "description": {
+                    "en": "Returns the inverse hyperbolic cosine of every element.",
+                    "de": "Liefert den Areakosinus hyperbolicus jedes Elements."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "atanh",
+                  "label": {
+                    "en": "atanh",
+                    "de": "atanh"
+                  },
+                  "description": {
+                    "en": "Returns the inverse hyperbolic tangent of every element.",
+                    "de": "Liefert den Areatangens hyperbolicus jedes Elements."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "length",
+                  "label": {
+                    "en": "Length",
+                    "de": "Länge"
+                  },
+                  "description": {
+                    "en": "Returns the element count as a one-element array.",
+                    "de": "Liefert die Elementanzahl als Array mit einem Element."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "min",
+                  "label": {
+                    "en": "Minimum",
+                    "de": "Minimum"
+                  },
+                  "description": {
+                    "en": "Returns the lowest value among the highest Percent percent of the elements, so 100 reads the plain minimum.",
+                    "de": "Liefert den niedrigsten Wert unter den höchsten Percent Prozent der Elemente, sodass 100 das schlichte Minimum liest."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "percent"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "max",
+                  "label": {
+                    "en": "Maximum",
+                    "de": "Maximum"
+                  },
+                  "description": {
+                    "en": "Returns the highest value among the lowest Percent percent of the elements, so 100 reads the plain maximum.",
+                    "de": "Liefert den höchsten Wert unter den niedrigsten Percent Prozent der Elemente, sodass 100 das schlichte Maximum liest."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp",
+                    "percent"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "mean",
+                  "label": {
+                    "en": "Mean",
+                    "de": "Mittelwert"
+                  },
+                  "description": {
+                    "en": "Returns the arithmetic mean as a one-element array.",
+                    "de": "Liefert das arithmetische Mittel als Array mit einem Element."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "median",
+                  "label": {
+                    "en": "Median",
+                    "de": "Median"
+                  },
+                  "description": {
+                    "en": "Returns the median as a one-element array and averages the two middle values of an even element count.",
+                    "de": "Liefert den Median als Array mit einem Element und mittelt bei gerader Elementanzahl die beiden mittleren Werte."
+                  },
+                  "activeInputs": [
+                    "a"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "angleUnit",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Angle Unit",
+                "de": "Winkeleinheit"
+              },
+              "description": {
+                "en": "Unit for trigonometric operations.",
+                "de": "Einheit für trigonometrische Operationen."
+              },
+              "default": "degrees",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "degrees",
+                  "label": {
+                    "en": "Degrees",
+                    "de": "Grad"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "radians",
+                  "label": {
+                    "en": "Radians",
+                    "de": "Radiant"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "percent",
+                  "label": {
+                    "en": "Percent (0-1)",
+                    "de": "Prozent (0-1)"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "decimalPlaces",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Decimal Places",
+                "de": "Dezimalstellen"
+              },
+              "description": {
+                "en": "Number of decimal places kept by the Round operation.",
+                "de": "Anzahl der Nachkommastellen, die die Operation Runden behält."
+              },
+              "default": 0,
+              "min": 0,
+              "max": 6,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "percent",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Percent",
+                "de": "Prozent"
+              },
+              "description": {
+                "en": "Portion of the array used by Minimum/Maximum; 100 uses the full array and 0 selects one element.",
+                "de": "Anteil des Arrays, den Minimum/Maximum verwendet; 100 nutzt das ganze Array und 0 wählt ein Element."
+              },
+              "default": 100,
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "clamp",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Clamp to 0..1",
+                "de": "Auf 0..1 begrenzen"
+              },
+              "description": {
+                "en": "Clamp the result to 0..1.",
+                "de": "Ergebnis auf 0..1 begrenzen."
+              },
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "operation": "add",
+            "angleUnit": "degrees",
+            "decimalPlaces": 0,
+            "percent": 100,
+            "clamp": false
+          },
+          "seededInputValues": {
+            "a": 0,
+            "b": 0
+          }
+        },
+        {
+          "typeId": "vars.var-store-save",
+          "localTypeId": "var-store-save",
+          "packageId": "vars",
+          "title": {
+            "en": "Store Save",
+            "de": "Store speichern"
+          },
+          "category": "data",
+          "icon": "icons/upload_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Saves a store namespace to var_store/<name>.json on a rising edge of the save input.",
+            "de": "Speichert einen Store-Namespace in var_store/<name>.json, sobald der Eingang Speichern von falsch auf wahr wechselt."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the variable store is not updated.",
+                "de": "Wenn deaktiviert, wird der Variablenspeicher nicht aktualisiert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "save",
+              "name": {
+                "en": "Save",
+                "de": "Speichern"
+              },
+              "description": {
+                "en": "Trigger saving on a rising edge.",
+                "de": "Löst das Speichern bei einer steigenden Flanke aus."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "loop",
+              "defaultControl": "save",
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "name",
+              "name": {
+                "en": "Store",
+                "de": "Store"
+              },
+              "description": {
+                "en": "Name of the store namespace to save.",
+                "de": "Name des zu speichernden Store-Namespaces."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "loop",
+              "defaultControl": "name",
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "save",
+              "type": "checkbox",
+              "origin": "input:save",
+              "label": {
+                "en": "Save",
+                "de": "Speichern"
+              },
+              "description": {},
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "input:name",
+              "label": {
+                "en": "Store",
+                "de": "Store"
+              },
+              "description": {},
+              "default": "default",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "enabled": true,
+            "save": false,
+            "name": "default"
+          }
+        },
+        {
+          "typeId": "vars.var-store-load",
+          "localTypeId": "var-store-load",
+          "packageId": "vars",
+          "title": {
+            "en": "Store Load",
+            "de": "Store laden"
+          },
+          "category": "data",
+          "icon": "icons/download_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Loads a store namespace from var_store/<name>.json on a rising edge of the load input.",
+            "de": "Lädt einen Store-Namespace aus var_store/<name>.json, sobald der Eingang Laden von falsch auf wahr wechselt."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "load",
+              "name": {
+                "en": "Load",
+                "de": "Laden"
+              },
+              "description": {
+                "en": "Trigger loading on a rising edge.",
+                "de": "Löst das Laden bei einer steigenden Flanke aus."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "loop",
+              "defaultControl": "load",
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "name",
+              "name": {
+                "en": "Store",
+                "de": "Store"
+              },
+              "description": {
+                "en": "Name of the store namespace to load.",
+                "de": "Name des zu ladenden Store-Namespaces."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "loop",
+              "defaultControl": "name",
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "load",
+              "type": "checkbox",
+              "origin": "input:load",
+              "label": {
+                "en": "Load",
+                "de": "Laden"
+              },
+              "description": {},
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "input:name",
+              "label": {
+                "en": "Store",
+                "de": "Store"
+              },
+              "description": {},
+              "default": "default",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "load": false,
+            "name": "default"
+          }
+        },
+        {
+          "typeId": "vars.array-modify",
+          "localTypeId": "array-modify",
+          "packageId": "vars",
+          "title": {
+            "en": "Array Modify",
+            "de": "Array ändern"
+          },
+          "category": "data",
+          "icon": "icons/view_apps_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Shifts, repeats, ping-pongs, concatenates, or interlaces an array; shift can wrap or pad with zero, in place or on a copy.",
+            "de": "Verschiebt, wiederholt, spiegelt, hängt aneinander oder verflechtet ein Array; Verschieben kann umlaufen oder mit Null auffüllen, direkt oder als Kopie."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "in",
+              "name": {
+                "en": "Array",
+                "de": "Array"
+              },
+              "description": {
+                "en": "Array to modify.",
+                "de": "Zu änderndes Array."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "modifyType=shift",
+                "modifyType=repeat",
+                "modifyType=pingPong",
+                "modifyType=concat",
+                "modifyType=interlace"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "amount",
+              "name": {
+                "en": "Amount",
+                "de": "Betrag"
+              },
+              "description": {
+                "en": "Number of positions to shift (can be negative).",
+                "de": "Anzahl der Verschiebepositionen (kann negativ sein)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "modifyType=shift"
+              ],
+              "always": false
+            },
+            {
+              "index": 2,
+              "id": "other",
+              "name": {
+                "en": "Other Array",
+                "de": "Zweites Array"
+              },
+              "description": {
+                "en": "Array concatenated after or interleaved into the first array.",
+                "de": "Array, das hinter das erste Array gehängt oder in es eingeflochten wird."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "modifyType=concat",
+                "modifyType=interlace"
+              ],
+              "always": false
+            },
+            {
+              "index": 3,
+              "id": "count",
+              "name": {
+                "en": "Count",
+                "de": "Anzahl"
+              },
+              "description": {
+                "en": "Number of repetitions (repeat) or ping-pong blocks.",
+                "de": "Anzahl der Wiederholungen (repeat) bzw. Ping-Pong-Blöcke."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "modifyType=repeat",
+                "modifyType=pingPong"
+              ],
+              "always": false
+            },
+            {
+              "index": 4,
+              "id": "step",
+              "name": {
+                "en": "Step",
+                "de": "Schrittweite"
+              },
+              "description": {
+                "en": "Insert one value of the other array every n positions.",
+                "de": "Fügt an jeder n-ten Position einen Wert des zweiten Arrays ein."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "modifyType=interlace"
+              ],
+              "always": false
+            },
+            {
+              "index": 5,
+              "id": "offset",
+              "name": {
+                "en": "Offset",
+                "de": "Offset"
+              },
+              "description": {
+                "en": "Output index of the first inserted value.",
+                "de": "Ausgabeindex des ersten eingefügten Werts."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "modifyType=interlace"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out",
+              "name": {
+                "en": "Array",
+                "de": "Array"
+              },
+              "description": {
+                "en": "Modified array.",
+                "de": "Geändertes Array."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "modifyType",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Modify Type",
+                "de": "Änderungstyp"
+              },
+              "description": {
+                "en": "How the array is modified.",
+                "de": "Wie das Array geändert wird."
+              },
+              "default": "shift",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "shift",
+                  "label": {
+                    "en": "Shift",
+                    "de": "Verschieben"
+                  },
+                  "description": {
+                    "en": "Slides the elements by Amount positions, either wrapping around or padding the vacated slots with zero.",
+                    "de": "Verschiebt die Elemente um Amount Positionen, entweder umlaufend oder die frei werdenden Plätze mit null auffüllend."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "amount"
+                  ],
+                  "activeControls": [
+                    "wrap",
+                    "clamp",
+                    "inplace"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "repeat",
+                  "label": {
+                    "en": "Repeat",
+                    "de": "Wiederholen"
+                  },
+                  "description": {
+                    "en": "Repeats the array Count times as consecutive copies.",
+                    "de": "Wiederholt das Array Count Mal als aufeinanderfolgende Kopien."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "count"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "pingPong",
+                  "label": {
+                    "en": "Ping-Pong",
+                    "de": "Ping-Pong"
+                  },
+                  "description": {
+                    "en": "Repeats the array Count times, alternating forward and backward.",
+                    "de": "Wiederholt das Array Count Mal, abwechselnd vorwärts und rückwärts."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "count"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "concat",
+                  "label": {
+                    "en": "Concat",
+                    "de": "Aneinanderhängen"
+                  },
+                  "description": {
+                    "en": "Appends the Other Array input after this array.",
+                    "de": "Hängt den Eingang Zweites Array hinten an dieses Array an."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "other"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "interlace",
+                  "label": {
+                    "en": "Interlace",
+                    "de": "Verflechten"
+                  },
+                  "description": {
+                    "en": "Merges the Other Array input in, placing one of its values every Step output slots and the first one at Offset.",
+                    "de": "Mischt den Eingang Zweites Array ein, indem jeder Step-te Ausgabeplatz einen seiner Werte erhält und der erste bei Offset liegt."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "other",
+                    "step",
+                    "offset"
+                  ],
+                  "activeControls": [
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "wrap",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Wrap",
+                "de": "Umlauf"
+              },
+              "description": {
+                "en": "Wrap elements around the edges instead of filling with zero.",
+                "de": "Elemente an den Rändern umlaufen lassen statt mit Null aufzufüllen."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "clamp",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Clamp",
+                "de": "Clamp"
+              },
+              "description": {
+                "en": "Clamp the result to 0..1.",
+                "de": "Ergebnis auf 0..1 begrenzen."
+              },
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "inplace",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "In-Place",
+                "de": "In-Place"
+              },
+              "description": {
+                "en": "Write into the input array instead of modifying a copy.",
+                "de": "In das Eingabe-Array schreiben statt in eine Kopie."
+              },
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "modifyType": "shift",
+            "wrap": true,
+            "clamp": false,
+            "inplace": false
+          },
+          "seededInputValues": {
+            "amount": 0,
+            "count": 1,
+            "step": 2,
+            "offset": 0
+          }
+        },
+        {
+          "typeId": "vars.array-select",
+          "localTypeId": "array-select",
+          "packageId": "vars",
+          "title": {
+            "en": "Array Select",
+            "de": "Array auswählen"
+          },
+          "category": "data",
+          "icon": "icons/view_array_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Returns one array element, or resolves an out-of-range index through the Index Mode setting.",
+            "de": "Liefert ein Array-Element oder löst einen Index außerhalb des Bereichs über die Einstellung Index-Modus auf."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "array",
+              "name": {
+                "en": "Array",
+                "de": "Array"
+              },
+              "description": {
+                "en": "Array to read from.",
+                "de": "Array, aus dem gelesen wird."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "indexMode=default",
+                "indexMode=clamp",
+                "indexMode=wrap"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "index",
+              "name": {
+                "en": "Index",
+                "de": "Index"
+              },
+              "description": {
+                "en": "Element position to read; fractions are truncated.",
+                "de": "Position des zu lesenden Elements; Nachkommastellen werden abgeschnitten."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "indexMode=default",
+                "indexMode=clamp",
+                "indexMode=wrap"
+              ],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "default",
+              "name": {
+                "en": "Default",
+                "de": "Standardwert"
+              },
+              "description": {
+                "en": "Value returned for an out-of-range index when Index Mode is 'Default Value'.",
+                "de": "Wert, der bei einem Index außerhalb des Bereichs zurückgegeben wird, wenn der Index-Modus 'Standardwert' ist."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "indexMode=default"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Element at the index, resolved according to Index Mode.",
+                "de": "Element am Index, aufgelöst entsprechend dem Index-Modus."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "indexMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Index Mode",
+                "de": "Index-Modus"
+              },
+              "description": {
+                "en": "How an index outside 0..len-1 is resolved: read the default value, clamp to the first or last element, or wrap around the array.",
+                "de": "Wie ein Index außerhalb 0..len-1 aufgelöst wird: Standardwert lesen, auf das erste oder letzte Element begrenzen oder im Array umlaufen."
+              },
+              "default": "default",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "default",
+                  "label": {
+                    "en": "Default Value",
+                    "de": "Standardwert"
+                  },
+                  "description": {
+                    "en": "Reads the Default input for an index outside the array.",
+                    "de": "Liest den Eingang Standardwert für einen Index außerhalb des Arrays."
+                  },
+                  "activeInputs": [
+                    "array",
+                    "index",
+                    "default"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "clamp",
+                  "label": {
+                    "en": "Clamp",
+                    "de": "Begrenzen"
+                  },
+                  "description": {
+                    "en": "Reads the first or last element for an index outside the array.",
+                    "de": "Liest das erste oder letzte Element für einen Index außerhalb des Arrays."
+                  },
+                  "activeInputs": [
+                    "array",
+                    "index"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "wrap",
+                  "label": {
+                    "en": "Wrap",
+                    "de": "Umlauf"
+                  },
+                  "description": {
+                    "en": "Wraps an index outside the array around its length.",
+                    "de": "Lässt einen Index außerhalb des Arrays um dessen Länge umlaufen."
+                  },
+                  "activeInputs": [
+                    "array",
+                    "index"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "indexMode": "default"
+          },
+          "seededInputValues": {
+            "index": 0,
+            "default": 0
+          }
+        },
+        {
+          "typeId": "vars.array-set",
+          "localTypeId": "array-set",
+          "packageId": "vars",
+          "title": {
+            "en": "Array Set",
+            "de": "Array setzen"
+          },
+          "category": "data",
+          "icon": "icons/cell_merge_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Sets values into an array (set, set at indices, fill, ramp, steps, hat, sine, square, sawtooth, random uniform or random normal), either in place or on a copy.",
+            "de": "Setzt Werte in ein Array (Setzen, an Indizes setzen, Füllen, Rampe, Stufen, Hut, Sinus, Rechteck, Sägezahn, Zufallszahlen (gleichverteilt) oder Zufallszahlen (normalverteilt)), direkt oder als Kopie."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "in",
+              "name": {
+                "en": "Array",
+                "de": "Array"
+              },
+              "description": {
+                "en": "Array to write into.",
+                "de": "Array, in das geschrieben wird."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=set",
+                "setType=setIndices",
+                "setType=fill",
+                "setType=ramp",
+                "setType=steps",
+                "setType=hat",
+                "setType=sin",
+                "setType=square",
+                "setType=sawtooth",
+                "setType=randomUniform",
+                "setType=randomNormal"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "index",
+              "name": {
+                "en": "Index",
+                "de": "Index"
+              },
+              "description": {
+                "en": "Start index for the set operation.",
+                "de": "Startindex für das Setzen."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=set"
+              ],
+              "always": false
+            },
+            {
+              "index": 2,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value or array of values to write.",
+                "de": "Wert oder Array von Werten zum Schreiben."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "vars.array"
+              ],
+              "initialTypes": [
+                "float",
+                "int",
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=set",
+                "setType=setIndices",
+                "setType=fill"
+              ],
+              "always": false
+            },
+            {
+              "index": 3,
+              "id": "indices",
+              "name": {
+                "en": "Indices",
+                "de": "Indizes"
+              },
+              "description": {
+                "en": "Array of target indices (floored to integers).",
+                "de": "Array von Zielindizes (auf ganze Zahlen abgerundet)."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=setIndices"
+              ],
+              "always": false
+            },
+            {
+              "index": 4,
+              "id": "start",
+              "name": {
+                "en": "Start",
+                "de": "Start"
+              },
+              "description": {
+                "en": "First index of the range (floored to an integer).",
+                "de": "Erster Index des Bereichs (auf eine ganze Zahl abgerundet)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=fill",
+                "setType=ramp",
+                "setType=steps",
+                "setType=hat",
+                "setType=sin",
+                "setType=square",
+                "setType=sawtooth"
+              ],
+              "always": false
+            },
+            {
+              "index": 5,
+              "id": "width",
+              "name": {
+                "en": "Width",
+                "de": "Breite"
+              },
+              "description": {
+                "en": "Number of indices, or -1 for up to the last index, -2 for the penultimate, etc. (floored to an integer).",
+                "de": "Anzahl der Indizes, oder -1 bis zum letzten Index, -2 bis zum vorletzten usw. (auf eine ganze Zahl abgerundet)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=fill",
+                "setType=ramp",
+                "setType=hat"
+              ],
+              "always": false
+            },
+            {
+              "index": 6,
+              "id": "stepWidth",
+              "name": {
+                "en": "Step Width",
+                "de": "Schrittbreite"
+              },
+              "description": {
+                "en": "Width of each step in indices (floored to an integer).",
+                "de": "Breite jeder Stufe in Indizes (auf eine ganze Zahl abgerundet)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=steps"
+              ],
+              "always": false
+            },
+            {
+              "index": 7,
+              "id": "numSteps",
+              "name": {
+                "en": "Steps",
+                "de": "Stufen"
+              },
+              "description": {
+                "en": "Number of steps (floored to an integer).",
+                "de": "Anzahl der Stufen (auf eine ganze Zahl abgerundet)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=steps"
+              ],
+              "always": false
+            },
+            {
+              "index": 8,
+              "id": "min",
+              "name": {
+                "en": "Min",
+                "de": "Min"
+              },
+              "description": {
+                "en": "Lower value (ramp start, hat base, steps start or random range/cut).",
+                "de": "Unterer Wert (Rampenstart, Hutbasis, Stufenstart oder Zufallsbereich/-grenze)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=ramp",
+                "setType=steps",
+                "setType=hat",
+                "setType=randomUniform",
+                "setType=randomNormal"
+              ],
+              "always": false
+            },
+            {
+              "index": 9,
+              "id": "max",
+              "name": {
+                "en": "Max",
+                "de": "Max"
+              },
+              "description": {
+                "en": "Upper value (ramp end, hat top, steps end or random range/cut).",
+                "de": "Oberer Wert (Rampenende, Hutspitze, Stufenende oder Zufallsbereich/-grenze)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=ramp",
+                "setType=steps",
+                "setType=hat",
+                "setType=randomUniform",
+                "setType=randomNormal"
+              ],
+              "always": false
+            },
+            {
+              "index": 10,
+              "id": "period",
+              "name": {
+                "en": "Period",
+                "de": "Periode"
+              },
+              "description": {
+                "en": "Length of one period in samples (float, so partial periods are possible).",
+                "de": "Länge einer Periode in Samples (Gleitkommazahl, daher Teilperioden möglich)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=sin",
+                "setType=square",
+                "setType=sawtooth"
+              ],
+              "always": false
+            },
+            {
+              "index": 11,
+              "id": "periodCount",
+              "name": {
+                "en": "Period Count",
+                "de": "Periodenanzahl"
+              },
+              "description": {
+                "en": "Number of periods to generate. A wave writes Period × Period Count samples from Start and stops at the end of the array; indices outside that span keep their previous value.",
+                "de": "Anzahl der zu erzeugenden Perioden. Eine Welle schreibt Periode × Periodenanzahl Samples ab Start und endet am Array-Ende; Indizes außerhalb dieses Bereichs behalten ihren bisherigen Wert."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=sin",
+                "setType=square",
+                "setType=sawtooth"
+              ],
+              "always": false
+            },
+            {
+              "index": 12,
+              "id": "phase",
+              "name": {
+                "en": "Phase",
+                "de": "Phase"
+              },
+              "description": {
+                "en": "Wave phase offset in radians.",
+                "de": "Phasenversatz der Welle in Radiant."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=sin",
+                "setType=square",
+                "setType=sawtooth"
+              ],
+              "always": false
+            },
+            {
+              "index": 13,
+              "id": "amplitude",
+              "name": {
+                "en": "Amplitude",
+                "de": "Amplitude"
+              },
+              "description": {
+                "en": "Wave amplitude around the offset.",
+                "de": "Amplitude der Welle um den Offset."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=sin",
+                "setType=square",
+                "setType=sawtooth"
+              ],
+              "always": false
+            },
+            {
+              "index": 14,
+              "id": "offset",
+              "name": {
+                "en": "Offset",
+                "de": "Offset"
+              },
+              "description": {
+                "en": "Wave centre value.",
+                "de": "Mittelwert der Welle."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=sin",
+                "setType=square",
+                "setType=sawtooth"
+              ],
+              "always": false
+            },
+            {
+              "index": 15,
+              "id": "mean",
+              "name": {
+                "en": "Mean",
+                "de": "Mittelwert"
+              },
+              "description": {
+                "en": "Mean of the normal distribution.",
+                "de": "Mittelwert der Normalverteilung."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=randomNormal"
+              ],
+              "always": false
+            },
+            {
+              "index": 16,
+              "id": "stdDev",
+              "name": {
+                "en": "Std. Dev.",
+                "de": "Std.-Abw."
+              },
+              "description": {
+                "en": "Standard deviation of the normal distribution.",
+                "de": "Standardabweichung der Normalverteilung."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=randomNormal"
+              ],
+              "always": false
+            },
+            {
+              "index": 17,
+              "id": "fillValue",
+              "name": {
+                "en": "Fill Value",
+                "de": "Füllwert"
+              },
+              "description": {
+                "en": "Value written into the slots a multi-place shift vacates. Ignored unless Index Mode is Shift.",
+                "de": "Wert, der in die von einer Verschiebung über mehrere Plätze freigegebenen Stellen geschrieben wird. Wird ignoriert, wenn der Index-Modus nicht Verschieben ist."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "setType=set",
+                "setType=setIndices"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out",
+              "name": {
+                "en": "Array",
+                "de": "Array"
+              },
+              "description": {
+                "en": "Array with values set.",
+                "de": "Array mit gesetzten Werten."
+              },
+              "allowedTypes": [
+                "vars.array"
+              ],
+              "initialTypes": [
+                "vars.array"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "setType",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Set Type",
+                "de": "Setz-Typ"
+              },
+              "description": {
+                "en": "How values are written into the array.",
+                "de": "Wie Werte in das Array geschrieben werden."
+              },
+              "default": "set",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "set",
+                  "label": {
+                    "en": "Set",
+                    "de": "Setzen"
+                  },
+                  "description": {
+                    "en": "Writes one value at one index; every other entry keeps its value.",
+                    "de": "Schreibt einen Wert an eine Position; alle anderen Einträge behalten ihren Wert."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "index",
+                    "value",
+                    "fillValue"
+                  ],
+                  "activeControls": [
+                    "indexMode",
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "setIndices",
+                  "label": {
+                    "en": "Set at Indices",
+                    "de": "An Indizes setzen"
+                  },
+                  "description": {
+                    "en": "Writes one value at each index listed in the Indices array.",
+                    "de": "Schreibt einen Wert an jede im Array Indizes aufgeführte Position."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "indices",
+                    "value",
+                    "fillValue"
+                  ],
+                  "activeControls": [
+                    "indexMode",
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "fill",
+                  "label": {
+                    "en": "Fill",
+                    "de": "Füllen"
+                  },
+                  "description": {
+                    "en": "Writes the same value into every slot of the range.",
+                    "de": "Schreibt denselben Wert in jede Stelle des Bereichs."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "value",
+                    "start",
+                    "width"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "ramp",
+                  "label": {
+                    "en": "Ramp",
+                    "de": "Rampe"
+                  },
+                  "description": {
+                    "en": "Rises linearly from the minimum to the maximum across the range.",
+                    "de": "Steigt linear vom Minimum zum Maximum über den Bereich."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "start",
+                    "width",
+                    "min",
+                    "max"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "steps",
+                  "label": {
+                    "en": "Steps",
+                    "de": "Stufen"
+                  },
+                  "description": {
+                    "en": "Writes a staircase of evenly spaced values, each repeated for one step width.",
+                    "de": "Schreibt eine Treppe gleichmäßig verteilter Werte, jeder über eine Schrittbreite wiederholt."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "start",
+                    "stepWidth",
+                    "numSteps",
+                    "min",
+                    "max"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "hat",
+                  "label": {
+                    "en": "Hat",
+                    "de": "Hut"
+                  },
+                  "description": {
+                    "en": "Rises from the minimum to the maximum at the centre and falls back, forming a hat.",
+                    "de": "Steigt vom Minimum zur Mitte auf das Maximum und fällt wieder ab, bildet also einen Hut."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "start",
+                    "width",
+                    "min",
+                    "max"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "sin",
+                  "label": {
+                    "en": "Sine",
+                    "de": "Sinus"
+                  },
+                  "description": {
+                    "en": "Writes a sine over Period × Period Count samples from Start, phase in radians around the offset.",
+                    "de": "Schreibt eine Sinuskurve über Periode × Periodenanzahl Samples ab Start, Phasenversatz in Radiant um den Offset."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "start",
+                    "period",
+                    "periodCount",
+                    "phase",
+                    "amplitude",
+                    "offset"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "square",
+                  "label": {
+                    "en": "Square",
+                    "de": "Rechteck"
+                  },
+                  "description": {
+                    "en": "Writes a square wave over Period × Period Count samples from Start, phase in radians around the offset.",
+                    "de": "Schreibt eine Rechteckwelle über Periode × Periodenanzahl Samples ab Start, Phasenversatz in Radiant um den Offset."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "start",
+                    "period",
+                    "periodCount",
+                    "phase",
+                    "amplitude",
+                    "offset"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "sawtooth",
+                  "label": {
+                    "en": "Sawtooth",
+                    "de": "Sägezahn"
+                  },
+                  "description": {
+                    "en": "Writes a sawtooth over Period × Period Count samples from Start, phase in radians around the offset.",
+                    "de": "Schreibt eine Sägezahnkurve über Periode × Periodenanzahl Samples ab Start, Phasenversatz in Radiant um den Offset."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "start",
+                    "period",
+                    "periodCount",
+                    "phase",
+                    "amplitude",
+                    "offset"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "randomUniform",
+                  "label": {
+                    "en": "Random Uniform",
+                    "de": "Zufall (gleichverteilt)"
+                  },
+                  "description": {
+                    "en": "Fills the range with values drawn uniformly between the minimum and the maximum.",
+                    "de": "Füllt den Bereich mit gleichverteilten Zufallswerten zwischen Minimum und Maximum."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "min",
+                    "max"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "randomNormal",
+                  "label": {
+                    "en": "Random Normal",
+                    "de": "Zufall (normalverteilt)"
+                  },
+                  "description": {
+                    "en": "Fills the range with normally distributed values, clamped to the minimum and maximum.",
+                    "de": "Füllt den Bereich mit normalverteilten Zufallswerten, begrenzt auf Minimum und Maximum."
+                  },
+                  "activeInputs": [
+                    "in",
+                    "min",
+                    "max",
+                    "mean",
+                    "stdDev"
+                  ],
+                  "activeControls": [
+                    "inplace",
+                    "clamp"
+                  ],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "indexMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Index Mode",
+                "de": "Index-Modus"
+              },
+              "description": {
+                "en": "How an out-of-range index is resolved, and whether an overrunning sub-array wraps to the beginning or stops at the end. Shift slides the array by the full deficit of an out-of-range index, writes on the edge it slid towards, and fills only the slots the slide vacates with Fill Value.",
+                "de": "Wie ein Index außerhalb des Bereichs aufgelöst wird und ob ein überlaufendes Teilarray an den Anfang umläuft oder am Ende stoppt. Verschieben verschiebt das Array um das volle Defizit eines Index außerhalb des Bereichs, schreibt auf der Kante, zu der verschoben wurde, und füllt nur die freigegebenen Stellen mit dem Füllwert."
+              },
+              "default": "clamp",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "clamp",
+                  "label": {
+                    "en": "Clamp",
+                    "de": "Begrenzen"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "wrap",
+                  "label": {
+                    "en": "Wrap",
+                    "de": "Umlauf"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "shift",
+                  "label": {
+                    "en": "Shift",
+                    "de": "Verschieben"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "inplace",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "In-Place",
+                "de": "In-Place"
+              },
+              "description": {
+                "en": "Write into the input array instead of modifying a copy.",
+                "de": "In das Eingabe-Array schreiben statt in eine Kopie."
+              },
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "clamp",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Clamp",
+                "de": "Clamp"
+              },
+              "description": {
+                "en": "Clamp the result to 0..1.",
+                "de": "Ergebnis auf 0..1 begrenzen."
+              },
+              "default": false,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "setType": "set",
+            "indexMode": "clamp",
+            "inplace": false,
+            "clamp": false
+          },
+          "seededInputValues": {
+            "index": 0,
+            "value": 0,
+            "start": 0,
+            "width": -1,
+            "stepWidth": 1,
+            "numSteps": 2,
+            "min": 0,
+            "max": 1,
+            "period": 30,
+            "periodCount": 1,
+            "phase": 0,
+            "amplitude": 0.5,
+            "offset": 0.5,
+            "mean": 0.5,
+            "stdDev": 0.15,
+            "fillValue": 0
+          }
+        },
+        {
+          "typeId": "vars.random-value",
+          "localTypeId": "random-value",
+          "packageId": "vars",
+          "title": {
+            "en": "Random Value",
+            "de": "Zufallswert"
+          },
+          "category": "data",
+          "icon": "icons/casino_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Emits one uniform or normal sample per pass, as a float or a rounded integer.",
+            "de": "Gibt pro Durchlauf einen gleich- oder normalverteilten Zufallswert als Gleitkommazahl oder gerundete Ganzzahl aus."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "min",
+              "name": {
+                "en": "Min",
+                "de": "Min"
+              },
+              "description": {
+                "en": "Lowest output value (uniform range or normal cut).",
+                "de": "Niedrigster Ausgabewert (Bereich der Gleichverteilung oder Grenze der Normalverteilung)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "distribution=uniform",
+                "distribution=normal"
+              ],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "max",
+              "name": {
+                "en": "Max",
+                "de": "Max"
+              },
+              "description": {
+                "en": "Highest output value (uniform range or normal cut).",
+                "de": "Höchster Ausgabewert (Bereich der Gleichverteilung oder Grenze der Normalverteilung)."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "distribution=uniform",
+                "distribution=normal"
+              ],
+              "always": true
+            },
+            {
+              "index": 2,
+              "id": "mean",
+              "name": {
+                "en": "Mean",
+                "de": "Mittelwert"
+              },
+              "description": {
+                "en": "Mean of the normal distribution.",
+                "de": "Mittelwert der Normalverteilung."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "distribution=normal"
+              ],
+              "always": false
+            },
+            {
+              "index": 3,
+              "id": "stdDev",
+              "name": {
+                "en": "Std. Dev.",
+                "de": "Std.-Abw."
+              },
+              "description": {
+                "en": "Standard deviation of the normal distribution.",
+                "de": "Standardabweichung der Normalverteilung."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [
+                "distribution=normal"
+              ],
+              "always": false
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "out",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "One random sample per pass.",
+                "de": "Ein Zufallswert pro Durchlauf."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "loop",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "distribution",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Distribution",
+                "de": "Verteilung"
+              },
+              "description": {
+                "en": "Distribution to sample from: a uniform range or a normal distribution cut to the range.",
+                "de": "Verteilung, aus der gezogen wird: ein Gleichverteilungsbereich oder eine auf den Bereich begrenzte Normalverteilung."
+              },
+              "default": "uniform",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": true,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "uniform",
+                  "label": {
+                    "en": "Uniform",
+                    "de": "Gleichverteilung"
+                  },
+                  "description": {
+                    "en": "Draws one value evenly distributed between Min and Max.",
+                    "de": "Zieht einen gleichverteilten Wert zwischen Min und Max."
+                  },
+                  "activeInputs": [
+                    "min",
+                    "max"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "normal",
+                  "label": {
+                    "en": "Normal",
+                    "de": "Normalverteilung"
+                  },
+                  "description": {
+                    "en": "Draws one value around Mean with the spread of Std. Dev., cut to the Min..Max range.",
+                    "de": "Zieht einen Wert um Mittelwert mit der Streuung von Std.-Abw., begrenzt auf den Bereich Min..Max."
+                  },
+                  "activeInputs": [
+                    "min",
+                    "max",
+                    "mean",
+                    "stdDev"
+                  ],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "valueType",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Value Type",
+                "de": "Werttyp"
+              },
+              "description": {
+                "en": "Float returns the raw sample, Integer rounds it to the nearest whole number.",
+                "de": "Gleitkomma liefert den Rohwert, Ganzzahl rundet auf die nächste ganze Zahl."
+              },
+              "default": "float",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "float",
+                  "label": {
+                    "en": "Float",
+                    "de": "Gleitkomma"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "int",
+                  "label": {
+                    "en": "Integer",
+                    "de": "Ganzzahl"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "distribution": "uniform",
+            "valueType": "float"
+          },
+          "seededInputValues": {
+            "min": 0,
+            "max": 1,
+            "mean": 0.5,
+            "stdDev": 0.15
+          }
+        },
+        {
+          "typeId": "vars.random-seed",
+          "localTypeId": "random-seed",
+          "packageId": "vars",
+          "title": {
+            "en": "Random Seed",
+            "de": "Zufalls-Seed"
+          },
+          "category": "data",
+          "icon": "icons/key_24dp.svg",
+          "executionPhase": "loop",
+          "info": {
+            "en": "Seeds the random generator all random nodes share, once per enabled/seed change.",
+            "de": "Setzt den Zufallsgenerator, den alle Zufallsknoten teilen, einmal pro Änderung von Aktivierung oder Seed."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiv"
+              },
+              "description": {
+                "en": "Applies the seed while enabled.",
+                "de": "Setzt den Seed, solange der Eingang aktiviert ist."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "seed",
+              "name": {
+                "en": "Seed",
+                "de": "Seed"
+              },
+              "description": {
+                "en": "Seed value for the shared random generator.",
+                "de": "Seed-Wert für den gemeinsamen Zufallsgenerator."
+              },
+              "allowedTypes": [
+                "float",
+                "int"
+              ],
+              "initialTypes": [
+                "float",
+                "int"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [],
+          "seededControlValues": {},
+          "seededInputValues": {
+            "enabled": true,
+            "seed": 0
+          }
+        },
+        {
+          "typeId": "vars.signal-post",
+          "localTypeId": "signal-post",
+          "packageId": "vars",
+          "title": {
+            "en": "Post Signal",
+            "de": "Signal senden"
+          },
+          "category": "data",
+          "icon": "icons/notifications_active_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Posts a named pulse signal that event-triggered graphs can wait on.",
+            "de": "Sendet ein benanntes Pulssignal, auf das ereignisgesteuerte Graphen warten können."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, the node neither posts nor advances its edge state.",
+                "de": "Wenn deaktiviert, sendet der Knoten nichts und aktualisiert seinen Flankenzustand nicht."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "fire",
+              "name": {
+                "en": "Fire",
+                "de": "Auslösen"
+              },
+              "description": {
+                "en": "Value whose rising edge posts the signal.",
+                "de": "Wert, dessen steigende Flanke das Signal sendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "loop",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "signal",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Signal",
+                "de": "Signal"
+              },
+              "description": {
+                "en": "Use an existing signal, leave it unset to disable the node, or define a new one.",
+                "de": "Vorhandenes Signal verwenden, leer lassen zum Deaktivieren oder ein neues definieren."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": true,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "signalNames",
+              "options": []
+            },
+            {
+              "id": "customSignal",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Signal name",
+                "de": "Signalname"
+              },
+              "description": {
+                "en": "Signal name used when \"Define signal…\" is selected above.",
+                "de": "Signalname, der verwendet wird, wenn oben „Signal definieren…“ ausgewählt ist."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "once",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Only on rising edge",
+                "de": "Nur bei steigender Flanke"
+              },
+              "description": {
+                "en": "When unchecked, the signal posts on every run while fire is true.",
+                "de": "Wenn deaktiviert, wird das Signal bei jedem Durchlauf gesendet, solange „Auslösen“ aktiv ist."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "signal": "",
+            "customSignal": "",
+            "once": true
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "fire": false
+          }
+        }
+      ]
+    }
+  ]
+}

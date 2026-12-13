@@ -239,6 +239,12 @@ skip them through `isFunctionGraphManagedNodeType()` instead of failing the uplo
 `Node type not found`. Their work is validated on the callee graph, which is part of the same
 collection.
 
+A node whose type resolves nowhere else is a **placeholder** in the editor (it draws no ports and
+carries the missing-type message in its body) and fails these same gates with **one** error per node,
+`Node type not found: <typeId>`, reported with the type and the node id it belongs to. The upload
+throws before any file is written, so a package that is merely missing from the editor cannot reach the
+device as silently broken generated code.
+
 ### Embedded Runtime Metadata Detection (Phase 8)
 
 During `refreshDeviceInfo()`, `DeviceDeployment` queries runtime metadata through

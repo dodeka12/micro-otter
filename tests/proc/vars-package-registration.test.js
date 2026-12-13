@@ -22,7 +22,7 @@ describe('vars package registration', () => {
 
     it('ships the signals runtime and the bumped version', () => {
         const manifest = readJson('src/micro_otter/nodes/device/node_pkgs/vars/manifest.json');
-        assert.equal(manifest.version, '0.70.0');
+        assert.equal(manifest.version, '0.72.1');
         assert.ok(
             manifest.variants.py.mpAssets['*'].includes('otter_vars/signals.py'),
             'expected otter_vars/signals.py in the py variant assets'

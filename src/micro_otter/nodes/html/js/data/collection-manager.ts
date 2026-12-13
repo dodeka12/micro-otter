@@ -5,8 +5,10 @@ import { CollectionStore } from './collection-store.js';
 import { NodeGraph } from './node-graph.js';
 import { validateNodeCapabilities } from '../core/node-capability-validator.js';
 import { validateGraphResources } from '../core/graph-resource-validator.js';
+import { createMissingNodeTypeIssue } from '../core/missing-node-type-issue.js';
+import { isFunctionGraphManagedNodeType } from './graph-function-nodes.js';
 import DeviceTargetInfo from './device-target.js';
-import { collectRuntimeDefinitionNodePatches } from './runtime-node-definition-migration.js';
+import { createNodeDefinitionLookup } from './node-definition-resolver.js';
 import { generateUuidV4 } from './uuid.js';
 import { AppPayload } from '../core/app-event.js';
 import { AppEventEmitter } from '../core/app-event-emitter.js';
@@ -225,42 +227,6 @@ export class CollectionManager extends AppEventEmitter {
         }
     }
 
-    #summarizeChangedFields(
-        diagnostics: Array<{ changedFields?: unknown; nodeId?: unknown }> = []
-    ): {
-        totalNodes: number;
-        fieldCounts: Record<string, number>;
-        sample: Array<{ nodeId: string; changedFields: string[] }>;
-    } {
-        const fieldCounts: Record<string, number> = {};
-        const sample: Array<{ nodeId: string; changedFields: string[] }> = [];
-
-        diagnostics.forEach((entry) => {
-            const changedFields = Array.isArray(entry?.changedFields)
-                ? entry.changedFields.filter((field): field is string => typeof field === 'string')
-                : [];
-
-            changedFields.forEach((field) => {
-                fieldCounts[field] = (fieldCounts[field] || 0) + 1;
-            });
-
-            if (sample.length >= 5) {
-                return;
-            }
-            const nodeId =
-                typeof entry?.nodeId === 'string' && entry.nodeId.trim()
-                    ? entry.nodeId
-                    : '(unknown-node)';
-            sample.push({ nodeId, changedFields });
-        });
-
-        return {
-            totalNodes: diagnostics.length,
-            fieldCounts,
-            sample,
-        };
-    }
-
     constructor({
         collections = null,
         collectionStore = null,
@@ -337,47 +303,50 @@ export class CollectionManager extends AppEventEmitter {
         return this.#runtimeCollection.getRuntime(runtimeId);
     }
 
-    #applyRuntimeDefinitionMigration(collection: Collection): boolean {
+    /**
+     * Install the definition lookup this collection's nodes hydrate through.
+     *
+     * The lookup resolves the app-provided function-graph ids from the collection itself and
+     * every package type from the collection's runtime, so the collection can hydrate its
+     * nodes without reaching into a runtime. Hydration is quiet (Locked Decision 3): a clean
+     * document keeps its version, which is what stops a package update from looking like an
+     * edit on the next load.
+     *
+     * @param collection - Collection that was just loaded.
+     * @returns Whether the collection was already dirty before hydration, for the debug log.
+     * @private
+     */
+    #hydrateCollectionFromDefinitions(collection: Collection): boolean {
+        const wasDirty = collection.getVersion().isDirty();
+
         const runtime = this.#getRuntimeForCollection(collection);
         const getNodeType = runtime?.getNodeType;
         if (typeof getNodeType !== 'function') {
-            this.#debugLog('migration-skipped-no-runtime', {
+            this.#debugLog('hydration-skipped-no-runtime', {
                 collectionId: collection.getId(),
                 runtimeId: collection.getDeviceRuntimeId(),
+                wasDirty,
             });
-            return false;
+            return wasDirty;
         }
 
-        let hasChanges = false;
-        collection.getGraphArray().forEach((graph) => {
-            const { patches, updatedNodeIds, diagnostics } = collectRuntimeDefinitionNodePatches({
-                nodes: graph.getNodes() as Record<string, unknown>[],
-                getNodeType: (typeId) => (getNodeType.call(runtime, typeId) as any) || null,
-            });
+        // The runtime method reads its own package set, so it is bound back to the runtime.
+        const resolveRuntimeType = (typeId: string) => getNodeType.call(runtime, typeId) || null;
+        collection.setNodeTypeDefinitionLookup(
+            createNodeDefinitionLookup({
+                getNodeType: resolveRuntimeType,
+                collection,
+            })
+        );
 
-            this.#debugLog('migration-evaluated-graph', {
-                collectionId: collection.getId(),
-                graphId: graph.getId(),
-                patchCount: patches.length,
-                updatedNodeIds,
-                changedFieldSummary: this.#summarizeChangedFields(diagnostics),
-                diagnostics,
-            });
-
-            patches.forEach((entry) => {
-                graph.updateNode(entry.nodeId, entry.patch);
-                hasChanges = true;
-            });
-
-            if (
-                updatedNodeIds.length > 0 &&
-                typeof (graph as any).recomputeDynamicConnectorTyping === 'function'
-            ) {
-                (graph as any).recomputeDynamicConnectorTyping(updatedNodeIds);
-            }
+        this.#debugLog('hydration-applied', {
+            collectionId: collection.getId(),
+            runtimeId: collection.getDeviceRuntimeId(),
+            graphCount: collection.getGraphArray().length,
+            wasDirty,
         });
 
-        return hasChanges;
+        return wasDirty;
     }
 
     async loadCollection(collectionId: string): Promise<Collection | null> {
@@ -389,7 +358,7 @@ export class CollectionManager extends AppEventEmitter {
         }
         const loaded = await this.#collectionStore.getCollection(collectionId);
         if (loaded) {
-            const hadMigrationChanges = this.#applyRuntimeDefinitionMigration(loaded);
+            const wasAlreadyDirty = this.#hydrateCollectionFromDefinitions(loaded);
             // A variable or interrupt reference may outlive its declaration across a reload: reset
             // dangling references so the graph never opens in a state that no picker can reproduce.
             loaded.reconcileVarReferences();
@@ -398,7 +367,7 @@ export class CollectionManager extends AppEventEmitter {
                 const wasBumped = loaded.bumpVersionIfDirty() === true;
                 this.#debugLog('loadCollection-bump-evaluated', {
                     collectionId: loaded.getId(),
-                    hadMigrationChanges,
+                    wasAlreadyDirty,
                     wasBumped,
                     nextVersion: loaded.getVersionString(),
                     dirty: loaded.getVersion().dirty,
@@ -457,14 +426,14 @@ export class CollectionManager extends AppEventEmitter {
         const storedCollections = await this.#collectionStore.listCollections();
         this.#collections.clear();
         for (const collection of storedCollections) {
-            const hadMigrationChanges = this.#applyRuntimeDefinitionMigration(collection);
+            const wasAlreadyDirty = this.#hydrateCollectionFromDefinitions(collection);
             collection.reconcileVarReferences();
             collection.reconcileIrqReferences();
             if (typeof collection.bumpVersionIfDirty === 'function') {
                 const wasBumped = collection.bumpVersionIfDirty() === true;
                 this.#debugLog('loadCollections-bump-evaluated', {
                     collectionId: collection.getId(),
-                    hadMigrationChanges,
+                    wasAlreadyDirty,
                     wasBumped,
                     nextVersion: collection.getVersionString(),
                     dirty: collection.getVersion().dirty,
@@ -813,6 +782,21 @@ export class CollectionManager extends AppEventEmitter {
                 }
                 const nodeType = runtime.getNodeType?.(typeId) || null;
                 if (!nodeType) {
+                    // A type the runtime does not provide is a placeholder in the editor, and a
+                    // transpile of one can only produce a firmware that fails at import. Report it
+                    // once per node, with the same message the node's tooltip shows. The
+                    // function-graph-managed ids are app-provided on purpose: the transpiler
+                    // generates them from the owning collection, so their absence is expected.
+                    if (!isFunctionGraphManagedNodeType(typeId)) {
+                        const nodeId = (node as { id?: unknown }).id;
+                        const issue = createMissingNodeTypeIssue({
+                            nodeId: typeof nodeId === 'string' ? nodeId : null,
+                            typeId,
+                        });
+                        errors.push(
+                            `${graphName} → node '${String(nodeId)}' (${typeId}): ${issue.message}`
+                        );
+                    }
                     continue;
                 }
                 const validation = validateNodeCapabilities({

@@ -59,4 +59,8 @@ git add <implementation files> <plan file>
 git commit -S -m "<message>"
 ```
 
+This skill commits and stops. Pushing, tagging, merging and opening a pull request are separate steps the
+user asks for; during a plan implementation they are always the user's own (see the `implement-plan`
+skill, *Scope of a plan implementation*).
+
 Commits must be signed (`commit.gpgsign=true`). If running in a non-interactive terminal the sign step can fail on the passphrase prompt — do **not** fall back to `--no-gpg-sign`; hand the command to the user to run in an interactive terminal instead (see the `git-terminal-workflow` skill).

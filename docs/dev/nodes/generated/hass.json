@@ -1,0 +1,3102 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "name": "micro-otter node-docs",
+    "module": "micro_otter.tools.node_docs"
+  },
+  "packages": [
+    {
+      "id": "hass",
+      "name": "Home Assistant",
+      "version": "0.20.0",
+      "types": [
+        {
+          "typeId": "hass.hass-bridge",
+          "localTypeId": "hass-bridge",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Bridge",
+            "de": "HA-Bruecke"
+          },
+          "category": "hass",
+          "icon": "icons/home_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Announces this device and its entities to Home Assistant.",
+            "de": "Kuendigt dieses Geraet und seine Entitaeten bei Home Assistant an."
+          },
+          "inputs": [],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "deviceId",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Device ID",
+                "de": "Geraete-ID"
+              },
+              "description": {
+                "en": "Stable device identifier used in every topic and unique id, e.g. otter-kitchen.",
+                "de": "Stabile Geraete-ID in jedem Topic und jeder eindeutigen ID, z. B. otter-kitchen."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "deviceName",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Device Name",
+                "de": "Geraetename"
+              },
+              "description": {
+                "en": "Name of the Home Assistant device card. Empty uses the device id.",
+                "de": "Name der Home-Assistant-Geraetekarte. Leer verwendet die Geraete-ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "discoveryPrefix",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Discovery Prefix",
+                "de": "Discovery-Praefix"
+              },
+              "description": {
+                "en": "Home Assistant discovery prefix.",
+                "de": "Discovery-Praefix von Home Assistant."
+              },
+              "default": "homeassistant",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "topicPrefix",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Topic Prefix",
+                "de": "Topic-Praefix"
+              },
+              "description": {
+                "en": "Prefix of the state, command and availability topics.",
+                "de": "Praefix der Status-, Kommando- und Verfuegbarkeits-Topics."
+              },
+              "default": "otter",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "availability",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Availability",
+                "de": "Verfuegbarkeit"
+              },
+              "description": {
+                "en": "Announce an availability topic and configure a last will.",
+                "de": "Ein Verfuegbarkeits-Topic ankuendigen und ein Testament konfigurieren."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "will",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Last Will",
+                "de": "Testament"
+              },
+              "description": {
+                "en": "Let the broker publish offline when the link dies uncleanly.",
+                "de": "Den Broker offline veroeffentlichen lassen, wenn die Verbindung unsauber abbricht."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "manufacturer",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Manufacturer",
+                "de": "Hersteller"
+              },
+              "description": {
+                "en": "Manufacturer shown on the device card.",
+                "de": "Hersteller auf der Geraetekarte."
+              },
+              "default": "Micro-Otter",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "model",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Model",
+                "de": "Modell"
+              },
+              "description": {
+                "en": "Optional model shown on the device card.",
+                "de": "Optionales Modell auf der Geraetekarte."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "swVersion",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "SW Version",
+                "de": "SW-Version"
+              },
+              "description": {
+                "en": "Optional software version shown on the device card.",
+                "de": "Optionale Softwareversion auf der Geraetekarte."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "deviceId": "",
+            "deviceName": "",
+            "discoveryPrefix": "homeassistant",
+            "topicPrefix": "otter",
+            "availability": true,
+            "will": true,
+            "manufacturer": "Micro-Otter",
+            "model": "",
+            "swVersion": ""
+          },
+          "seededInputValues": {}
+        },
+        {
+          "typeId": "hass.hass-availability",
+          "localTypeId": "hass-availability",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Availability",
+            "de": "HA-Verfuegbarkeit"
+          },
+          "category": "hass",
+          "icon": "icons/cloud_alert_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Publishes one named availability flag that entities can reference.",
+            "de": "Veroeffentlicht ein benanntes Verfuegbarkeits-Flag, das Entitaeten referenzieren koennen."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no state is published to Home Assistant.",
+                "de": "Wenn deaktiviert, wird kein Status an Home Assistant gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Available",
+                "de": "Verfuegbar"
+              },
+              "description": {
+                "en": "Publishes online when true and offline when false.",
+                "de": "Veroeffentlicht online bei true und offline bei false."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "id",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Availability ID",
+                "de": "Verfuegbarkeits-ID"
+              },
+              "description": {
+                "en": "Flag id appended to the device availability topic. Entities reference the flag by this id.",
+                "de": "Flag-ID, die an das Geraete-Verfuegbarkeits-Topic angehaengt wird. Entitaeten referenzieren das Flag ueber diese ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "id": ""
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": false
+          }
+        },
+        {
+          "typeId": "hass.hass-sensor",
+          "localTypeId": "hass-sensor",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Sensor",
+            "de": "HA-Sensor"
+          },
+          "category": "hass",
+          "icon": "icons/sensors_krx_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Announces a measurement sensor to Home Assistant.",
+            "de": "Kuendigt einen Messwertsensor bei Home Assistant an."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no state is published to Home Assistant.",
+                "de": "Wenn deaktiviert, wird kein Status an Home Assistant gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value published as the entity state.",
+                "de": "Wert, der als Status der Entitaet veroeffentlicht wird."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "string"
+              ],
+              "initialTypes": [
+                "float",
+                "int",
+                "bool",
+                "string"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "objectId",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Object ID",
+                "de": "Objekt-ID"
+              },
+              "description": {
+                "en": "Unique object name inside the component, e.g. temperature. Used to build the topics and the unique id.",
+                "de": "Eindeutiger Objektname innerhalb der Komponente, z. B. temperature. Wird fuer Topics und die eindeutige ID verwendet."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Display name of the entity. Empty uses the object id.",
+                "de": "Anzeigename der Entitaet. Leer verwendet die Objekt-ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "icon",
+              "type": "icon",
+              "origin": "control",
+              "label": {
+                "en": "Icon",
+                "de": "Symbol"
+              },
+              "description": {
+                "en": "Optional Material Design icon, e.g. mdi:thermometer.",
+                "de": "Optionales Material-Design-Symbol, z. B. mdi:thermometer."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "availabilityMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Availability Mode",
+                "de": "Verfuegbarkeitsmodus"
+              },
+              "description": {
+                "en": "How the device flag and the selected flags combine. Only used when at least one flag is selected.",
+                "de": "Wie Geraete-Flag und ausgewaehlte Flags kombiniert werden. Wird nur genutzt, wenn mindestens ein Flag ausgewaehlt ist."
+              },
+              "default": "all",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "all",
+                  "label": {
+                    "en": "All must be online",
+                    "de": "Alle muessen online sein"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "any",
+                  "label": {
+                    "en": "Any online",
+                    "de": "Beliebig einer online"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "latest",
+                  "label": {
+                    "en": "Latest wins",
+                    "de": "Letzter gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "availabilityFlags",
+              "type": "multi-dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Available Flags",
+                "de": "Verfuegbarkeits-Flags"
+              },
+              "description": {
+                "en": "Availability topics this entity follows. Device is selected by default; an empty list announces no availability.",
+                "de": "Verfuegbarkeits-Topics, denen diese Entitaet folgt. Geraet ist standardmaessig ausgewaehlt; eine leere Liste kuendigt keine Verfuegbarkeit an."
+              },
+              "default": [
+                "__device__"
+              ],
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "availabilityRefs",
+              "options": []
+            },
+            {
+              "id": "deviceClass",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Device Class",
+                "de": "Geraeteklasse"
+              },
+              "description": {
+                "en": "Optional Home Assistant device class, e.g. temperature or humidity.",
+                "de": "Optionale Home-Assistant-Geraeteklasse, z. B. temperature oder humidity."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "unit",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Unit",
+                "de": "Einheit"
+              },
+              "description": {
+                "en": "Optional unit of measurement, e.g. C or %.",
+                "de": "Optionale Masseinheit, z. B. C oder %."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "stateClass",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "State Class",
+                "de": "Statusklasse"
+              },
+              "description": {
+                "en": "Optional state class, required for long-term statistics.",
+                "de": "Optionale Statusklasse, erforderlich fuer Langzeitstatistiken."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "",
+                  "label": {
+                    "en": "None",
+                    "de": "Keine"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "measurement",
+                  "label": {
+                    "en": "Measurement",
+                    "de": "Messwert"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "total",
+                  "label": {
+                    "en": "Total",
+                    "de": "Gesamt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "total_increasing",
+                  "label": {
+                    "en": "Total increasing",
+                    "de": "Gesamt steigend"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "expireAfter",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Expire After",
+                "de": "Verfaellt nach"
+              },
+              "description": {
+                "en": "Seconds after which Home Assistant marks the entity unavailable. 0 disables it. The bridge repeats the current value every half window while the device runs, so this is a liveness check, not a replacement for the availability flags.",
+                "de": "Sekunden, nach denen Home Assistant die Entitaet als nicht verfuegbar markiert. 0 deaktiviert dies. Die Bridge wiederholt den aktuellen Wert waehrend der Laufzeit alle halbe Fensterlaenge; dies ist eine Lebenszeichen-Pruefung und kein Ersatz fuer die Verfuegbarkeits-Flags."
+              },
+              "default": 0,
+              "min": 0,
+              "max": 86400,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "objectId": "",
+            "name": "",
+            "icon": "",
+            "availabilityMode": "all",
+            "availabilityFlags": [
+              "__device__"
+            ],
+            "deviceClass": "",
+            "unit": "",
+            "stateClass": "",
+            "expireAfter": 0
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": 0
+          }
+        },
+        {
+          "typeId": "hass.hass-binary-sensor",
+          "localTypeId": "hass-binary-sensor",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Binary Sensor",
+            "de": "HA-Binaersensor"
+          },
+          "category": "hass",
+          "icon": "icons/binary_sensor_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Announces a binary sensor (open/closed, motion, ...) to Home Assistant.",
+            "de": "Kuendigt einen Binaersensor (offen/geschlossen, Bewegung, ...) bei Home Assistant an."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no state is published to Home Assistant.",
+                "de": "Wenn deaktiviert, wird kein Status an Home Assistant gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value published as the entity state.",
+                "de": "Wert, der als Status der Entitaet veroeffentlicht wird."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [],
+          "controls": [
+            {
+              "id": "objectId",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Object ID",
+                "de": "Objekt-ID"
+              },
+              "description": {
+                "en": "Unique object name inside the component, e.g. temperature. Used to build the topics and the unique id.",
+                "de": "Eindeutiger Objektname innerhalb der Komponente, z. B. temperature. Wird fuer Topics und die eindeutige ID verwendet."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Display name of the entity. Empty uses the object id.",
+                "de": "Anzeigename der Entitaet. Leer verwendet die Objekt-ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "icon",
+              "type": "icon",
+              "origin": "control",
+              "label": {
+                "en": "Icon",
+                "de": "Symbol"
+              },
+              "description": {
+                "en": "Optional Material Design icon, e.g. mdi:thermometer.",
+                "de": "Optionales Material-Design-Symbol, z. B. mdi:thermometer."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "availabilityMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Availability Mode",
+                "de": "Verfuegbarkeitsmodus"
+              },
+              "description": {
+                "en": "How the device flag and the selected flags combine. Only used when at least one flag is selected.",
+                "de": "Wie Geraete-Flag und ausgewaehlte Flags kombiniert werden. Wird nur genutzt, wenn mindestens ein Flag ausgewaehlt ist."
+              },
+              "default": "all",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "all",
+                  "label": {
+                    "en": "All must be online",
+                    "de": "Alle muessen online sein"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "any",
+                  "label": {
+                    "en": "Any online",
+                    "de": "Beliebig einer online"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "latest",
+                  "label": {
+                    "en": "Latest wins",
+                    "de": "Letzter gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "availabilityFlags",
+              "type": "multi-dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Available Flags",
+                "de": "Verfuegbarkeits-Flags"
+              },
+              "description": {
+                "en": "Availability topics this entity follows. Device is selected by default; an empty list announces no availability.",
+                "de": "Verfuegbarkeits-Topics, denen diese Entitaet folgt. Geraet ist standardmaessig ausgewaehlt; eine leere Liste kuendigt keine Verfuegbarkeit an."
+              },
+              "default": [
+                "__device__"
+              ],
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "availabilityRefs",
+              "options": []
+            },
+            {
+              "id": "deviceClass",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Device Class",
+                "de": "Geraeteklasse"
+              },
+              "description": {
+                "en": "Optional Home Assistant device class.",
+                "de": "Optionale Home-Assistant-Geraeteklasse."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "",
+                  "label": {
+                    "en": "None",
+                    "de": "Keine"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "motion",
+                  "label": {
+                    "en": "Motion",
+                    "de": "Bewegung"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "door",
+                  "label": {
+                    "en": "Door",
+                    "de": "Tuer"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "window",
+                  "label": {
+                    "en": "Window",
+                    "de": "Fenster"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "moisture",
+                  "label": {
+                    "en": "Moisture",
+                    "de": "Feuchtigkeit"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "smoke",
+                  "label": {
+                    "en": "Smoke",
+                    "de": "Rauch"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "connectivity",
+                  "label": {
+                    "en": "Connectivity",
+                    "de": "Konnektivitaet"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "expireAfter",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Expire After",
+                "de": "Verfaellt nach"
+              },
+              "description": {
+                "en": "Seconds after which Home Assistant marks the entity unavailable. 0 disables it. The bridge repeats the current value every half window while the device runs, so this is a liveness check, not a replacement for the availability flags.",
+                "de": "Sekunden, nach denen Home Assistant die Entitaet als nicht verfuegbar markiert. 0 deaktiviert dies. Die Bridge wiederholt den aktuellen Wert waehrend der Laufzeit alle halbe Fensterlaenge; dies ist eine Lebenszeichen-Pruefung und kein Ersatz fuer die Verfuegbarkeits-Flags."
+              },
+              "default": 0,
+              "min": 0,
+              "max": 86400,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "objectId": "",
+            "name": "",
+            "icon": "",
+            "availabilityMode": "all",
+            "availabilityFlags": [
+              "__device__"
+            ],
+            "deviceClass": "",
+            "expireAfter": 0
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": false
+          }
+        },
+        {
+          "typeId": "hass.hass-number",
+          "localTypeId": "hass-number",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Number",
+            "de": "HA-Zahl"
+          },
+          "category": "hass",
+          "icon": "icons/123_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Announces a settable number to Home Assistant. Authority chooses whether the Value output follows the device input (Device) or keeps the last Home Assistant command; Report State decides whether that value is published back as the state.",
+            "de": "Kuendigt eine einstellbare Zahl bei Home Assistant an. Zustaendigkeit entscheidet, ob der Ausgang Wert dem Geraeteeingang (Geraet) folgt oder den letzten Befehl von Home Assistant behaelt; Status melden entscheidet, ob dieser Wert als Status zurueckgemeldet wird."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no state is published to Home Assistant.",
+                "de": "Wenn deaktiviert, wird kein Status an Home Assistant gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value published as the entity state.",
+                "de": "Wert, der als Status der Entitaet veroeffentlicht wird."
+              },
+              "allowedTypes": [
+                "float",
+                "int",
+                "bool",
+                "string"
+              ],
+              "initialTypes": [
+                "float",
+                "int",
+                "bool",
+                "string"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value of the entity: the input while Authority is Device, the last Home Assistant command while Authority is Home Assistant.",
+                "de": "Wert der Entitaet: der Eingang bei Zustaendigkeit Geraet, der letzte Befehl von Home Assistant bei Zustaendigkeit Home Assistant."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "command",
+              "name": {
+                "en": "Command",
+                "de": "Befehl"
+              },
+              "description": {
+                "en": "Last value Home Assistant sent, or the input before the first command. While Authority is Home Assistant it repeats the Value output.",
+                "de": "Zuletzt von Home Assistant gesendeter Wert, oder der Eingang vor dem ersten Befehl. Bei Zustaendigkeit Home Assistant wiederholt er den Ausgang Wert."
+              },
+              "allowedTypes": [
+                "float"
+              ],
+              "initialTypes": [
+                "float"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "updated",
+              "name": {
+                "en": "Updated",
+                "de": "Aktualisiert"
+              },
+              "description": {
+                "en": "True for the single cycle in which a new command from Home Assistant arrived (an edge, not a level).",
+                "de": "Wahr fuer den einen Zyklus, in dem ein neuer Befehl von Home Assistant ankam (eine Flanke, kein Pegel)."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "objectId",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Object ID",
+                "de": "Objekt-ID"
+              },
+              "description": {
+                "en": "Unique object name inside the component, e.g. temperature. Used to build the topics and the unique id.",
+                "de": "Eindeutiger Objektname innerhalb der Komponente, z. B. temperature. Wird fuer Topics und die eindeutige ID verwendet."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Display name of the entity. Empty uses the object id.",
+                "de": "Anzeigename der Entitaet. Leer verwendet die Objekt-ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "icon",
+              "type": "icon",
+              "origin": "control",
+              "label": {
+                "en": "Icon",
+                "de": "Symbol"
+              },
+              "description": {
+                "en": "Optional Material Design icon, e.g. mdi:thermometer.",
+                "de": "Optionales Material-Design-Symbol, z. B. mdi:thermometer."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "availabilityMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Availability Mode",
+                "de": "Verfuegbarkeitsmodus"
+              },
+              "description": {
+                "en": "How the device flag and the selected flags combine. Only used when at least one flag is selected.",
+                "de": "Wie Geraete-Flag und ausgewaehlte Flags kombiniert werden. Wird nur genutzt, wenn mindestens ein Flag ausgewaehlt ist."
+              },
+              "default": "all",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "all",
+                  "label": {
+                    "en": "All must be online",
+                    "de": "Alle muessen online sein"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "any",
+                  "label": {
+                    "en": "Any online",
+                    "de": "Beliebig einer online"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "latest",
+                  "label": {
+                    "en": "Latest wins",
+                    "de": "Letzter gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "availabilityFlags",
+              "type": "multi-dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Available Flags",
+                "de": "Verfuegbarkeits-Flags"
+              },
+              "description": {
+                "en": "Availability topics this entity follows. Device is selected by default; an empty list announces no availability.",
+                "de": "Verfuegbarkeits-Topics, denen diese Entitaet folgt. Geraet ist standardmaessig ausgewaehlt; eine leere Liste kuendigt keine Verfuegbarkeit an."
+              },
+              "default": [
+                "__device__"
+              ],
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "availabilityRefs",
+              "options": []
+            },
+            {
+              "id": "authority",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Authority",
+                "de": "Zustaendigkeit"
+              },
+              "description": {
+                "en": "Who owns the value. Device: the Value output always follows the input and a Home Assistant command only appears on Command/Updated. Home Assistant: the Value output keeps the last command.",
+                "de": "Wer den Wert bestimmt. Geraet: der Ausgang Wert folgt immer dem Eingang, ein Befehl von Home Assistant erscheint nur an Befehl/Aktualisiert. Home Assistant: der Ausgang Wert behaelt den letzten Befehl."
+              },
+              "default": "device",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "device",
+                  "label": {
+                    "en": "Device wins",
+                    "de": "Geraet gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "homeassistant",
+                  "label": {
+                    "en": "Home Assistant wins",
+                    "de": "Home Assistant gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "reportState",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Report State",
+                "de": "Status melden"
+              },
+              "description": {
+                "en": "Publish the input as the entity state. Off announces a write-only control: Home Assistant keeps the value the user picked, for settings the device cannot measure.",
+                "de": "Den Eingang als Status der Entitaet veroeffentlichen. Aus kuendigt ein reines Stellglied an: Home Assistant behaelt den vom Benutzer gewaehlten Wert, fuer Einstellungen, die das Geraet nicht messen kann."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "min",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Minimum",
+                "de": "Minimum"
+              },
+              "description": {
+                "en": "Smallest accepted value.",
+                "de": "Kleinster akzeptierter Wert."
+              },
+              "default": 0,
+              "min": -100000,
+              "max": 100000,
+              "step": 0.01,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "max",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Maximum",
+                "de": "Maximum"
+              },
+              "description": {
+                "en": "Largest accepted value.",
+                "de": "Groesster akzeptierter Wert."
+              },
+              "default": 100,
+              "min": -100000,
+              "max": 100000,
+              "step": 0.01,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "step",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Step",
+                "de": "Schrittweite"
+              },
+              "description": {
+                "en": "Increment of the value.",
+                "de": "Schrittweite des Werts."
+              },
+              "default": 1,
+              "min": 0.001,
+              "max": 10000,
+              "step": 0.001,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "mode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Mode",
+                "de": "Modus"
+              },
+              "description": {
+                "en": "How Home Assistant renders the control.",
+                "de": "Wie Home Assistant die Steuerung darstellt."
+              },
+              "default": "auto",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "auto",
+                  "label": {
+                    "en": "Auto",
+                    "de": "Automatisch"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "box",
+                  "label": {
+                    "en": "Box",
+                    "de": "Eingabefeld"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "slider",
+                  "label": {
+                    "en": "Slider",
+                    "de": "Schieberegler"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "unit",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Unit",
+                "de": "Einheit"
+              },
+              "description": {
+                "en": "Optional unit of measurement.",
+                "de": "Optionale Masseinheit."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "objectId": "",
+            "name": "",
+            "icon": "",
+            "availabilityMode": "all",
+            "availabilityFlags": [
+              "__device__"
+            ],
+            "authority": "device",
+            "reportState": true,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "mode": "auto",
+            "unit": ""
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": 0
+          }
+        },
+        {
+          "typeId": "hass.hass-switch",
+          "localTypeId": "hass-switch",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Switch",
+            "de": "HA-Schalter"
+          },
+          "category": "hass",
+          "icon": "icons/switch_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Announces a settable switch to Home Assistant. Authority chooses whether the Value output follows the device input (Device) or keeps the last Home Assistant command; Report State decides whether that value is published back as the state.",
+            "de": "Kuendigt einen einstellbaren Schalter bei Home Assistant an. Zustaendigkeit entscheidet, ob der Ausgang Wert dem Geraeteeingang (Geraet) folgt oder den letzten Befehl von Home Assistant behaelt; Status melden entscheidet, ob dieser Wert als Status zurueckgemeldet wird."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no state is published to Home Assistant.",
+                "de": "Wenn deaktiviert, wird kein Status an Home Assistant gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value published as the entity state.",
+                "de": "Wert, der als Status der Entitaet veroeffentlicht wird."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value of the entity: the input while Authority is Device, the last Home Assistant command while Authority is Home Assistant.",
+                "de": "Wert der Entitaet: der Eingang bei Zustaendigkeit Geraet, der letzte Befehl von Home Assistant bei Zustaendigkeit Home Assistant."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "command",
+              "name": {
+                "en": "Command",
+                "de": "Befehl"
+              },
+              "description": {
+                "en": "Last value Home Assistant sent, or the input before the first command. While Authority is Home Assistant it repeats the Value output.",
+                "de": "Zuletzt von Home Assistant gesendeter Wert, oder der Eingang vor dem ersten Befehl. Bei Zustaendigkeit Home Assistant wiederholt er den Ausgang Wert."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "updated",
+              "name": {
+                "en": "Updated",
+                "de": "Aktualisiert"
+              },
+              "description": {
+                "en": "True for the single cycle in which a new command from Home Assistant arrived (an edge, not a level).",
+                "de": "Wahr fuer den einen Zyklus, in dem ein neuer Befehl von Home Assistant ankam (eine Flanke, kein Pegel)."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "objectId",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Object ID",
+                "de": "Objekt-ID"
+              },
+              "description": {
+                "en": "Unique object name inside the component, e.g. temperature. Used to build the topics and the unique id.",
+                "de": "Eindeutiger Objektname innerhalb der Komponente, z. B. temperature. Wird fuer Topics und die eindeutige ID verwendet."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Display name of the entity. Empty uses the object id.",
+                "de": "Anzeigename der Entitaet. Leer verwendet die Objekt-ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "icon",
+              "type": "icon",
+              "origin": "control",
+              "label": {
+                "en": "Icon",
+                "de": "Symbol"
+              },
+              "description": {
+                "en": "Optional Material Design icon, e.g. mdi:thermometer.",
+                "de": "Optionales Material-Design-Symbol, z. B. mdi:thermometer."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "availabilityMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Availability Mode",
+                "de": "Verfuegbarkeitsmodus"
+              },
+              "description": {
+                "en": "How the device flag and the selected flags combine. Only used when at least one flag is selected.",
+                "de": "Wie Geraete-Flag und ausgewaehlte Flags kombiniert werden. Wird nur genutzt, wenn mindestens ein Flag ausgewaehlt ist."
+              },
+              "default": "all",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "all",
+                  "label": {
+                    "en": "All must be online",
+                    "de": "Alle muessen online sein"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "any",
+                  "label": {
+                    "en": "Any online",
+                    "de": "Beliebig einer online"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "latest",
+                  "label": {
+                    "en": "Latest wins",
+                    "de": "Letzter gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "availabilityFlags",
+              "type": "multi-dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Available Flags",
+                "de": "Verfuegbarkeits-Flags"
+              },
+              "description": {
+                "en": "Availability topics this entity follows. Device is selected by default; an empty list announces no availability.",
+                "de": "Verfuegbarkeits-Topics, denen diese Entitaet folgt. Geraet ist standardmaessig ausgewaehlt; eine leere Liste kuendigt keine Verfuegbarkeit an."
+              },
+              "default": [
+                "__device__"
+              ],
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "availabilityRefs",
+              "options": []
+            },
+            {
+              "id": "authority",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Authority",
+                "de": "Zustaendigkeit"
+              },
+              "description": {
+                "en": "Who owns the value. Device: the Value output always follows the input and a Home Assistant command only appears on Command/Updated. Home Assistant: the Value output keeps the last command.",
+                "de": "Wer den Wert bestimmt. Geraet: der Ausgang Wert folgt immer dem Eingang, ein Befehl von Home Assistant erscheint nur an Befehl/Aktualisiert. Home Assistant: der Ausgang Wert behaelt den letzten Befehl."
+              },
+              "default": "device",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "device",
+                  "label": {
+                    "en": "Device wins",
+                    "de": "Geraet gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "homeassistant",
+                  "label": {
+                    "en": "Home Assistant wins",
+                    "de": "Home Assistant gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "reportState",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Report State",
+                "de": "Status melden"
+              },
+              "description": {
+                "en": "Publish the input as the entity state. Off announces a write-only control: Home Assistant keeps the value the user picked, for settings the device cannot measure.",
+                "de": "Den Eingang als Status der Entitaet veroeffentlichen. Aus kuendigt ein reines Stellglied an: Home Assistant behaelt den vom Benutzer gewaehlten Wert, fuer Einstellungen, die das Geraet nicht messen kann."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "payloadOn",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Payload On",
+                "de": "Payload an"
+              },
+              "description": {
+                "en": "Payload Home Assistant sends and expects for on.",
+                "de": "Payload, den Home Assistant fuer an sendet und erwartet."
+              },
+              "default": "true",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "payloadOff",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Payload Off",
+                "de": "Payload aus"
+              },
+              "description": {
+                "en": "Payload Home Assistant sends and expects for off.",
+                "de": "Payload, den Home Assistant fuer aus sendet und erwartet."
+              },
+              "default": "false",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "objectId": "",
+            "name": "",
+            "icon": "",
+            "availabilityMode": "all",
+            "availabilityFlags": [
+              "__device__"
+            ],
+            "authority": "device",
+            "reportState": true,
+            "payloadOn": "true",
+            "payloadOff": "false"
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": false
+          }
+        },
+        {
+          "typeId": "hass.hass-select",
+          "localTypeId": "hass-select",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Select",
+            "de": "HA-Auswahl"
+          },
+          "category": "hass",
+          "icon": "icons/menu_open_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Announces a selection list to Home Assistant. Authority chooses whether the Value output follows the device input (Device) or keeps the last Home Assistant command; Report State decides whether that value is published back as the state.",
+            "de": "Kuendigt eine Auswahlliste bei Home Assistant an. Zustaendigkeit entscheidet, ob der Ausgang Wert dem Geraeteeingang (Geraet) folgt oder den letzten Befehl von Home Assistant behaelt; Status melden entscheidet, ob dieser Wert als Status zurueckgemeldet wird."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no state is published to Home Assistant.",
+                "de": "Wenn deaktiviert, wird kein Status an Home Assistant gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value published as the entity state.",
+                "de": "Wert, der als Status der Entitaet veroeffentlicht wird."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Value of the entity: the input while Authority is Device, the last Home Assistant command while Authority is Home Assistant.",
+                "de": "Wert der Entitaet: der Eingang bei Zustaendigkeit Geraet, der letzte Befehl von Home Assistant bei Zustaendigkeit Home Assistant."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "command",
+              "name": {
+                "en": "Command",
+                "de": "Befehl"
+              },
+              "description": {
+                "en": "Last value Home Assistant sent, or the input before the first command. While Authority is Home Assistant it repeats the Value output.",
+                "de": "Zuletzt von Home Assistant gesendeter Wert, oder der Eingang vor dem ersten Befehl. Bei Zustaendigkeit Home Assistant wiederholt er den Ausgang Wert."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "updated",
+              "name": {
+                "en": "Updated",
+                "de": "Aktualisiert"
+              },
+              "description": {
+                "en": "True for the single cycle in which a new command from Home Assistant arrived (an edge, not a level).",
+                "de": "Wahr fuer den einen Zyklus, in dem ein neuer Befehl von Home Assistant ankam (eine Flanke, kein Pegel)."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "objectId",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Object ID",
+                "de": "Objekt-ID"
+              },
+              "description": {
+                "en": "Unique object name inside the component, e.g. temperature. Used to build the topics and the unique id.",
+                "de": "Eindeutiger Objektname innerhalb der Komponente, z. B. temperature. Wird fuer Topics und die eindeutige ID verwendet."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Display name of the entity. Empty uses the object id.",
+                "de": "Anzeigename der Entitaet. Leer verwendet die Objekt-ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "icon",
+              "type": "icon",
+              "origin": "control",
+              "label": {
+                "en": "Icon",
+                "de": "Symbol"
+              },
+              "description": {
+                "en": "Optional Material Design icon, e.g. mdi:thermometer.",
+                "de": "Optionales Material-Design-Symbol, z. B. mdi:thermometer."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "availabilityMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Availability Mode",
+                "de": "Verfuegbarkeitsmodus"
+              },
+              "description": {
+                "en": "How the device flag and the selected flags combine. Only used when at least one flag is selected.",
+                "de": "Wie Geraete-Flag und ausgewaehlte Flags kombiniert werden. Wird nur genutzt, wenn mindestens ein Flag ausgewaehlt ist."
+              },
+              "default": "all",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "all",
+                  "label": {
+                    "en": "All must be online",
+                    "de": "Alle muessen online sein"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "any",
+                  "label": {
+                    "en": "Any online",
+                    "de": "Beliebig einer online"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "latest",
+                  "label": {
+                    "en": "Latest wins",
+                    "de": "Letzter gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "availabilityFlags",
+              "type": "multi-dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Available Flags",
+                "de": "Verfuegbarkeits-Flags"
+              },
+              "description": {
+                "en": "Availability topics this entity follows. Device is selected by default; an empty list announces no availability.",
+                "de": "Verfuegbarkeits-Topics, denen diese Entitaet folgt. Geraet ist standardmaessig ausgewaehlt; eine leere Liste kuendigt keine Verfuegbarkeit an."
+              },
+              "default": [
+                "__device__"
+              ],
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "availabilityRefs",
+              "options": []
+            },
+            {
+              "id": "authority",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Authority",
+                "de": "Zustaendigkeit"
+              },
+              "description": {
+                "en": "Who owns the value. Device: the Value output always follows the input and a Home Assistant command only appears on Command/Updated. Home Assistant: the Value output keeps the last command.",
+                "de": "Wer den Wert bestimmt. Geraet: der Ausgang Wert folgt immer dem Eingang, ein Befehl von Home Assistant erscheint nur an Befehl/Aktualisiert. Home Assistant: der Ausgang Wert behaelt den letzten Befehl."
+              },
+              "default": "device",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "device",
+                  "label": {
+                    "en": "Device wins",
+                    "de": "Geraet gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "homeassistant",
+                  "label": {
+                    "en": "Home Assistant wins",
+                    "de": "Home Assistant gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "reportState",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Report State",
+                "de": "Status melden"
+              },
+              "description": {
+                "en": "Publish the input as the entity state. Off announces a write-only control: Home Assistant keeps the value the user picked, for settings the device cannot measure.",
+                "de": "Den Eingang als Status der Entitaet veroeffentlichen. Aus kuendigt ein reines Stellglied an: Home Assistant behaelt den vom Benutzer gewaehlten Wert, fuer Einstellungen, die das Geraet nicht messen kann."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "options",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Options",
+                "de": "Optionen"
+              },
+              "description": {
+                "en": "Comma separated list of selectable options, e.g. low,medium,high.",
+                "de": "Kommagetrennte Liste der Optionen, z. B. low,medium,high."
+              },
+              "default": "low,medium,high",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "objectId": "",
+            "name": "",
+            "icon": "",
+            "availabilityMode": "all",
+            "availabilityFlags": [
+              "__device__"
+            ],
+            "authority": "device",
+            "reportState": true,
+            "options": "low,medium,high"
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": ""
+          }
+        },
+        {
+          "typeId": "hass.hass-text",
+          "localTypeId": "hass-text",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Text",
+            "de": "HA-Text"
+          },
+          "category": "hass",
+          "icon": "icons/text_fields_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Announces a text field to Home Assistant. Authority chooses whether the Value output follows the device input (Device) or keeps the last Home Assistant text; Report State decides whether that value is published back as the state.",
+            "de": "Kuendigt ein Textfeld bei Home Assistant an. Zustaendigkeit entscheidet, ob der Ausgang Wert dem Geraeteeingang (Geraet) folgt oder den letzten Text von Home Assistant behaelt; Status melden entscheidet, ob dieser Wert als Status zurueckgemeldet wird."
+          },
+          "inputs": [
+            {
+              "index": 0,
+              "id": "enabled",
+              "name": {
+                "en": "Enabled",
+                "de": "Aktiviert"
+              },
+              "description": {
+                "en": "When off, no state is published to Home Assistant.",
+                "de": "Wenn deaktiviert, wird kein Status an Home Assistant gesendet."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            },
+            {
+              "index": 1,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Text published as the entity state.",
+                "de": "Text, der als Status der Entitaet veroeffentlicht wird."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "both",
+              "defaultControl": null,
+              "shownFor": [],
+              "always": true
+            }
+          ],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "value",
+              "name": {
+                "en": "Value",
+                "de": "Wert"
+              },
+              "description": {
+                "en": "Text of the entity: the input while Authority is Device, the last Home Assistant text while Authority is Home Assistant.",
+                "de": "Text der Entitaet: der Eingang bei Zustaendigkeit Geraet, der letzte Text von Home Assistant bei Zustaendigkeit Home Assistant."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 1,
+              "id": "command",
+              "name": {
+                "en": "Command",
+                "de": "Befehl"
+              },
+              "description": {
+                "en": "Last text Home Assistant sent, or the input before the first command. While Authority is Home Assistant it repeats the Value output.",
+                "de": "Zuletzt von Home Assistant gesendeter Text, oder der Eingang vor dem ersten Befehl. Bei Zustaendigkeit Home Assistant wiederholt er den Ausgang Wert."
+              },
+              "allowedTypes": [
+                "string"
+              ],
+              "initialTypes": [
+                "string"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            },
+            {
+              "index": 2,
+              "id": "updated",
+              "name": {
+                "en": "Updated",
+                "de": "Aktualisiert"
+              },
+              "description": {
+                "en": "True for the single cycle in which a new text from Home Assistant arrived (an edge, not a level).",
+                "de": "Wahr fuer den einen Zyklus, in dem ein neuer Text von Home Assistant ankam (eine Flanke, kein Pegel)."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "objectId",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Object ID",
+                "de": "Objekt-ID"
+              },
+              "description": {
+                "en": "Unique object name inside the component, e.g. temperature. Used to build the topics and the unique id.",
+                "de": "Eindeutiger Objektname innerhalb der Komponente, z. B. temperature. Wird fuer Topics und die eindeutige ID verwendet."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Display name of the entity. Empty uses the object id.",
+                "de": "Anzeigename der Entitaet. Leer verwendet die Objekt-ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "icon",
+              "type": "icon",
+              "origin": "control",
+              "label": {
+                "en": "Icon",
+                "de": "Symbol"
+              },
+              "description": {
+                "en": "Optional Material Design icon, e.g. mdi:thermometer.",
+                "de": "Optionales Material-Design-Symbol, z. B. mdi:thermometer."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "availabilityMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Availability Mode",
+                "de": "Verfuegbarkeitsmodus"
+              },
+              "description": {
+                "en": "How the device flag and the selected flags combine. Only used when at least one flag is selected.",
+                "de": "Wie Geraete-Flag und ausgewaehlte Flags kombiniert werden. Wird nur genutzt, wenn mindestens ein Flag ausgewaehlt ist."
+              },
+              "default": "all",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "all",
+                  "label": {
+                    "en": "All must be online",
+                    "de": "Alle muessen online sein"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "any",
+                  "label": {
+                    "en": "Any online",
+                    "de": "Beliebig einer online"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "latest",
+                  "label": {
+                    "en": "Latest wins",
+                    "de": "Letzter gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "availabilityFlags",
+              "type": "multi-dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Available Flags",
+                "de": "Verfuegbarkeits-Flags"
+              },
+              "description": {
+                "en": "Availability topics this entity follows. Device is selected by default; an empty list announces no availability.",
+                "de": "Verfuegbarkeits-Topics, denen diese Entitaet folgt. Geraet ist standardmaessig ausgewaehlt; eine leere Liste kuendigt keine Verfuegbarkeit an."
+              },
+              "default": [
+                "__device__"
+              ],
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "availabilityRefs",
+              "options": []
+            },
+            {
+              "id": "authority",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Authority",
+                "de": "Zustaendigkeit"
+              },
+              "description": {
+                "en": "Who owns the value. Device: the Value output always follows the input and a Home Assistant command only appears on Command/Updated. Home Assistant: the Value output keeps the last command.",
+                "de": "Wer den Wert bestimmt. Geraet: der Ausgang Wert folgt immer dem Eingang, ein Befehl von Home Assistant erscheint nur an Befehl/Aktualisiert. Home Assistant: der Ausgang Wert behaelt den letzten Befehl."
+              },
+              "default": "device",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "device",
+                  "label": {
+                    "en": "Device wins",
+                    "de": "Geraet gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "homeassistant",
+                  "label": {
+                    "en": "Home Assistant wins",
+                    "de": "Home Assistant gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "reportState",
+              "type": "checkbox",
+              "origin": "control",
+              "label": {
+                "en": "Report State",
+                "de": "Status melden"
+              },
+              "description": {
+                "en": "Publish the input as the entity state. Off announces a write-only control: Home Assistant keeps the value the user picked, for settings the device cannot measure.",
+                "de": "Den Eingang als Status der Entitaet veroeffentlichen. Aus kuendigt ein reines Stellglied an: Home Assistant behaelt den vom Benutzer gewaehlten Wert, fuer Einstellungen, die das Geraet nicht messen kann."
+              },
+              "default": true,
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "min",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Minimum Length",
+                "de": "Minimale Laenge"
+              },
+              "description": {
+                "en": "Shortest accepted text, in characters.",
+                "de": "Kuerzester akzeptierter Text, in Zeichen."
+              },
+              "default": 0,
+              "min": 0,
+              "max": 65535,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "max",
+              "type": "number",
+              "origin": "control",
+              "label": {
+                "en": "Maximum Length",
+                "de": "Maximale Laenge"
+              },
+              "description": {
+                "en": "Longest accepted text, in characters.",
+                "de": "Laengster akzeptierter Text, in Zeichen."
+              },
+              "default": 255,
+              "min": 0,
+              "max": 65535,
+              "step": 1,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "pattern",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Pattern",
+                "de": "Muster"
+              },
+              "description": {
+                "en": "Optional regular expression the text must match, e.g. [a-z]+.",
+                "de": "Optionaler regulaerer Ausdruck, den der Text erfuellen muss, z. B. [a-z]+."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "mode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Mode",
+                "de": "Modus"
+              },
+              "description": {
+                "en": "How Home Assistant renders the field. Password hides the typed text in the dashboard.",
+                "de": "Wie Home Assistant das Feld darstellt. Passwort blendet den eingegebenen Text im Dashboard aus."
+              },
+              "default": "text",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "text",
+                  "label": {
+                    "en": "Text",
+                    "de": "Text"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "password",
+                  "label": {
+                    "en": "Password",
+                    "de": "Passwort"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            }
+          ],
+          "seededControlValues": {
+            "objectId": "",
+            "name": "",
+            "icon": "",
+            "availabilityMode": "all",
+            "availabilityFlags": [
+              "__device__"
+            ],
+            "authority": "device",
+            "reportState": true,
+            "min": 0,
+            "max": 255,
+            "pattern": "",
+            "mode": "text"
+          },
+          "seededInputValues": {
+            "enabled": true,
+            "value": ""
+          }
+        },
+        {
+          "typeId": "hass.hass-button",
+          "localTypeId": "hass-button",
+          "packageId": "hass",
+          "title": {
+            "en": "HA Button",
+            "de": "HA-Taster"
+          },
+          "category": "hass",
+          "icon": "icons/smart_button_24dp.svg",
+          "executionPhase": "run",
+          "info": {
+            "en": "Announces a press button to Home Assistant. Pressed is true for one cycle per press; the node reports no state and nothing the device can measure.",
+            "de": "Kuendigt einen Taster bei Home Assistant an. Gedrueckt ist fuer einen Zyklus pro Druck wahr; der Knoten meldet keinen Status und nichts, was das Geraet messen kann."
+          },
+          "inputs": [],
+          "outputs": [
+            {
+              "index": 0,
+              "id": "pressed",
+              "name": {
+                "en": "Pressed",
+                "de": "Gedrueckt"
+              },
+              "description": {
+                "en": "True for exactly one cycle when Home Assistant pressed the button (an edge).",
+                "de": "Wahr fuer genau einen Zyklus, wenn Home Assistant den Taster gedrueckt hat (eine Flanke)."
+              },
+              "allowedTypes": [
+                "bool"
+              ],
+              "initialTypes": [
+                "bool"
+              ],
+              "phase": "both",
+              "typeInputSources": []
+            }
+          ],
+          "controls": [
+            {
+              "id": "objectId",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Object ID",
+                "de": "Objekt-ID"
+              },
+              "description": {
+                "en": "Unique object name inside the component, e.g. temperature. Used to build the topics and the unique id.",
+                "de": "Eindeutiger Objektname innerhalb der Komponente, z. B. temperature. Wird fuer Topics und die eindeutige ID verwendet."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Name",
+                "de": "Name"
+              },
+              "description": {
+                "en": "Display name of the entity. Empty uses the object id.",
+                "de": "Anzeigename der Entitaet. Leer verwendet die Objekt-ID."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "icon",
+              "type": "icon",
+              "origin": "control",
+              "label": {
+                "en": "Icon",
+                "de": "Symbol"
+              },
+              "description": {
+                "en": "Optional Material Design icon, e.g. mdi:thermometer.",
+                "de": "Optionales Material-Design-Symbol, z. B. mdi:thermometer."
+              },
+              "default": "",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            },
+            {
+              "id": "availabilityMode",
+              "type": "dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Availability Mode",
+                "de": "Verfuegbarkeitsmodus"
+              },
+              "description": {
+                "en": "How the device flag and the selected flags combine. Only used when at least one flag is selected.",
+                "de": "Wie Geraete-Flag und ausgewaehlte Flags kombiniert werden. Wird nur genutzt, wenn mindestens ein Flag ausgewaehlt ist."
+              },
+              "default": "all",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": [
+                {
+                  "value": "all",
+                  "label": {
+                    "en": "All must be online",
+                    "de": "Alle muessen online sein"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "any",
+                  "label": {
+                    "en": "Any online",
+                    "de": "Beliebig einer online"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                },
+                {
+                  "value": "latest",
+                  "label": {
+                    "en": "Latest wins",
+                    "de": "Letzter gewinnt"
+                  },
+                  "description": {},
+                  "activeInputs": [],
+                  "activeControls": [],
+                  "activeOutputs": []
+                }
+              ]
+            },
+            {
+              "id": "availabilityFlags",
+              "type": "multi-dropdown",
+              "origin": "control",
+              "label": {
+                "en": "Available Flags",
+                "de": "Verfuegbarkeits-Flags"
+              },
+              "description": {
+                "en": "Availability topics this entity follows. Device is selected by default; an empty list announces no availability.",
+                "de": "Verfuegbarkeits-Topics, denen diese Entitaet folgt. Geraet ist standardmaessig ausgewaehlt; eine leere Liste kuendigt keine Verfuegbarkeit an."
+              },
+              "default": [
+                "__device__"
+              ],
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": true,
+              "dynamicSource": "availabilityRefs",
+              "options": []
+            },
+            {
+              "id": "payloadPress",
+              "type": "text",
+              "origin": "control",
+              "label": {
+                "en": "Press Payload",
+                "de": "Tasten-Payload"
+              },
+              "description": {
+                "en": "Payload Home Assistant publishes when the button is pressed, e.g. PRESS.",
+                "de": "Payload, den Home Assistant beim Druecken veroeffentlicht, z. B. PRESS."
+              },
+              "default": "PRESS",
+              "min": null,
+              "max": null,
+              "step": null,
+              "affectsInputs": false,
+              "affectsControls": false,
+              "affectsOutputs": false,
+              "dynamic": false,
+              "dynamicSource": "",
+              "options": []
+            }
+          ],
+          "seededControlValues": {
+            "objectId": "",
+            "name": "",
+            "icon": "",
+            "availabilityMode": "all",
+            "availabilityFlags": [
+              "__device__"
+            ],
+            "payloadPress": "PRESS"
+          },
+          "seededInputValues": {}
+        }
+      ]
+    }
+  ]
+}

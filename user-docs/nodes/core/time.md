@@ -28,6 +28,9 @@ None — the node has no inputs.
 - `Delta` is the time since this node last ran — the real pass length, not the graph's sleep setting.
 - `Microseconds` switches the tick source to the microsecond counter, which wraps sooner; a long
   uptime is better read in seconds.
+- The counter underneath `Now` is a fixed-width tick and wraps: after a long uptime it returns to a
+  small value, so a pattern built from `Now` restarts its cycle. How soon that happens is a property
+  of the port and its build, not of this node.
 - With both outputs unwired the node emits nothing; the tick bookkeeping only exists when a value is
   actually consumed.
 

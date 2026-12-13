@@ -166,6 +166,16 @@ instead of forcing the row to overflow. Markup and the `wv-row` / `wv-col` class
 - `step` does **not** snap typed values: a value that is off-step is accepted as typed (and still
   clamped), and no runtime code rounds to the step.
 
+### Input field width
+
+Both text-entry controls size their `<input>` from the configured digit or character count:
+`renderMarkup` in `generator_number_input.js` emits `style="width:calc(<maxDigits>ch + 34px)"` and
+`renderMarkup` in `generator_string_input.js` emits
+`style="width:calc(<maxLength>ch + 10px)"`. `ch` is the width of one digit in the field's font and
+sizes the content box only, so the added pixels are the 10 px of padding and border plus, for the
+number input, the native spinner. The smallest allowed setting of one digit or character therefore
+still renders a visible, clickable field.
+
 ### `changed` outputs
 
 Six value-bearing controls expose a boolean `changed` output that is `True` for exactly one tick

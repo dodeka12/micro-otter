@@ -69,6 +69,11 @@
     --doc-area-font-size: 14px;
 }
 
+.graph-panel-doc-area[data-font-size='xlarge'],
+.graph-panel-doc-chrome[data-font-size='xlarge'] {
+    --doc-area-font-size: 18px;
+}
+
 .graph-panel-doc-area--active {
     border-width: 2.5px;
 }
@@ -113,6 +118,18 @@
 .graph-panel-doc-chrome {
     position: absolute;
     pointer-events: none;
+}
+
+/*
+ * Selection frame. It belongs on the chrome root because that is the layer above the node canvas: a
+ * frame drawn on the content root is covered by any node lying over the box. An inset shadow paints
+ * the ring instead of a border because a border would change the box the chrome root occupies — the
+ * burger's 4px seat and every inline editor are positioned against it — while a shadow leaves the
+ * layout untouched. 2.5px and 8px repeat the content root's active border and radius.
+ */
+.graph-panel-doc-chrome[data-active='true'] {
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 2.5px var(--doc-area-border, rgba(74, 144, 217, 0.65));
 }
 
 .graph-panel-doc-chrome__menu {
@@ -230,10 +247,12 @@
     outline-offset: 0;
 }
 
+/*
+ * Corner grips. Decoration only: the chrome root is click-through and the hit test is geometric,
+ * so these never receive a pointer event. 14px mirrors `DOCUMENTATION_AREA_RESIZE_HANDLE_WORLD`.
+ */
 .graph-panel-doc-area__resize {
     position: absolute;
-    right: 0;
-    bottom: 0;
     width: 14px;
     height: 14px;
     pointer-events: none;
@@ -245,6 +264,25 @@
         var(--doc-area-border, rgba(74, 144, 217, 0.65)) 80% 95%,
         transparent 95%
     );
+}
+
+/* The bottom-right grip: unchanged from the single handle that predates the other two. */
+.graph-panel-doc-area__resize[data-corner='se'] {
+    right: 0;
+    bottom: 0;
+}
+
+/* NE is the SE grip flipped vertically, SW the same grip flipped horizontally. */
+.graph-panel-doc-area__resize[data-corner='ne'] {
+    right: 0;
+    top: 0;
+    transform: scaleY(-1);
+}
+
+.graph-panel-doc-area__resize[data-corner='sw'] {
+    left: 0;
+    bottom: 0;
+    transform: scaleX(-1);
 }
 
 /* Markdown element styles, scoped to a documentation-area body. */

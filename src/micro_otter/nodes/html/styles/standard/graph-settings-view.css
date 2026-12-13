@@ -69,6 +69,13 @@
     gap: 4px;
 }
 
+/* The group sets `display`, which outranks the user agent's `[hidden]` rule, so the rows the view
+   hides through the attribute alone (the function icon and description rows outside a function
+   graph) would stay visible. The attribute stays the switch; this rule makes it apply. */
+.view-graph-settings__group[hidden] {
+    display: none;
+}
+
 .view-graph-settings__group .custom-control {
     display: flex;
     align-items: center;

@@ -1,5 +1,22 @@
 # Changelog
 
+## [Since 1.50.0] — 2026-12-12
+- A double-clicked exe starts the editor · `micro-otter.exe` with no argument serves the app and
+  opens the browser, while `serve` keeps the configured browser behaviour
+- The Windows exe builds again · the build script, the wheel install and the spec's relative paths
+  were each wrong, and every external build step now fails instead of continuing past it
+→ [Details](2026/12/12_fix-windows-build.md)
+
+## [Since 1.50.0] — 2026-12-07
+- A node stores nine keys and rebuilds the rest from its definition · a document written by this version needs this version or later · a node whose package is missing shows a placeholder that names the type and stops transpile and deploy instead of failing in generated code
+- A generated node reference with a drift gate · `validate:collection-json` names every problem in a hand-written document · a hand-authoring page and a `graph-json` skill keep the format and the tool in step · the shipped demos are written by the collection writer
+→ [Details](2026/12/07_feat-slim-node-storage.md)
+
+## [Since 1.50.0] — 2026-12-07
+- The Collection submenu owns the collection actions · Create New Collection and Delete Collection sit behind the Collection row next to the export and import rows, with a separator before the destructive one, and Browse Demos moved to a top-level row under Upload to Device, so the two daily rows are upload and browse a demo
+- The function Icon field appears only on function graphs · the settings view hid that row and the Description row through an attribute the stylesheet's own display outranked, so a startup, loop, interrupt or event graph still showed an Icon picker that wrote into the function signature; the stylesheet now honours the attribute
+→ [Details](2026/12/06_feat-main-menu-collection-actions.md)
+
 ## [Since 1.47.0] — 2026-12-06
 - The index rehearsal tests TestPyPI again · the step had the two indexes in the order that resolves the package from PyPI, so a broken TestPyPI page could never be caught, and with TestPyPI first it could not install at all · the command now compares both indexes and a guard test keeps it that way
 - An inserted demo now appears · the insert activated the demo only on the collection manager, whose events the canvas and the title bar do not watch, so the app stayed on the old collection and a reload lost the demo · activation now runs through the workspace and persists the active id · collection target dropdowns no longer hide targets the connected board's firmware cannot run; an incompatible pairing is refused at deploy instead of silently removing the choice

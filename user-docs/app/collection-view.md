@@ -89,7 +89,7 @@ The collection selector in the title bar switches graphs, target, runtime and ve
 
 The collection's name, runtime, target, version, description, tags and licence are edited in the
 Settings tab; see [Settings view](settings-view.md). To start from a finished program instead of an
-empty collection, open **Collection → Browse Demos**; see [Demo collections](demos.md).
+empty collection, open **Browse Demos** in the hamburger menu; see [Demo collections](demos.md).
 
 ## Related
 

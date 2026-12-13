@@ -2,6 +2,14 @@
 
 Comprehensive reference for defining node types in Micro Otter V2 node packages.
 
+> **Reading, not writing?** The generated per-node reference lists every shipped node type with its
+> connector index, its controls and its complete default control-values map:
+> [generated/index.md](generated/index.md). It is rebuilt from these definitions by
+> `uv run mo nodes docs` and gated by `uv run mo nodes docs --check`, so it never disagrees
+> with the packages; [node-docs-generation.md](node-docs-generation.md) is that pipeline's own
+> contract. This page is the JSON contract behind it; the hand-authoring page for a whole
+> collection document is [graph-json-format.md](graph-json-format.md).
+
 ## Overview
 
 Node definitions are stored in `node_definitions.json` files within each package under `device/node_pkgs/<package-name>/` (global packages) or `device/runtime/<runtime-name>/node_pkgs/<package-name>/` (runtime-specific packages). Each file contains a JSON object with a `nodeTypes` property that maps node type IDs to their definitions.
@@ -40,6 +48,11 @@ definitions, data types, generators, and drivers.
 ```
 
 The `description` field is optional but strongly recommended for every input, output, and control.
+
+A dropdown **option** carries the same field: `options[].description` says what choosing that option
+does to the node — which inputs appear, which controls it swaps in — and the generated page prints it
+in the option table's *Description* column. It is optional in general and required where the option
+changes what shows; the rule is under [Option descriptions](#option-descriptions).
 
 ## Show Info Dialog
 
@@ -972,14 +985,19 @@ toggles the implicit value-store round-trip described in
     "type": "dropdown",
     "id": "operation",
     "label": "Operation",
+    "affectsInputs": true,
     "options": [
         {
             "value": "add",
-            "label": "Add"
+            "label": "Add",
+            "description": { "en": "Adds the second operand to the first." },
+            "activeInputs": ["in0", "in1"]
         },
         {
-            "value": "subtract",
-            "label": "Subtract"
+            "value": "sqrt",
+            "label": "Square Root",
+            "description": { "en": "Returns the square root of the first operand." },
+            "activeInputs": ["in0"]
         }
     ],
     "default": "add"
@@ -991,6 +1009,9 @@ toggles the implicit value-store round-trip described in
 - `options` (array): List of option objects
     - `value` (string): Internal value
     - `label` (string or i18n object): Display text
+    - `description` (string or i18n object, optional): One-line description of what the option does,
+      printed by the generated page and required where the option changes what shows — see
+      [Option descriptions](#option-descriptions)
     - `activeInputs` (array of strings, optional): Input IDs to show when this option is selected
     - `activeControls` (array of strings, optional): Control IDs to show when this option is selected
     - `outputTypes` (object, optional): maps an output connector ID to the type ID list it takes
@@ -1000,6 +1021,29 @@ toggles the implicit value-store round-trip described in
 - `default` (string): Default selected value
 - `maxVisibleItems` (number, optional): Maximum number of options shown at once in the editor
   dropdown before a scrollbar appears. Defaults to `8` when omitted.
+
+#### Option descriptions
+
+An option's `description` is what a reader has who never opens the definition: the generated page's
+*Options* table prints it beside the label, and the page's *Shows ports* / *Shows controls* columns
+carry the ids. It is the cell a hand author reads to tell two options apart, so the doc build treats
+it as part of the contract rather than as decoration.
+
+- **Required where the option changes what shows.** Every option of a `dropdown` that declares
+  `affectsInputs` or `affectsControls` — an input row's `defaultControl` picker included — must
+  describe itself. `uv run mo nodes docs` refuses to write the reference otherwise and names the
+  package, type, control and value; `--check` fails the same way, so a definition edit cannot reach
+  the repository with a blank cell.
+- **Exempt where nothing can be described.** A `multi-dropdown` adds values to a port that always
+  exists, and a dropdown that declares only `affectsOutputs` narrows outputs rather than the ports
+  the option table is about; neither is gated. A dropdown whose option list is resolved at run time
+  (`dynamicOptions`) has no inline option to describe: the run reports it with the name of its source
+  and never counts it as missing — describe the control instead.
+
+Everywhere else the field is optional and renders when present. Write one sentence naming the effect,
+not a restatement of the label. The pipeline that enforces the rule is
+[node-docs-generation.md](node-docs-generation.md#the-two-gates); what a reader of the printed page
+does with the ids is [graph-json-format.md](graph-json-format.md#which-ports-a-selection-shows).
 
 #### Dynamic Node Structure
 

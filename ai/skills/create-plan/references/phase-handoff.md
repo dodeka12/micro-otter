@@ -17,7 +17,8 @@ iteration-overview structure.
 - `create-plan` creates it with a context protocol, a status table listing every phase as
   `Not started`, and no pre-filled results.
 - Each phase appends or updates its own `## Phase N — <title>` section at the phase end.
-- The executor commits it with the phase-completion commit.
+- The executor commits it with the phase-completion commit, on the branch that is already checked out and
+  without pushing; pushing and the pull request are the user's own steps.
 - It moves with the plan to `<plan-tree>/_done/` when the plan completes.
 
 ## Reading order (every phase)

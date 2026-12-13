@@ -4,6 +4,7 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { HistoryManager } from '../../src/micro_otter/nodes/html/js/data/history-manager.js';
 import { Collection } from '../../src/micro_otter/nodes/html/js/data/collection.js';
+import { createNodeDefinitionLookup } from '../../src/micro_otter/nodes/html/js/data/node-definition-resolver.js';
 import { generateUuidV4 } from '../../src/micro_otter/nodes/html/js/data/uuid.js';
 
 describe('HistoryManager', () => {
@@ -177,13 +178,33 @@ describe('HistoryManager', () => {
         });
 
         it('should restore node connections on undo delete', () => {
+            // Connectors come from the node definitions, as they do after a reload: the history
+            // entry stores the slim record, so only hydration can give the restored node its ports.
+            graph.setNodeTypeDefinitionLookup(
+                createNodeDefinitionLookup({
+                    getNodeType: (typeId) =>
+                        ({
+                            node1: {
+                                title: { en: 'Node 1' },
+                                outputs: [
+                                    { id: 'out1', name: { en: 'Output' }, outputType: 'float' },
+                                ],
+                            },
+                            node2: {
+                                title: { en: 'Node 2' },
+                                inputs: [
+                                    { id: 'in1', name: { en: 'Input' }, allowedTypes: ['float'] },
+                                ],
+                            },
+                        })[typeId] ?? null,
+                })
+            );
+
             // Create two nodes
             const node1 = graph.addNode({ type: 'node1', x: 100, y: 100 });
             const node2 = graph.addNode({ type: 'node2', x: 200, y: 200 });
 
             // Add connection
-            node1.outputs = [{ id: 'out1', name: 'Output' }];
-            node2.inputs = [{ id: 'in1', name: 'Input' }];
             graph.addConnection({
                 fromNode: node1.id,
                 fromIndex: 0,

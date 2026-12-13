@@ -91,7 +91,14 @@ describe('createDocumentationAreaMenuItems', () => {
     });
 
     it('offers a font-size submenu and disables the active preset', () => {
-        for (const fontSize of ['small', 'normal', 'large']) {
+        const rowIdByPreset = {
+            small: 'fontSizeSmall',
+            normal: 'fontSizeNormal',
+            large: 'fontSizeLarge',
+            xlarge: 'fontSizeXLarge',
+        };
+
+        for (const fontSize of Object.keys(rowIdByPreset)) {
             const { context, calls } = createContext({ area: { ...AREA, fontSize } });
             const row = createDocumentationAreaMenuItems(context).find(
                 (item) => item.id === 'fontSize'
@@ -100,17 +107,21 @@ describe('createDocumentationAreaMenuItems', () => {
             assert.equal(row.type, 'menuview');
             assert.deepEqual(
                 row.menu.items.map((item) => item.id),
-                ['fontSizeSmall', 'fontSizeNormal', 'fontSizeLarge']
+                ['fontSizeSmall', 'fontSizeNormal', 'fontSizeLarge', 'fontSizeXLarge']
             );
             for (const item of row.menu.items) {
-                const expectedDisabled =
-                    item.id === `fontSize${fontSize[0].toUpperCase()}${fontSize.slice(1)}`;
-                assert.equal(item.disabled, expectedDisabled, `${fontSize}:${item.id}`);
+                assert.equal(
+                    item.disabled,
+                    item.id === rowIdByPreset[fontSize],
+                    `${fontSize}:${item.id}`
+                );
             }
 
             row.menu.items.find((item) => item.id === 'fontSizeLarge').action();
+            row.menu.items.find((item) => item.id === 'fontSizeXLarge').action();
             assert.deepEqual(calls, [
                 { action: 'setFontSize', areaId: '7', fontSize: 'large' },
+                { action: 'setFontSize', areaId: '7', fontSize: 'xlarge' },
             ]);
         }
     });
@@ -124,6 +135,7 @@ describe('createDocumentationAreaMenuItems', () => {
         assert.equal(row.menu.items.find((item) => item.id === 'fontSizeNormal').disabled, true);
         assert.equal(row.menu.items.find((item) => item.id === 'fontSizeSmall').disabled, false);
         assert.equal(row.menu.items.find((item) => item.id === 'fontSizeLarge').disabled, false);
+        assert.equal(row.menu.items.find((item) => item.id === 'fontSizeXLarge').disabled, false);
     });
 
     it('disables paste without clipboard data and fit without a node selection', () => {
@@ -260,6 +272,7 @@ describe('documentationArea locale namespace', () => {
             'menu.fontSizeSmall',
             'menu.fontSizeNormal',
             'menu.fontSizeLarge',
+            'menu.fontSizeXLarge',
             'menu.cut',
             'menu.copy',
             'menu.paste',
@@ -271,5 +284,10 @@ describe('documentationArea locale namespace', () => {
             assert.equal(typeof value, 'string', `documentationArea.${key} is missing`);
             assert.ok(value.length > 0, `documentationArea.${key} must not be empty`);
         }
+    });
+
+    it('labels the extra-large preset in both locales', () => {
+        assert.equal(readNamespace('en').menu.fontSizeXLarge, 'Extra Large');
+        assert.equal(readNamespace('de').menu.fontSizeXLarge, 'Extra groß');
     });
 });

@@ -63,6 +63,11 @@ prefix — including both Coding Style Guide links and the view-system link.
 
 <One paragraph describing what this plan delivers and why.>
 
+**Working branch:** `<feat/plan-slug>` — the branch this plan is expected to land on. The executor
+suggests this name and asks before creating or switching to a branch, and never implements a plan on
+`main`.
+
+
 ---
 
 ## Steps
@@ -115,6 +120,11 @@ prefix — including both Coding Style Guide links and the view-system link.
 ## Goal
 
 <One paragraph describing what this plan delivers and why.>
+
+**Working branch:** `<feat/plan-slug>` — the branch this plan is expected to land on. The executor
+suggests this name and asks before creating or switching to a branch, and never implements a plan on
+`main`.
+
 
 ## Deliverables
 
@@ -207,8 +217,9 @@ then this file. Do not rely on chat history.>
 ### <N>.<M> — Record phase handoff
 
 Run the [Validation](#validation) gate below, then update [handoff.md](./handoff.md) with this
-phase's section. Do not mark this step complete until the handoff section is written and committed.
-If any validation command fails, record the failure and mark the phase `blocked` instead.
+phase's section. Do not mark this step complete until the handoff section is written and committed to
+the branch that is already checked out — committing only: no push, no merge and no pull request. If any
+validation command fails, record the failure and mark the phase `blocked` instead.
 
 Then report the phase to the user in plain language, as `AGENTS.md` → *Reporting to the user*
 requires: the outcome first, then what remains. Paths, hashes, and command results stay in the
@@ -249,6 +260,11 @@ The handoff file itself and the exact section fields live in
 ## Goal
 
 <Describe the overall intent and known goals. This file will be updated as the plan develops iteratively.>
+
+**Working branch:** `<feat/plan-slug>` — the branch this plan is expected to land on. The executor
+suggests this name and asks before creating or switching to a branch, and never implements a plan on
+`main`.
+
 
 ---
 

@@ -1360,7 +1360,7 @@
         "welcome": {
             "title": "Welcome to Micro-Otter",
             "intro": "Collections are the programs you build. Start from a demo and change it, or design your own from scratch.",
-            "pointerMenu": "- **Collection → Browse demos** lists every shipped demo with its title, tags and author.",
+            "pointerMenu": "- **Browse Demos** in the workspace menu lists every shipped demo with its title, tags and author.",
             "pointerSettings": "- Settings holds the language, the theme and the options for the collection and the graph; a device is connected with the cable badge in the title bar.",
             "pointerDocs": "- The [documentation]({{url}}) explains the node palette, the graph types and how a collection reaches the device.",
             "browse": "Browse demos",
@@ -1581,6 +1581,7 @@
             "fontSizeSmall": "Small",
             "fontSizeNormal": "Normal",
             "fontSizeLarge": "Large",
+            "fontSizeXLarge": "Extra Large",
             "cut": "Cut",
             "copy": "Copy",
             "paste": "Paste",

@@ -5661,6 +5661,41 @@ describe('webview generators helper-first contract', () => {
         assert.ok(markup.includes('max="100"'), 'Expected native max attribute');
         assert.ok(markup.includes('step="1"'), 'Expected native step attribute');
         assert.ok(markup.includes('value="42"'), 'Expected initial value');
+        assert.ok(
+            markup.includes('style="width:calc(8ch + 34px)"'),
+            'Expected the field width to reserve the padding, border and spinner'
+        );
+    });
+
+    it('number-input renderMarkup keeps a one-digit field wide enough for the spinner', () => {
+        const impl =
+            globalThis.WebviewGeneratorShared.getNodeKindImplementation?.('web-view-number-input');
+        const render = (maxDigits) =>
+            impl
+                .renderMarkup({
+                    indent: '',
+                    childIndent: '  ',
+                    nodeId: 'node-numinput',
+                    element: {
+                        controls: { maxDigits, title: '', value: 0 },
+                        binding: { elementId: 'wv_el_n1', payloadKey: 'wv_bind_n1' },
+                    },
+                    escapeHtml: (v) => String(v),
+                })
+                .join('\n');
+
+        const markup = render(1);
+        assert.ok(
+            markup.includes('style="width:calc(1ch + 34px)"'),
+            'Expected the smallest field width to reserve the chrome and the spinner'
+        );
+        assert.ok(!markup.includes('width:1ch"'), 'Expected no bare digit-only width');
+
+        const floored = render(0);
+        assert.ok(
+            floored.includes('style="width:calc(1ch + 34px)"'),
+            'Expected maxDigits 0 to normalize to the same one-digit width'
+        );
     });
 
     it('number-input renderMarkup clamps the initial value to the bounds', () => {
@@ -5885,6 +5920,41 @@ describe('webview generators helper-first contract', () => {
         assert.ok(markup.includes('<label'), 'Expected label element');
         assert.ok(markup.includes('type="text"'), 'Expected text input type');
         assert.ok(markup.includes('value="abc"'), 'Expected initial value');
+        assert.ok(
+            markup.includes('style="width:calc(24ch + 10px)"'),
+            'Expected the field width to reserve the padding and border'
+        );
+    });
+
+    it('string-input renderMarkup keeps a one-character field wide enough', () => {
+        const impl =
+            globalThis.WebviewGeneratorShared.getNodeKindImplementation?.('web-view-string-input');
+        const render = (maxLength) =>
+            impl
+                .renderMarkup({
+                    indent: '',
+                    childIndent: '  ',
+                    nodeId: 'node-strinput',
+                    element: {
+                        controls: { maxLength, title: '', value: '' },
+                        binding: { elementId: 'wv_el_n1', payloadKey: 'wv_bind_n1' },
+                    },
+                    escapeHtml: (v) => String(v),
+                })
+                .join('\n');
+
+        const markup = render(1);
+        assert.ok(
+            markup.includes('style="width:calc(1ch + 10px)"'),
+            'Expected the smallest field width to reserve the padding and border'
+        );
+        assert.ok(!markup.includes('width:1ch"'), 'Expected no bare digit-only width');
+
+        const floored = render(0);
+        assert.ok(
+            floored.includes('style="width:calc(1ch + 10px)"'),
+            'Expected maxLength 0 to normalize to the same one-character width'
+        );
     });
 
     it('string-input renderMarkup escapes title in label', () => {

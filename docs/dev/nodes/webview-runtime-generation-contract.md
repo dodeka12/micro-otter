@@ -61,10 +61,15 @@ generated pieces are:
        data-wv-input-kind="number" data-wv-max-digits="6"
        data-wv-min="0" data-wv-max="100" data-wv-step="1">
     <label class="wv-input-label">…</label>
-    <input type="number" class="wv-input-field" style="width:6ch"
+    <input type="number" class="wv-input-field" style="width:calc(6ch + 34px)"
            min="0" max="100" step="1" value="0" />
   </div>
   ```
+
+  The field width is `calc(<maxDigits>ch + 34px)`: `ch` sizes the content box only, so the extra
+  pixels reserve the 10 px of padding and border plus the native spinner, which keeps a one-digit
+  field visible and clickable. The string input has no spinner and reserves the chrome alone,
+  `calc(<maxLength>ch + 10px)`.
 
 - **Client update payload** — element updates may carry `min`, `max` and `step`; the generated
   helper writes them to the input element and to the container `data-wv-*` attributes, and the

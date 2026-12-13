@@ -530,6 +530,33 @@ class ConnectionsUi {
         return this.getNodeUi(normalizedNodeId);
     }
 
+    /**
+     * Whether a graph node is a placeholder, i.e. its type has no definition.
+     *
+     * A placeholder has no ports, so the connector lookup below would fall back to index 0 and
+     * draw a curve to an invented anchor. Read through the same accessor the renderer uses.
+     *
+     * @param nodeId - Node to look up in the graph.
+     * @returns `true` while the node's type has no definition.
+     * @private
+     */
+    _isPlaceholderNode(nodeId: NodeIdentifier): boolean {
+        if (!this.graph || typeof this.graph.getNode !== 'function') {
+            return false;
+        }
+        const node = this.graph.getNode(nodeId) as {
+            isDefinitionMissing?: () => boolean;
+            definitionMissing?: unknown;
+        } | null;
+        if (!node || typeof node !== 'object') {
+            return false;
+        }
+        if (typeof node.isDefinitionMissing === 'function') {
+            return node.isDefinitionMissing() === true;
+        }
+        return node.definitionMissing === true;
+    }
+
     _resolveConnectionColors(conn: NodeConnection): {
         fromColor: string;
         toColor: string;
@@ -671,6 +698,12 @@ class ConnectionsUi {
             const fromUi = this._resolveNodeUi(nodeUiMap, conn.fromNode);
             const toUi = this._resolveNodeUi(nodeUiMap, conn.toNode);
             if (!fromUi || !toUi) {
+                return;
+            }
+            // A link into or out of a placeholder has no socket to attach to: skip it for the same
+            // reason the node draws no ports. The connection itself is kept, so it reappears as
+            // soon as the node's type resolves again.
+            if (this._isPlaceholderNode(conn.fromNode) || this._isPlaceholderNode(conn.toNode)) {
                 return;
             }
             const fromConnector =

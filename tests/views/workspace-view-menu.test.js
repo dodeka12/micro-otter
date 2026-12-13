@@ -144,31 +144,36 @@ function teardownDom() {
 }
 
 /**
- * Expected top-level hamburger menu: three daily leaves, then the action groups.
+ * Expected top-level hamburger menu: the two daily leaves, then the action groups.
  */
 const HAMBURGER_LEAVES = [
-    {
-        id: 'create-collection',
-        label: 'menu.item.createCollection',
-        icon: IconProvider.addCollection,
-    },
     {
         id: 'upload-to-device',
         label: 'menu.item.uploadToDevice',
         icon: IconProvider.deployCollection,
     },
-    { id: 'delete-collection', label: 'menu.item.deleteCollection', icon: IconProvider.delete },
+    {
+        id: 'browse-demos',
+        label: 'menu.item.browseDemos',
+        icon: IconProvider.fileOpen,
+    },
 ];
 
 /**
- * Expected action groups; `children` are the ids of the side menu in order.
+ * Expected action groups; `children` are the ids of the side menu in order, `'separator'` included.
  */
 const HAMBURGER_GROUPS = [
     {
         id: 'group-collection',
         label: 'menu.group.collection',
         icon: IconProvider.syncCollection,
-        children: ['download-json', 'upload-json', 'browse-demos'],
+        children: [
+            'create-collection',
+            'download-json',
+            'upload-json',
+            'separator',
+            'delete-collection',
+        ],
     },
     {
         id: 'group-database',
@@ -243,21 +248,21 @@ describe('WorkspaceView hamburger menu structure', () => {
     }
 
     /**
-     * Top-level ids of a built menu, with separators spelled out.
-     * @param {Array} items - Built menu entries.
+     * Ids of one built menu level, with separators spelled out.
+     * Used for the top-level entries and for a group's children, which may carry a separator too.
+     * @param {Array} items - Built menu entries of that level.
      * @returns {string[]} Ids and `'separator'` markers in order.
      */
-    function topLevelIds(items) {
+    function entryIds(items) {
         return items.map((item) => (item.type === 'separator' ? 'separator' : item.id));
     }
 
-    it('orders three leaf actions, the action groups and the info group', () => {
+    it('orders the two daily leaves, the action groups and the info group', () => {
         const items = createView()._buildMenuItems({ canUpload: true });
 
-        assert.deepEqual(topLevelIds(items), [
-            'create-collection',
+        assert.deepEqual(entryIds(items), [
             'upload-to-device',
-            'delete-collection',
+            'browse-demos',
             'separator',
             'group-collection',
             'group-database',
@@ -295,7 +300,7 @@ describe('WorkspaceView hamburger menu structure', () => {
             assert.ok(entry.menu instanceof MenuView, `${group.id} hosts a MenuView`);
             assert.equal(entry.menu.title, group.label, `${group.id} menu title`);
             assert.deepEqual(
-                entry.menu.items.map((child) => child.id),
+                entryIds(entry.menu.items),
                 group.children,
                 `${group.id} children`
             );
@@ -304,12 +309,12 @@ describe('WorkspaceView hamburger menu structure', () => {
 
     it('keeps every leaf inside exactly one group', () => {
         const items = createView()._buildMenuItems({ canUpload: true });
-        const topLevelIds_ = topLevelIds(items);
+        const topLevel = entryIds(items);
         const childIds = HAMBURGER_GROUPS.flatMap((group) => group.children);
 
-        for (const id of childIds) {
+        for (const id of childIds.filter((childId) => childId !== 'separator')) {
             assert.equal(
-                topLevelIds_.includes(id),
+                topLevel.includes(id),
                 false,
                 `${id} must not be a top-level row any more`
             );
@@ -317,7 +322,7 @@ describe('WorkspaceView hamburger menu structure', () => {
 
         const builtChildIds = items
             .filter((item) => item.type === 'menuview')
-            .flatMap((item) => item.menu.items.map((child) => child.id));
+            .flatMap((item) => entryIds(item.menu.items));
         assert.deepEqual(builtChildIds.sort(), childIds.slice().sort());
     });
 
@@ -471,10 +476,15 @@ describe('WorkspaceView hamburger menu submenus', () => {
             Array.from(child.querySelectorAll('[data-item-id]')).map((el) =>
                 el.getAttribute('data-item-id')
             ),
-            ['download-json', 'upload-json', 'browse-demos']
+            ['create-collection', 'download-json', 'upload-json', 'delete-collection']
         );
         assert.equal(
-            windows()[0].contains(row('create-collection')),
+            child.querySelectorAll('.menu__separator').length,
+            1,
+            'the separator inside the child menu is rendered'
+        );
+        assert.equal(
+            windows()[0].contains(row('upload-to-device')),
             true,
             'parent still attached'
         );

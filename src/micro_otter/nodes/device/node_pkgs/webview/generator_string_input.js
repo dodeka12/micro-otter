@@ -410,6 +410,10 @@
                     ? element.binding.elementId.trim()
                     : '';
             const safeElementId = elementId || `wv_el_strinput_${normalizeBindingSegment(nodeId)}`;
+            // `ch` sizes the content box only, and the field adds 2x4px padding plus a 1px border.
+            // Reserving exactly that chrome keeps a one-character field visible without widening
+            // longer fields.
+            const fieldWidth = `calc(${maxLength}ch + 10px)`;
             const payloadKey =
                 typeof element?.binding?.payloadKey === 'string'
                     ? element.binding.payloadKey.trim()
@@ -418,7 +422,7 @@
             return [
                 `${indent}<div id="${escapeHtml(safeElementId)}" class="wv-input-control wv-string-input" data-wv-payload-key="${escapeHtml(payloadKey)}" data-wv-input-kind="string" data-wv-max-length="${maxLength}">`,
                 `${childIndent}<label class="wv-input-label">${escapeHtml(title)}</label>`,
-                `${childIndent}<input type="text" class="wv-input-field" style="width:${maxLength}ch" value="${escapeHtml(String(value))}" />`,
+                `${childIndent}<input type="text" class="wv-input-field" style="width:${fieldWidth}" value="${escapeHtml(String(value))}" />`,
                 `${indent}</div>`,
             ];
         }

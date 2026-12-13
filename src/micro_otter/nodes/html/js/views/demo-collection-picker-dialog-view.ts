@@ -2,7 +2,7 @@
 
 /**
  * @file DemoCollectionPickerDialogView - the shelf dialog behind the hamburger menu's
- * *Collection → Browse demos* leaf.
+ * *Browse demos* row.
  *
  * The dialog is presentational: `Workspace.listDemoCollections()` has already fetched, parsed and
  * compatibility-checked every demo, so the view opens no I/O and knows nothing about `fetch`,

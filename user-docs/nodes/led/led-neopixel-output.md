@@ -36,7 +36,9 @@ None — the node has no outputs.
 - An unwired channel counts as 0, a scalar channel is broadcast to every LED, arrays shorter than
   `Count` leave the remaining LEDs dark and longer arrays are truncated with a one-time warning.
 - A frame identical to the previous one is not transmitted again: the strip latches its last frame,
-  so a static pattern costs almost nothing per pass.
+  so a static pattern costs almost nothing per pass. A transmission costs about 30 µs per LED, which
+  is roughly 2 ms for a 60-LED strip and therefore the shortest possible pass — the graph's interval
+  decides how often a new frame is built, and a value below that cost gains no frame rate at all.
 
 ## Example
 

@@ -1,0 +1,278 @@
+{
+    "id": "85d8321c-0adf-4117-adf4-6303c9ab710c",
+    "title": "NeoPixel Sine Wave",
+    "targetId": "esp32_s3_mini",
+    "deviceRuntimeId": "general",
+    "version": {
+        "major": 0,
+        "minor": 1,
+        "patch": 0,
+        "dirty": {
+            "major": false,
+            "minor": false,
+            "patch": false
+        }
+    },
+    "webAssetGenerationMode": "compressed",
+    "metadata": {
+        "description": "Sends a scrolling sine wave along a 60-LED NeoPixel strip.",
+        "tags": [
+            "LED",
+            "NeoPixel",
+            "animation"
+        ],
+        "author": "Christian Perwass",
+        "licence": "GPL3.0",
+        "licenceUrl": "",
+        "source": "Based on the NeoPixel Sine Wave demo shipped with Micro-Otter"
+    },
+    "verifiedRun": null,
+    "wiring": {
+        "version": 1,
+        "notes": {}
+    },
+    "diagram": {
+        "version": 1,
+        "fileName": "",
+        "caption": "",
+        "svg": ""
+    },
+    "graphs": [
+        {
+            "id": "graph-1",
+            "name": "Sine Wave",
+            "executionType": "continuous",
+            "enabled": true,
+            "triggerName": "",
+            "signalNames": [],
+            "signalMode": "any",
+            "runOnStart": true,
+            "triggerIntervalMs": 33,
+            "highlightColor": "#5b7fc7",
+            "nodes": [
+                {
+                    "id": "1",
+                    "type": "vars.array-generate",
+                    "userName": null,
+                    "x": 96,
+                    "y": 800,
+                    "width": 170,
+                    "collapsed": false,
+                    "controlValues": {},
+                    "inputDefaults": {
+                        "count": 60
+                    }
+                },
+                {
+                    "id": "2",
+                    "type": "core.time",
+                    "userName": null,
+                    "x": 96,
+                    "y": 192,
+                    "width": 170,
+                    "collapsed": false,
+                    "controlValues": {
+                        "unit": "seconds"
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "3",
+                    "type": "core.const",
+                    "userName": null,
+                    "x": 96,
+                    "y": 320,
+                    "width": 186,
+                    "collapsed": false,
+                    "controlValues": {
+                        "valueMode": "custom",
+                        "valueType": "float",
+                        "floatValue": 6.283185,
+                        "intValue": 50,
+                        "boolValue": false,
+                        "stringValue": "Hello",
+                        "specialValue": "pi"
+                    },
+                    "inputDefaults": {}
+                },
+                {
+                    "id": "4",
+                    "type": "core.math",
+                    "userName": null,
+                    "x": 360,
+                    "y": 200,
+                    "width": 184,
+                    "collapsed": false,
+                    "controlValues": {
+                        "operation": "multiply",
+                        "angleUnit": "degrees",
+                        "decimalPlaces": 0
+                    },
+                    "inputDefaults": {
+                        "in0": 0,
+                        "in1": 0
+                    }
+                },
+                {
+                    "id": "5",
+                    "type": "core.range-adapt",
+                    "userName": null,
+                    "x": 640,
+                    "y": 200,
+                    "width": 200,
+                    "collapsed": false,
+                    "controlValues": {
+                        "mode": "wrap"
+                    },
+                    "inputDefaults": {
+                        "value": 0,
+                        "min": 0,
+                        "max": 6.283185,
+                        "invert": false,
+                        "default": 0
+                    }
+                },
+                {
+                    "id": "6",
+                    "type": "vars.array-set",
+                    "userName": null,
+                    "x": 384,
+                    "y": 800,
+                    "width": 210,
+                    "collapsed": false,
+                    "controlValues": {
+                        "setType": "sin",
+                        "indexMode": "clamp",
+                        "inplace": true,
+                        "clamp": true
+                    },
+                    "inputDefaults": {
+                        "index": 0,
+                        "value": 0,
+                        "start": 0,
+                        "width": -1,
+                        "stepWidth": 1,
+                        "numSteps": 2,
+                        "min": 0,
+                        "max": 1,
+                        "period": 30,
+                        "periodCount": 2,
+                        "phase": 0,
+                        "amplitude": 0.5,
+                        "offset": 0.5,
+                        "mean": 0.5,
+                        "stdDev": 0.15,
+                        "fillValue": 0
+                    }
+                },
+                {
+                    "id": "7",
+                    "type": "led.led-neopixel-output",
+                    "userName": null,
+                    "x": 864,
+                    "y": 864,
+                    "width": 200,
+                    "collapsed": false,
+                    "controlValues": {
+                        "pin": 2,
+                        "count": 60,
+                        "order": "GRB",
+                        "colorModel": "rgb"
+                    },
+                    "inputDefaults": {
+                        "enabled": true
+                    }
+                }
+            ],
+            "connections": [
+                {
+                    "fromNode": "2",
+                    "fromIndex": 0,
+                    "toNode": "4",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "3",
+                    "fromIndex": 0,
+                    "toNode": "4",
+                    "toIndex": 1
+                },
+                {
+                    "fromNode": "4",
+                    "fromIndex": 0,
+                    "toNode": "5",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "5",
+                    "fromIndex": 0,
+                    "toNode": "6",
+                    "toIndex": 12
+                },
+                {
+                    "fromNode": "1",
+                    "fromIndex": 0,
+                    "toNode": "6",
+                    "toIndex": 0
+                },
+                {
+                    "fromNode": "6",
+                    "fromIndex": 0,
+                    "toNode": "7",
+                    "toIndex": 1
+                }
+            ],
+            "documentationAreas": [
+                {
+                    "id": "1",
+                    "title": "The animation clock",
+                    "markdown": "Time gives the uptime in seconds. Multiply it by 6.283185, one full turn, and the wave advances by one period per second. Range Adapt wraps that product into 0 ... 6.283185, so the phase stays inside a single turn however long the device has been running and the sine keeps its accuracy.",
+                    "color": "#4a90d9",
+                    "contentAlign": "top",
+                    "fontSize": "large",
+                    "bounds": {
+                        "x": 40,
+                        "y": 40,
+                        "width": 880,
+                        "height": 504
+                    }
+                },
+                {
+                    "id": "2",
+                    "title": "The wave",
+                    "markdown": "Array Generate provides 60 values, one per LED, and reuses that buffer between passes. Array Set writes a sine into it: a Period of 30 samples with a Period Count of 2 fills all 60 positions, and an Amplitude of 0.5 around an Offset of 0.5 keeps every value inside 0 ... 1, which is the range the LED channels read. In-Place is on, so each pass overwrites the reused buffer instead of allocating a copy.",
+                    "color": "#1c71d8",
+                    "contentAlign": "top",
+                    "fontSize": "large",
+                    "bounds": {
+                        "x": 32,
+                        "y": 608,
+                        "width": 720,
+                        "height": 512
+                    }
+                },
+                {
+                    "id": "3",
+                    "title": "Write to the strip",
+                    "markdown": "The array goes to Channel 0 of the LED Strip node, so the sine drives all three colour bytes of every LED and the strip glows white. Count must match the strip in your hand, 60 here. One transmission costs about 30 microseconds per LED, roughly 2 milliseconds for 60 LEDs, and the graph interval of 33 milliseconds leaves room for about 30 frames per second; a frame identical to the previous one is not sent again at all.",
+                    "color": "#c061cb",
+                    "contentAlign": "top",
+                    "fontSize": "large",
+                    "bounds": {
+                        "x": 800,
+                        "y": 608,
+                        "width": 340,
+                        "height": 520
+                    }
+                }
+            ],
+            "viewportConfig": {
+                "translateX": 24.81928103871766,
+                "translateY": 31.81928103871766,
+                "scale": 0.39774101298397074
+            }
+        }
+    ],
+    "activeGraphIdx": 0,
+    "history": null
+}

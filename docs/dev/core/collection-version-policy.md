@@ -54,6 +54,11 @@ The version is bumped (and all dirty flags cleared) **only** at the following fo
 
 When a collection is read from IndexedDB — either via `CollectionManager.loadCollection()` or `CollectionManager.loadCollections()` — the loader calls `collection.bumpVersionIfDirty()` immediately after deserialization, then saves the bumped version back to IndexedDB.
 
+Only the flags the **user** left behind are published here. Hydration of the loaded nodes from their
+definitions runs first and is silent — no graph event, no dirty flag — so a document that was clean
+when it was closed loads, re-hydrates and keeps its version even if a node package's definition
+changed in between (Locked Decision 3). The document is not written back at all in that case.
+
 **Why here?** The user closed the app with unsaved dirty flags. On the next session the version should reflect those accumulated changes before the collection is used for anything.
 
 **Implementation:** `CollectionManager.loadCollection()` and `CollectionManager.loadCollections()` in [collection-manager.ts](../../../src/micro_otter/nodes/html/js/data/collection-manager.ts).
@@ -89,6 +94,7 @@ When a collection is transpiled (to preview generated code or to deploy to a dev
 | Editing the collection's `metadata` block | The text describes the collection; it never changes what the graphs build into |
 | The silent `metadata` upgrade on load | A block a newer app added is a shape upgrade, not a change the user made |
 | Recording or removing a `verifiedRun` | The record is the user's note about a run, not part of the program |
+| Hydrating nodes from their definitions on load | The patch is silent: it emits no graph event, so no dirty flag is set and a clean document is not written back |
 
 ### Additive graph fields do not need a schema bump
 
