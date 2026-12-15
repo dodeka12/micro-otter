@@ -1,5 +1,12 @@
 # Changelog
 
+## [Since 1.53.0] — 2026-12-15
+- Release draft reads the tag it releases · the job that opens the draft did not declare the
+  tag-resolving job as a dependency, so the tag arrived empty and its own correctly built wheel was
+  reported as missing · the job now waits for it, an empty tag names the missing dependency, and a
+  contract test checks every workflow's `needs` references
+→ [Details](2026/12/15_fix-release-draft-tag-output.md)
+
 ## [Since 1.52.0] — 2026-12-14
 - Release draft refuses a duplicate tag and attaches the exe · a second run for a tag stops and names
   the release that is already there instead of creating a second draft, both artifacts are built
