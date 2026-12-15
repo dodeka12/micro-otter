@@ -157,7 +157,7 @@ a run by hand. `tests/test_ci_workflow.py` pins the guard on every job.
 | `docs` | `uv sync --group docs`, `uv run mkdocs build --strict`, `npm run check:docs-links`, upload `site/` as the `docs-site` artifact | `npm run check:docs && npm run check:docs-links` |
 | `packaging` | `bash deploy/packaging/build-wheel.sh`, `bash deploy/packaging/verify-wheel.sh`, upload `dist/*.whl` | `bash deploy/packaging/build-wheel.sh && bash deploy/packaging/verify-wheel.sh` |
 | `docker` | build `deploy/docker/Dockerfile.runtime`, start + smoke (uid `10001`, no idf.py/git/gh/gpg, `healthy`), `docker compose … config` | a host with a Docker daemon |
-| `windows` | `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve`, upload `dist/micro-otter.exe` | a Windows host |
+| `windows` | **manual only**: calls `build-windows-exe.yml` — `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve`, upload `dist/micro-otter.exe`; the release draft runs the same callable build | a Windows host |
 
 The job ids are the required status-check names. The Node suite (`npm run test:node`) is suspended in
 CI for now: it was 386 s of the ~400 s `web` job. Run it locally before merging anything that touches

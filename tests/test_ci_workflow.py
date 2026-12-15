@@ -4,8 +4,12 @@ These assertions pin the shape of ``.github/workflows/ci.yml`` so the stable job
 ids (the required status-check names), the repository guard that keeps a fork's
 pull request from spending runner minutes, the least-privilege permissions, and
 the packaging/docker gates
-cannot drift silently. The ``windows`` job is pinned separately: it builds the exe
-on demand only, because releases are assembled by hand.
+cannot drift silently. The ``windows`` job is pinned separately: it runs the exe
+on demand only, through the shared build that Release draft also calls, so a
+release attachment is the build this job checks.
+
+``tests/test_windows_exe_workflow.py`` covers that shared build; the release side
+is covered by ``tests/test_release_draft_workflow.py``.
 """
 
 from __future__ import annotations
@@ -26,12 +30,17 @@ PUBLIC_REPO_GUARD = (
     f"github.repository == '{PUBLIC_REPOSITORY}' || github.event_name == 'workflow_dispatch'"
 )
 
-# The Windows exe is not built by automatic CI: a release is assembled by hand
-# (`docs/workflow/release.md`), so the job runs on demand only. Its id stays in
-# `JOB_IDS` because it is a required status-check name; a skipped job satisfies the
-# check, while a removed job would leave every pull request waiting for a status.
+# The Windows exe is not built by automatic CI: a release is opened by the Release
+# draft workflow, which runs this same build, and CI's job is the independent check
+# on demand (`docs/workflow/release.md`). Its id stays in `JOB_IDS` because it is a
+# required status-check name; a skipped job satisfies the check, while a removed job
+# would leave every pull request waiting for a status.
 WINDOWS_MANUAL_ONLY_GUARD = "github.event_name == 'workflow_dispatch'"
 MANUAL_ONLY_JOB_IDS = ("windows",)
+
+# The build steps are shared with `release-draft.yml`; this file pins that the CI
+# job calls them instead of carrying a copy.
+SHARED_WINDOWS_BUILD = "./.github/workflows/build-windows-exe.yml"
 
 
 def _workflow() -> dict:
@@ -67,7 +76,7 @@ def test_every_automatic_job_is_scoped_to_the_published_repository() -> None:
 
 
 def test_manual_only_jobs_never_run_automatically() -> None:
-    """The exe is built on demand only: a release is assembled by hand."""
+    """The exe is checked on demand only: a release is opened by the draft run."""
     for job_id in MANUAL_ONLY_JOB_IDS:
         assert _jobs()[job_id].get("if") == WINDOWS_MANUAL_ONLY_GUARD, (
             f"{job_id} must run on `workflow_dispatch` only, " f"got {_jobs()[job_id].get('if')!r}"
@@ -119,23 +128,14 @@ def test_docker_job_builds_the_runtime_image_only() -> None:
     assert "Dockerfile.compile" not in text, "CI must not build the compile image (manual/nightly)"
 
 
-def test_windows_job_builds_and_uploads_the_exe_on_demand() -> None:
-    text = _text()
-    assert "build-exe.ps1" in text
-    assert _upload_path("windows") == "dist/micro-otter.exe"
-
-
-def test_windows_job_reads_the_tags_the_version_comes_from() -> None:
-    """The exe must be built from a tag: a tagless checkout would embed `0.0.0`."""
-    steps = _jobs()["windows"]["steps"]
-    checkout = next(step for step in steps if step.get("uses") == "actions/checkout@v4")
-    assert checkout["with"]["fetch-depth"] == "0", (
-        "hatch-vcs derives the version from the tags, so the windows checkout must fetch "
-        "the full history that carries them"
+def test_windows_job_calls_the_shared_exe_build() -> None:
+    """One build serves both callers, so a release attachment is what CI checks."""
+    job = _jobs()["windows"]
+    assert job["uses"] == SHARED_WINDOWS_BUILD, (
+        "the exe steps live in the shared workflow Release draft also calls, so the two cannot "
+        f"drift: got {job.get('uses')!r}"
     )
-    assert "api/version" in _text(), (
-        "the smoke step must fail unless the exe reports the dispatched tag's version"
-    )
+    assert "steps" not in job, "a job that calls a workflow carries no steps of its own"
 
 
 def test_ci_builds_no_firmware_image() -> None:

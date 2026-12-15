@@ -1,18 +1,29 @@
 name: Release draft
 
-# The app release, part 2, started by hand. It builds the wheel from an existing
-# `v*` tag, verifies it by installing it, and opens the GitHub release as a
-# **draft** with the wheel attached; adding the Windows exe and publishing the
-# draft stay maintainer steps, because a published release here is immutable.
+# The app release, part 2, started by hand. It builds the wheel and the Windows
+# exe from an existing `v*` tag, verifies both, and only then opens the GitHub
+# release as a **draft** with both attached; publishing stays a maintainer step,
+# because a published release here is immutable.
+#
+# Creating the release last is what makes "a build failed" and "nothing was
+# released" the same statement: the run ends with no draft at all, never with one
+# that is missing an asset or carries an asset nobody checked.
+#
+# A tag that already has a release is refused, never reused. A draft is invisible
+# to `gh release view` and to `/releases/tags/<tag>`, so a second run used to
+# create a second draft for the same tag, and the publish guard then counted two
+# wheels. The guard names the release that is already there and leaves deleting it
+# as a deliberate step: a reused draft would let the wheel the first run produced
+# change before publication.
 #
 # This workflow never mints a tag — `bump-version.yml` does that on a merge — and
 # that separation is the point: a version number is permanent, so the tag stays
 # automatic, while the release a user can see stays deliberate
 # (`docs/workflow/release.md`, app release).
 #
-# This file is published verbatim. The job is public-repository-only for the same
-# reason the tagging job is: the tag history, and therefore the version the wheel
-# is stamped with, lives in that repository alone.
+# This file is published verbatim. Every job is public-repository-only for the
+# same reason the tagging job is: the tag history, and therefore the version the
+# artifacts are stamped with, lives in that repository alone.
 #
 # Firmware releases stay manual (`firmware-v*`, `docs/workflow/release.md`): this
 # workflow never builds a firmware image and never touches `release.json`.
@@ -26,23 +37,31 @@ on:
         default: ""
         type: string
 
-# Least privilege: `contents: write` is raised on the one job that creates the
-# draft release, and nowhere else.
+# Least privilege: `contents: write` is raised on the two jobs that read the
+# releases list and on the job that creates the draft, and nowhere else.
 permissions:
   contents: read
 
-# One draft at a time per tag: a second run waits instead of racing the same
-# release, while a release of another tag may proceed in parallel.
+# One release-draft run at a time, whatever tag was typed: a blank input and an
+# explicit one used to select different groups, so two runs could pass the guard
+# together and then create two releases for the same tag. A second run now waits
+# its turn, meets the guard, and stops with the name of the release that exists.
 concurrency:
-  group: release-draft-${{ inputs.tag || 'newest' }}
+  group: release-draft
   cancel-in-progress: false
 
 jobs:
-  draft:
+  prepare:
+    name: prepare
     if: github.repository == 'dodeka12/micro-otter'
     runs-on: ubuntu-latest
+    # The guard below reads the releases list, and a draft is invisible to a token
+    # without push access: a read-only token would answer "no release" for exactly
+    # the release the guard has to find.
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
     steps:
       - name: Checkout repository
         # The tag is resolved from the tags themselves, so the checkout that
@@ -78,10 +97,41 @@ jobs:
           echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
           echo "Releasing ${tag}"
 
+      - name: Refuse a tag that already has a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          # The list endpoint is the only one that returns a draft: `gh release view`
+          # and `/releases/tags/<tag>` answer 404 for one, which is how two runs of
+          # this workflow created two drafts for the same tag and why the publish
+          # guard then counted two wheels.
+          if ! existing="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+                --paginate \
+                --jq '.[] | select(.tag_name == env.TAG) | "\(.id)\t\(.draft)\t\(.assets | length)"' 2>&1)"; then
+            echo "::error::The releases of ${GITHUB_REPOSITORY} could not be listed, so it is unknown whether ${TAG} already has one. A draft is visible only through that list and only to a token with write access: check this job's 'contents: write' permission and run this again."
+            echo "${existing}"
+            exit 1
+          fi
+          if [[ -n "${existing}" ]]; then
+            while IFS=$'\t' read -r id draft assets; do
+              echo "  release ${id}: draft=${draft}, assets=${assets}"
+            done <<< "${existing}"
+            echo "::error::${TAG} already has a release (ids above). This workflow never creates a second one: delete that release by its id and run this again, or keep it and publish it."
+            exit 1
+          fi
+          echo "No release carries ${TAG} yet."
+
+  wheel:
+    name: wheel
+    if: github.repository == 'dodeka12/micro-otter'
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
       - name: Checkout the released tag
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.resolve.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.tag }}
           # hatch-vcs derives the package version from the tags, so the history
           # that carries them has to be here before the build reads it.
           fetch-depth: 0
@@ -107,7 +157,7 @@ jobs:
 
       - name: Assert the wheel carries the released version
         env:
-          TAG: ${{ steps.resolve.outputs.tag }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           version="${TAG#v}"
           expected="dist/micro_otter-${version}-py3-none-any.whl"
@@ -117,13 +167,92 @@ jobs:
           fi
           echo "wheel: ${expected}"
 
-      - name: Create the draft release with the wheel
-        # Draft on purpose: publishing is the last step a maintainer takes, after
-        # the Windows exe is uploaded, because a published release here is
-        # immutable.
+      - name: Upload the wheel for the draft job
+        # The draft job creates the release only after both builds pass, so each
+        # build hands its artifact over instead of attaching it itself.
+        uses: actions/upload-artifact@v4
+        with:
+          name: micro-otter-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: windows
+    if: github.repository == 'dodeka12/micro-otter'
+    needs: prepare
+    # The same build `ci.yml` runs on demand, with the resolved tag in place of the
+    # dispatched ref: the exe a release carries is the exe CI's `windows` job checks.
+    uses: ./.github/workflows/build-windows-exe.yml
+    with:
+      ref: ${{ needs.prepare.outputs.tag }}
+
+  draft:
+    name: draft
+    if: github.repository == 'dodeka12/micro-otter'
+    # Both builds are gates: a failed wheel or a failed exe build means this job
+    # never runs, so the run ends with no draft at all instead of a release that is
+    # missing an asset or carries one nobody checked.
+    needs: [wheel, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the wheel
+        uses: actions/download-artifact@v4
+        with:
+          name: micro-otter-wheel
+          path: dist
+
+      - name: Download the exe
+        uses: actions/download-artifact@v4
+        with:
+          name: micro-otter-windows-exe
+          path: dist
+
+      - name: Assert both assets are the released build
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          version="${TAG#v}"
+          wheel="dist/micro_otter-${version}-py3-none-any.whl"
+          if [[ ! -f "${wheel}" ]]; then
+            echo "::error::Expected ${wheel}, found: $(ls dist)"
+            exit 1
+          fi
+          if [[ ! -s dist/micro-otter.exe ]]; then
+            echo "::error::The exe artifact is missing or empty, so no release is created. Build it again from the same tag."
+            exit 1
+          fi
+          echo "assets: ${wheel}, dist/micro-otter.exe"
+
+      - name: Refuse a tag that gained a release while this run was building
+        # The prepare job already refused one; this repeats the read immediately
+        # before the irreversible step, so a release created by hand during the
+        # build cannot become a second draft.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.resolve.outputs.tag }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          if ! existing="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+                --paginate \
+                --jq '.[] | select(.tag_name == env.TAG) | .id' 2>&1)"; then
+            echo "::error::The releases of ${GITHUB_REPOSITORY} could not be listed, so no release is created."
+            echo "${existing}"
+            exit 1
+          fi
+          if [[ -n "${existing}" ]]; then
+            echo "::error::${TAG} already has a release (id $(printf '%s' "${existing}" | tr '\n' ' ')). This workflow never creates a second one: delete that release by its id and run this again."
+            exit 1
+          fi
+
+      - name: Create the draft release with the wheel and the exe
+        # Draft on purpose: publishing is the last step a maintainer takes, because a
+        # published release here is immutable. Both builds have already passed, so the
+        # draft a maintainer sees is the one that will be published.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           gh release create "${TAG}" \
             --repo "${GITHUB_REPOSITORY}" \
@@ -131,4 +260,5 @@ jobs:
             --verify-tag \
             --title "Micro-Otter ${TAG#v}" \
             --generate-notes \
-            dist/micro_otter-*.whl
+            dist/micro_otter-*.whl \
+            dist/micro-otter.exe
