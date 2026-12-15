@@ -12,7 +12,8 @@ app release. The tag **is** the release, and the assets live on it.
 ## Who builds this
 
 CI validates only. The `python`, `web`, `docs`, `packaging`, and `docker` jobs never build a
-firmware image, an exe, or a tag, and the `windows` job is `workflow_dispatch`-only. The full job
+firmware image, an exe, or a tag, and the `windows` job is `workflow_dispatch`-only: it runs the exe
+build on request, using the same callable build the release draft runs. The full job
 table and the local equivalents are in
 [build-and-deployment.md](../dev/guides/build-and-deployment.md#cicd-integration).
 
@@ -22,15 +23,15 @@ Two things happen without a command from you, and neither is a finished release:
   release artifact: nothing downloads it, and freezing a version into it stays a step of this
   procedure.
 - `bump-version.yml` mints the next `v<version>` tag on a merge into the public `main`, and stops
-  there: no wheel, no release. The wheel and the **draft** release come from a second workflow you
-  start yourself (`release-draft.yml`, part 2), and the Windows exe and the decision to publish stay
-  with you, so nothing downloadable can appear by accident.
+  there: no wheel, no release. The wheel, the Windows exe and the **draft** release come from a second
+  workflow you start yourself (`release-draft.yml`, part 2), and the decision to publish stays with
+  you, so nothing downloadable can appear by accident.
 
-Three things are left for you to start: **Release draft** (part 2, step 2), the exe build (step 3),
-and the two index uploads (step 5). The first upload is the TestPyPI rehearsal, which can run as soon
-as the draft exists; the second is the PyPI upload, which waits for the published release (step 4).
-Both are manual because a version an index accepted can never be replaced, so they have to be a
-decision, not a side effect.
+Two things are left for you to start: **Release draft** (part 2, step 2), which builds both artifacts
+and opens the draft, and the two index uploads (step 5). The first upload is the TestPyPI rehearsal,
+which can run as soon as the draft exists; the second is the PyPI upload, which waits for the
+published release (step 4). Both are manual because a version an index accepted can never be replaced,
+so they have to be a decision, not a side effect.
 
 A firmware release is built entirely by hand: no workflow tags, builds, or uploads one.
 
@@ -46,7 +47,8 @@ is not optional.
 - A clean checkout of the commit to release, with `git status` empty.
 - A Docker host able to build the compile image (`deploy/docker/Dockerfile.compile`); the firmware
   builds run inside it, never on the host toolchain.
-- A Windows host for the exe (`build-exe.ps1` cannot cross-compile).
+- A Windows host only for the fallback route that builds the exe by hand (`build-exe.ps1` cannot
+  cross-compile); the draft builds it on a Windows runner.
 - An authenticated `gh` (`gh auth status`). Only a hand-made tag needs a `git` identity whose tags are
   signed; the workflow's tag carries the bot as its author (part 2, step 6).
 - `npm run check:firmware-release` green, and `uv sync --group dev` run once so `uv run mo …`
@@ -242,7 +244,7 @@ Check the run before continuing: the tag must sit on the merge commit, and its n
 once a release has used it. A pull request opened from a fork runs with a read-only token even after
 it merges, so the tag push fails there: merge it, then start **Release tag** with **Run workflow**.
 
-### 2. Build the wheel and open the draft
+### 2. Build the wheel and the exe, and open the draft
 
 `release-draft.yml` (**Release draft** in the Actions list) is started by hand, once per release.
 Leave the tag field empty to release the newest `v*` tag, or name the tag to release an older one:
@@ -256,18 +258,30 @@ It:
 
 1. resolves and validates the tag — it refuses a name outside `v<version>`, a tag that does not
    exist, and a checkout with no `v*` tag at all, and it never creates one;
-2. checks out **that tag** and builds the wheel there, because a wheel built from a branch carries a
+2. refuses a tag that already has a release, naming the release and its id. A tag carries at most one
+   release, and a **draft is invisible to a by-tag lookup** — which is why a second run used to create
+   a second draft for the same tag, and why the check reads the releases list instead. Deleting a
+   duplicate stays your step: a reused draft would let the wheel the rehearsal read change under the
+   same version number;
+3. checks out **that tag** and builds the wheel there, because a wheel built from a branch carries a
    `-dev` version;
-3. installs and smokes the wheel, and checks that the filename carries the released version
+4. installs and smokes the wheel, and checks that the filename carries the released version
    (`-dev` in the name means the build read the wrong history);
-4. creates the release as a **draft**, titled `Micro-Otter <version>`, with generated notes and the
-   wheel attached.
+5. runs the Windows exe build from the same tag — the callable workflow CI's `windows` job also uses —
+   which fails unless the built commit is exactly that tag and the running exe reports its version;
+6. creates the release as a **draft**, titled `Micro-Otter <version>`, with generated notes, the wheel
+   and the exe attached.
 
-That is the whole wheel step: nothing needs preparing and nothing can be tagged by this run. Check
-the result before continuing: the draft must show the wheel for the version you are releasing.
+Both builds run before the release exists, so a failed wheel or a failed exe build ends the run with
+**no draft at all** — never with one that is missing an asset or carries one nobody checked. Nothing
+needs preparing and nothing can be tagged by this run. Check the result before continuing: the draft
+must show the wheel and the exe for the version you are releasing, and a second run for the same tag
+must refuse with that release's id in the log.
 
-### 3. Build the exe on Windows
+### 3. Build the exe yourself when Actions cannot
 
+The draft's exe comes from the same build CI runs, so this step is normally empty. It is still the
+fallback for a repository without Actions, or for an exe built from a tree that is not the public one.
 On a Windows host, build and smoke-test the exe from the **released tag**:
 
 ```powershell
@@ -278,18 +292,20 @@ dist\micro-otter.exe --help
 dist\micro-otter.exe serve --port 8123   # then open http://localhost:8123 and stop it
 ```
 
+A hand-built exe is uploaded to the draft (`gh release upload`, below, step 6) — the draft workflow
+attaches its own build, so it cannot be missing one.
+
 ### 4. Publish the release
 
-Add the exe to the draft, then publish it. Publishing is the last step on purpose: a published
-release here is immutable, so its assets cannot be added, replaced or deleted afterwards.
+Publishing is the last step on purpose: a published release here is immutable, so its assets cannot be
+added, replaced or deleted afterwards. The draft already carries the wheel and the exe.
 
 The TestPyPI rehearsal (step 5) does not wait for this. It reads the **draft** release and the wheel
-on it, so the version can be tried on TestPyPI while you are still building the exe — the ordinary
-order is draft, rehearsal, publish, PyPI. Only the PyPI upload needs the published release.
+on it, so the version can be tried on TestPyPI before you publish — the ordinary order is draft,
+rehearsal, publish, PyPI. Only the PyPI upload needs the published release.
 
 ```bash
 TAG=v<version>
-gh release upload "$TAG" dist/micro-otter.exe --repo dodeka12/micro-otter
 gh release edit "$TAG" --draft=false --repo dodeka12/micro-otter
 ```
 
@@ -317,7 +333,7 @@ run, from the file the release already carries. The two targets follow different
 
 - **`testpypi` uploads a draft.** It is the rehearsal, and trying the version out is what TestPyPI is
   for, so it reads the release whether or not it is published — which is how the version can be tried
-  right after step 2, before the exe exists and before anyone can download the release.
+  right after step 2, while the release is still a draft and before anyone can download it.
 - **`pypi` takes a published release only.** A draft is refused with a message that says so, because
   a version PyPI accepted is permanent and its assets can no longer be changed.
 
@@ -373,7 +389,7 @@ after a merge whose tag push failed.
 
 A tag pushed by hand does not start either workflow: nothing listens to a tag push. It is also the
 only way to get a **signed** tag, because a tag the workflow pushes carries the bot as its author and
-no signature. Tag first, then run **Release draft** for that tag (step 2), which builds the wheel
+no signature. Tag first, then run **Release draft** for that tag (step 2), which builds both artifacts
 from it:
 
 ```bash
@@ -383,21 +399,21 @@ gh workflow run release-draft.yml -f tag=v<version> --repo dodeka12/micro-otter
 ```
 
 Only when the release must be assembled without any workflow — a repository without Actions, or a
-build from a tree that is not the public one — build and create the draft yourself, from the tagged
-tree:
+build from a tree that is not the public one — build both artifacts and create the draft yourself,
+from the tagged tree, with the exe built on Windows as in step 3:
 
 ```bash
 bash deploy/packaging/build-wheel.sh
 bash deploy/packaging/verify-wheel.sh
 
 gh release create v<version> --draft --verify-tag --title "Micro-Otter <version>" --generate-notes \
-    dist/micro_otter-*.whl
+    dist/micro_otter-*.whl dist/micro-otter.exe
 ```
 
-Either way, the exe and the publish step are steps 3 and 4, and the index uploads stay with
-`pypi-publish.yml` in every route: trusted publishing is the only credential, and a hand upload would
-need an API token this repository deliberately does not keep. A hand-made release therefore still
-ends at the published release.
+Either way, the publish step is step 4, and the index uploads stay with `pypi-publish.yml` in every
+route: trusted publishing is the only credential, and a hand upload would need an API token this
+repository deliberately does not keep. A hand-made release therefore still ends at the published
+release.
 
 ## Part 2b — Hosted web app
 
@@ -453,9 +469,12 @@ Flashing an imported image on a real board is still a separate, deferred check: 
 - `release.json` is metadata, not the version source — the tag is.
 - Never upload a `-dev.` artifact, a firmware image to the app release, or an exe to the firmware
   release.
-- A merge publishes the documentation site and mints the app release's tag. The wheel and the draft
-  release follow from a manual run of **Release draft**, a maintainer publishes the release once the
-  exe is on it, and the index upload follows from **Publish to PyPI**.
+- A merge publishes the documentation site and mints the app release's tag. The wheel, the exe and the
+  draft release follow from a manual run of **Release draft**, a maintainer publishes the release, and
+  the index upload follows from **Publish to PyPI**.
+- One tag carries one release. A second **Release draft** run refuses by naming the release that is
+  already there; delete a duplicate by its id deliberately, and never let two releases carry one tag —
+  the upload step reads the wheel through the release and refuses a tag that carries two.
 - Which copy of a workflow runs is part of the contract: a `pull_request` run uses the merging
   branch's file, a **Run workflow** run uses `main`'s. A pipeline change therefore takes effect
   on the merge that ships it, and cannot be rehearsed from an unmerged branch.

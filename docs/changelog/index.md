@@ -1,5 +1,11 @@
 # Changelog
 
+## [Since 1.52.0] — 2026-12-14
+- Release draft refuses a duplicate tag and attaches the exe · a second run for a tag stops and names
+  the release that is already there instead of creating a second draft, both artifacts are built
+  before the draft exists, and the Windows build is shared with CI
+→ [Details](2026/12/14_feat-release-draft-guard-and-exe.md)
+
 ## [Since 1.51.0] — 2026-12-13
 - The Windows exe carries the release version · the build reads the tags, needs the dispatched commit
   to be a release tag and stops unless the exe reports that version, so a `0.0.0` build can no longer

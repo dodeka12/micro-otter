@@ -252,6 +252,20 @@ def test_a_development_version_or_the_placeholder_is_refused() -> None:
     assert "permanent" in step, "the reason is that an index version can never be replaced"
 
 
+def test_a_duplicate_wheel_names_the_releases_that_carry_it() -> None:
+    step = _release_step()
+    body = step["run"]
+    assert ".id as $release" in body, (
+        "two wheels under one tag mean two releases carry the tag; the release id has to come out "
+        "of the same list so the message can name it"
+    )
+    assert "cut -f1 | sort -u" in body, "the message lists each release once, not each asset"
+    assert "delete it by its id" in body, (
+        "the duplicate draft is the usual cause, and deleting it is the fix, so the message says "
+        "so instead of leaving the maintainer to work out why a tag has two wheels"
+    )
+
+
 def test_the_downloaded_wheel_is_verified_before_it_is_uploaded() -> None:
     steps = _job()["steps"]
     verify = [

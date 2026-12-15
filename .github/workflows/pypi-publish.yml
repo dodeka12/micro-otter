@@ -175,14 +175,15 @@ jobs:
             fi
             echo "::notice::${TAG} is still a draft: this rehearsal uploads the wheel it carries, so the version can be tried on TestPyPI before the release is published."
           fi
-          # The asset id, its recorded digest and its name come out of the same list,
-          # selected through the environment because `gh` has no jq variable flag:
-          # passing one made the whole step die before the wheel was ever looked at.
-          # The id is what the download step fetches, because a by-tag download of a
-          # draft answers 404.
+          # The release id, the asset id, its recorded digest and its name come out of
+          # the same list, selected through the environment because `gh` has no jq
+          # variable flag: passing one made the whole step die before the wheel was
+          # ever looked at. The asset id is what the download step fetches, because a
+          # by-tag download of a draft answers 404; the release id is only read to
+          # name the release when the tag carries more than one wheel.
           if ! found="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
                 --paginate \
-                --jq '.[] | select(.tag_name == env.TAG) | .assets[] | select(.name | endswith(".whl")) | "\(.id)\t\(.digest)\t\(.name)"' 2>&1)"; then
+                --jq '.[] | select(.tag_name == env.TAG) | .id as $release | .assets[] | select(.name | endswith(".whl")) | "\($release)\t\(.id)\t\(.digest)\t\(.name)"' 2>&1)"; then
             echo "::error::The assets of ${TAG} could not be listed, so there is nothing to download."
             echo "${found}"
             exit 1
@@ -193,10 +194,15 @@ jobs:
             exit 1
           fi
           if [[ "${count}" -gt 1 ]]; then
-            echo "::error::${TAG} carries ${count} wheel assets; exactly one is expected, and this workflow will not guess which one is the released file."
+            # Two wheels under one tag means two releases carry it: a second draft
+            # was created by a second Release draft run, because a draft is invisible
+            # to a by-tag lookup. The ids are named so the duplicate is found without
+            # a search, and nothing is guessed about which file is the released one.
+            releases="$(printf '%s\n' "${found}" | cut -f1 | sort -u | paste -sd ' ' -)"
+            echo "::error::${TAG} carries ${count} wheel assets, across release(s) ${releases}; exactly one is expected. A duplicate draft is the usual cause: delete it by its id, then run this again. This workflow will not guess which file is the released one."
             exit 1
           fi
-          IFS=$'\t' read -r asset_id digest wheel <<< "${found}"
+          IFS=$'\t' read -r _ asset_id digest wheel <<< "${found}"
           echo "asset-id=${asset_id}" >> "${GITHUB_OUTPUT}"
           echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
           echo "wheel=${wheel}" >> "${GITHUB_OUTPUT}"

@@ -9,11 +9,11 @@ name: CI
 # `docs-deploy.yml`, and a release is cut by hand, see docs/workflow/release.md.
 #
 # Job ids are the stable required status-check names: `python`, `web`, `docs`,
-# `packaging`, `docker`, `windows`. `windows`
-# is manual-only (see its job): the Windows exe and the firmware images are built by
-# the maintainer for a release, never on a pull request or merge. There is no
-# `device-syntax` job: mpy-cross is a local toolchain build, so that gate stays in
-# `npm run check:ci-local`.
+# `packaging`, `docker`, `windows`. `windows` is manual-only (see its job) and calls
+# `build-windows-exe.yml`, the shared build that `release-draft.yml` also runs, so
+# the Windows exe is assembled for a release and never on a pull request or merge.
+# There is no `device-syntax` job: mpy-cross is a local toolchain build, so that
+# gate stays in `npm run check:ci-local`.
 
 on:
   push:
@@ -272,83 +272,15 @@ jobs:
 
   windows:
     name: windows
-    # Manual only: the Windows exe is built on request when a release is assembled by
+    # Manual only: the Windows exe is built on request when a release is checked by
     # hand (`docs/workflow/release.md`), not on every pull request. The job id stays
     # in place because it is a required status-check name: a skipped job satisfies the
     # check, a missing job would leave every pull request waiting forever.
+    #
+    # The steps live in `build-windows-exe.yml` because `release-draft.yml` runs the
+    # same build for the tag it is opening: the exe attached to a release is then the
+    # exe this job checks, not a second copy of the steps that could drift. Nothing is
+    # passed, so the build uses the ref this run was dispatched on: the v<version> tag.
     if: github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        # hatch-vcs derives the package version from the tags, and the default
-        # shallow checkout carries none: the build then falls back to `0.0.0`, and
-        # the exe would report a version no release ever had. The full history
-        # (tags included) is a build input here, exactly as it is in
-        # `release-draft.yml`.
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Fetch the release tags
-        # `fetch-depth: 0` brings the history, but whether the tags arrive with it is
-        # the checkout action's decision. `release-draft.yml` fetches them explicitly
-        # for the same reason: they are the only source of the version.
-        run: git fetch --tags --force origin
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          python-version: '3.12'
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      - name: Build exe
-        run: pwsh -File deploy/packaging/build-exe.ps1
-
-      - name: Smoke exe and verify its version
-        shell: pwsh
-        run: |
-          .\dist\micro-otter.exe --help
-          # The exe must carry the version of the tag it is released under. The
-          # version is read from the tags, so the commit under test has to be a
-          # release tag itself: `--exact-match` fails on a branch that is ahead of
-          # one, and the version probe below catches a build that resolved `0.0.0`
-          # or a `dev` version anyway.
-          $tag = (git describe --tags --exact-match --match "v[0-9]*" HEAD 2>$null)
-          if ($LASTEXITCODE -ne 0 -or -not $tag) {
-            throw "the dispatched commit carries no release tag; dispatch this workflow on the v<version> tag"
-          }
-          $expected = $tag -replace '^v', ''
-          $proc = Start-Process -FilePath ".\dist\micro-otter.exe" -ArgumentList @("serve","--host","127.0.0.1","--port","18000","--no-open-browser") -PassThru
-          try {
-            $ok = $false
-            for ($i = 0; $i -lt 60; $i++) {
-              try {
-                $payload = Invoke-RestMethod -Uri "http://127.0.0.1:18000/api/server-capabilities" -TimeoutSec 2
-                if ($payload.serverType -eq "micro-otter") { $ok = $true; break }
-              } catch { Start-Sleep -Seconds 1 }
-            }
-            if (-not $ok) { throw "capabilities probe never reported micro-otter" }
-            $version = (Invoke-RestMethod -Uri "http://127.0.0.1:18000/api/version" -TimeoutSec 5).version
-            if ($version -ne $expected) {
-              throw "the exe reports '$version' but ${tag} expects '$expected'; do not upload this artifact"
-            }
-            Write-Host "exe version: $version"
-          } finally {
-            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-          }
-
-      - name: Upload exe
-        uses: actions/upload-artifact@v4
-        with:
-          name: micro-otter-windows-exe
-          path: dist/micro-otter.exe
-          if-no-files-found: error
-          retention-days: 7
+    uses: ./.github/workflows/build-windows-exe.yml
 

@@ -1,0 +1,106 @@
+name: Windows exe
+
+# Builds `micro-otter.exe` on a Windows runner and smokes it. The file is
+# callable only: `ci.yml` runs it on demand for an independent check of an
+# already-tagged commit, and `release-draft.yml` runs it as part of the draft, so
+# the exe is built one way in both places. Without this shared body the two
+# callers would carry two copies of the build steps, and the release attachment
+# could drift from the build anyone checked.
+#
+# The caller names the ref to build. `ci.yml` passes nothing, which means the ref
+# the run was started on; the release draft passes the tag it resolved, so the
+# exe carries the version of the release it is attached to.
+#
+# This file is published verbatim.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit or tag to build; empty means the ref the caller runs on"
+        required: false
+        default: ""
+        type: string
+
+# The build only reads the checkout and uploads a workflow artifact, which needs
+# no repository permission.
+permissions:
+  contents: read
+
+jobs:
+  exe:
+    name: windows exe
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        # hatch-vcs derives the package version from the tags, and the default
+        # shallow checkout carries none: the build then falls back to `0.0.0`, and
+        # the exe would report a version no release ever had. The full history
+        # (tags included) is a build input here.
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Fetch the release tags
+        # `fetch-depth: 0` brings the history, but whether the tags arrive with it is
+        # the checkout action's decision. They are the only source of the version,
+        # so they are fetched explicitly.
+        run: git fetch --tags --force origin
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Build exe
+        run: pwsh -File deploy/packaging/build-exe.ps1
+
+      - name: Smoke exe and verify its version
+        shell: pwsh
+        run: |
+          .\dist\micro-otter.exe --help
+          # The exe must carry the version of the tag it is released under. The
+          # version is read from the tags, so the commit under test has to be a
+          # release tag itself: `--exact-match` fails on a branch that is ahead of
+          # one, and the version probe below catches a build that resolved `0.0.0`
+          # or a `dev` version anyway.
+          $tag = (git describe --tags --exact-match --match "v[0-9]*" HEAD 2>$null)
+          if ($LASTEXITCODE -ne 0 -or -not $tag) {
+            throw "the built commit carries no release tag; build a v<version> tag"
+          }
+          $expected = $tag -replace '^v', ''
+          $proc = Start-Process -FilePath ".\dist\micro-otter.exe" -ArgumentList @("serve","--host","127.0.0.1","--port","18000","--no-open-browser") -PassThru
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              try {
+                $payload = Invoke-RestMethod -Uri "http://127.0.0.1:18000/api/server-capabilities" -TimeoutSec 2
+                if ($payload.serverType -eq "micro-otter") { $ok = $true; break }
+              } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ok) { throw "capabilities probe never reported micro-otter" }
+            $version = (Invoke-RestMethod -Uri "http://127.0.0.1:18000/api/version" -TimeoutSec 5).version
+            if ($version -ne $expected) {
+              throw "the exe reports '$version' but ${tag} expects '$expected'; do not upload this artifact"
+            }
+            Write-Host "exe version: $version"
+          } finally {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: micro-otter-windows-exe
+          path: dist/micro-otter.exe
+          if-no-files-found: error
+          retention-days: 7

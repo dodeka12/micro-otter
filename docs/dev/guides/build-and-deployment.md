@@ -543,13 +543,14 @@ The installable artifacts are the wheel, the runtime/compile images, and the Win
 
 None of these artifacts carries a firmware image: the wheel, the exe and the images ship the web app,
 the device tree and the toolchain assets only, and `tools/inspect_wheel.py` enforces that list. A
-firmware release and the Windows exe are assembled by hand; the wheel is built by the release
-workflow from an existing `v*` tag, on demand, and attached to a **draft** release, which the
-maintainer publishes after adding the exe. From that release the wheel reaches TestPyPI and, once the
-release is published, PyPI, through `pypi-publish.yml`, which uploads the file the release already
-carries after re-verifying it: the wheel is never rebuilt for an index, because a rebuild is a
-different file under the same version number. The rehearsal is the one run allowed to read a draft,
-so a version can be tried on TestPyPI before it is published. See
+firmware release is assembled by hand; the wheel **and** the Windows exe are built by the release
+workflow from an existing `v*` tag, on demand, and attached to the same **draft** release, which the
+maintainer then publishes. That workflow creates the release only after both builds pass, so a failed
+wheel or a failed exe build ends the run with no draft at all. From that release the wheel reaches
+TestPyPI and, once the release is published, PyPI, through `pypi-publish.yml`, which uploads the file
+the release already carries after re-verifying it: the wheel is never rebuilt for an index, because a
+rebuild is a different file under the same version number. The rehearsal is the one run allowed to
+read a draft, so a version can be tried on TestPyPI before it is published. See
 [release.md](../../workflow/release.md).
 
 ---
@@ -572,12 +573,17 @@ jobs only build artifacts in that repository. A fork's pull request therefore ru
 skips every job; `workflow_dispatch` (**Run workflow**) runs the full gate on demand, and
 `tests/test_ci_workflow.py` pins the guard.
 
-The `windows` job is the one manual-only job: it builds the exe when someone asks for it
-(`if: github.event_name == 'workflow_dispatch'`), because a Windows release is assembled by hand.
-Its id stays in the required status-check set, where a skipped job satisfies the check. The job
-checks out the full history and fetches the tags explicitly, because hatch-vcs derives the package
-version from them; its smoke step then fails unless the dispatched commit is exactly a `v*` tag and
-the running exe reports that version, so a build that fell back to `0.0.0` is never uploaded.
+The `windows` job is the one manual-only job: it runs when someone asks for it
+(`if: github.event_name == 'workflow_dispatch'`), which is the independent check of a tag that is
+already released. Its id stays in the required status-check set, where a skipped job satisfies the
+check. The steps live in
+[`build-windows-exe.yml`](../../../.github/workflows/build-windows-exe.yml), a `workflow_call`-only
+file, because `release-draft.yml` runs the same build for the tag it is opening: the exe a release
+carries is then the exe this job checks, not a second copy of the steps that could drift. Nothing is
+passed to the call, so the build uses the ref this run was dispatched on. It checks out the full
+history and fetches the tags explicitly, because hatch-vcs derives the package version from them; its
+smoke step then fails unless the built commit is exactly a `v*` tag and the running exe reports that
+version, so a build that fell back to `0.0.0` is never uploaded or attached.
 `bump-version.yml` is not part of this gate at all; it is the tagging half of the app release
 described below.
 
@@ -588,7 +594,7 @@ described below.
 | `docs` | `uv sync --group docs`, `uv run mkdocs build --strict`, `npm run check:docs-links`, upload `site/` as the `docs-site` artifact | `npm run check:docs && npm run check:docs-links` |
 | `packaging` | `bash deploy/packaging/build-wheel.sh`, `bash deploy/packaging/verify-wheel.sh`, upload `dist/*.whl` | `bash deploy/packaging/build-wheel.sh && bash deploy/packaging/verify-wheel.sh` |
 | `docker` | build `deploy/docker/Dockerfile.runtime`, start + smoke (uid `10001`, no idf.py/git/gh/gpg, `healthy`), `docker compose … config` | a host with a Docker daemon (see [docker-images.md](../deployment/docker-images.md)) |
-| `windows` | **manual only**: full-history checkout plus `git fetch --tags`, `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve` with `api/version` equal to the tag, upload `dist/micro-otter.exe` | a Windows host (see [release.md](../../workflow/release.md)) |
+| `windows` | **manual only**: calls `build-windows-exe.yml` — full-history checkout plus `git fetch --tags`, `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve` with `api/version` equal to the tag, upload `dist/micro-otter.exe` | a Windows host (see [release.md](../../workflow/release.md)) |
 
 The Node suite (`npm run test:node`) is **suspended in CI**, temporarily: it was 386 s of the ~400 s
 `web` job, so every merge paid it twice — once on the pull request, once in the post-merge `push` run.
@@ -645,17 +651,18 @@ mike rewrites it per version, which is what makes canonical links and the versio
 
 ### App release pipeline
 
-The app release is three workflows with one decision between them. A merged pull request mints the
-version tag and stops; the wheel and the release a user can see come from a run started by hand, and
-the upload to an index comes from a third run after that release is published. A tagged version
-number is permanent, so it stays automatic, while anything a user can download or install stays
-deliberate — and a published release here is immutable
+The app release is three workflows with one decision between them, plus one shared build. A merged
+pull request mints the version tag and stops; the wheel, the Windows exe and the release a user can
+see come from a run started by hand, and the upload to an index comes from a third run after that
+release is published. A tagged version number is permanent, so it stays automatic, while anything a
+user can download or install stays deliberate — and a published release here is immutable
 ([release.md](../../workflow/release.md)).
 
 | Workflow | Job | Runs on | What it does |
 | --- | --- | --- | --- |
 | [`bump-version.yml`](../../../.github/workflows/bump-version.yml) | `tag` | `pull_request: closed` (merged), `workflow_dispatch` | derives the next version, pushes the `v*` tag, and nothing else |
-| [`release-draft.yml`](../../../.github/workflows/release-draft.yml) | `draft` | `workflow_dispatch` only | resolves an existing tag, builds the wheel **at that tag**, verifies it, creates the draft release |
+| [`release-draft.yml`](../../../.github/workflows/release-draft.yml) | `prepare`, `wheel`, `windows`, `draft` | `workflow_dispatch` only | resolves an existing tag, refuses a tag that already has a release, builds the wheel **at that tag** and runs the shared exe build, and only then creates the draft release with both assets |
+| [`build-windows-exe.yml`](../../../.github/workflows/build-windows-exe.yml) | `exe` | `workflow_call` only | builds and smokes `micro-otter.exe` from the ref the caller names; the build CI's `windows` job and the release draft share |
 | [`pypi-publish.yml`](../../../.github/workflows/pypi-publish.yml) | `publish` | `workflow_dispatch` only | downloads the wheel from the release (a draft for the TestPyPI rehearsal, the published release for PyPI), re-verifies it, uploads it to TestPyPI or PyPI from the environment the index's trusted publisher names |
 
 The version is the highest bump read from the merge: every line of the pull request title, body and
@@ -665,30 +672,43 @@ titled `chore(publish): …` and lists its commits as body bullets, so scanning 
 would release it as a patch. `#major`, `#minor` or `#patch` in the description forces a level, and
 `#none` skips tagging entirely for a merge that ships nothing.
 
-Five details are load-bearing:
+The load-bearing details:
 
-- **the wheel is built from the tag, not from `main`** — hatch-vcs stamps the version from `git
+- **both artifacts are built from the tag, not from `main`** — hatch-vcs stamps the version from `git
   describe`, so a build of `main` after an untagged commit would carry `-dev`;
 - **the release workflow never tags** — it takes a tag name or falls back to the newest `v*` tag, and
   refuses a name that does not exist, so a version number cannot be invented by a manual run;
 - **the tag needs a baseline** — the action derives the next version from existing `v*` tags alone and
   falls back to `0.0.0`, so a checkout without one fails instead of minting `v0.0.1`;
-- **the release is a draft** — its assets can still be added, which a published release here does not
-  allow;
+- **a tag that already has a release is refused, never reused** — a draft is invisible to `gh release
+  view` and to the by-tag endpoint, so before the guard a second run created a second draft for the
+  same tag, and the upload step then counted two wheels. The guard reads the releases list — the one
+  endpoint that returns a draft, and only to a write-scoped token — and names the release that is
+  there, so deleting a duplicate stays a deliberate step. Reusing the existing draft would be worse
+  than refusing: the wheel the TestPyPI rehearsal read would change under the same version number;
+- **the release is created last** — both builds run first, and the draft exists only if both pass, so a
+  failed build leaves no draft instead of one that is missing an asset or carries an unchecked one.
+  The guard is read again immediately before the create, and only one release-draft run is allowed at
+  a time, so a release created by hand during a build cannot become a second draft;
+- **the release is a draft** — publishing is the last maintainer decision, because a published release
+  here is immutable;
 - **the index upload takes the released asset, not a fresh build** — it downloads the wheel from the
   release and re-verifies that file, so the bytes on TestPyPI and PyPI are the bytes on the release,
   and a version the index already holds fails the run instead of passing quietly. The TestPyPI run may
   read a **draft** release, because a rehearsal is worth most before publication; the PyPI run may not,
   because a version it accepted is permanent.
 
-Each workflow has a single job and is public-repository-only, and each raises the one permission it
-needs itself, because the workflow default is `contents: read`: `contents: write` for the tag and the
-draft, and, for the upload, `contents: write` (a draft release is invisible without it) plus
-`id-token: write` for trusted publishing. A pull request opened from a fork gets a read-only token even
-after it merges, so the tag push fails there and **Run workflow** on the tagging workflow finishes
-the job instead. The bump classifier is exercised by `tests/dev/bump-version-classify.test.js`;
-`tests/test_bump_version_workflow.py`, `tests/test_release_draft_workflow.py` and
-`tests/test_pypi_publish_workflow.py` pin the three parts.
+Every job is public-repository-only, and each raises the one permission it needs itself, because the
+workflow default is `contents: read`: `contents: write` for the tag, for the two release-draft jobs
+that read the releases list or create the draft, and, for the upload, `contents: write` (a draft
+release is invisible without it) plus `id-token: write` for trusted publishing. The exe build raises
+nothing at all: it reads the checkout and uploads a workflow artifact. A pull request opened from a
+fork gets a read-only token even after it merges, so the tag push fails there and **Run workflow** on
+the tagging workflow finishes the job instead. The bump classifier is exercised by
+`tests/dev/bump-version-classify.test.js`; `tests/test_bump_version_workflow.py`,
+`tests/test_release_draft_workflow.py` (its four jobs, the guard and the create-last order),
+`tests/test_windows_exe_workflow.py` (the shared build), and `tests/test_pypi_publish_workflow.py`
+pin the parts.
 
 Which copy of a file runs is part of the contract. A `pull_request: closed` run takes the workflow
 from the pull request's own branch, not from the `main` that stood before it, so a merge that reworks

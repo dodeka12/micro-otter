@@ -132,7 +132,11 @@ Windows host is not required to run them:
 - `tests/test_wheel_smoke.py` — the installed-wheel smoke assertions.
 - `tests/test_docker_compose.py` — the Dockerfile/compose/`.env.example` contract.
 - `tests/test_pyinstaller_spec.py` — the PyInstaller spec/entry/build-script contract.
-- `tests/test_ci_workflow.py` — the CI job ids, permissions, and the packaging/docker/windows gates.
+- `tests/test_ci_workflow.py` — the CI job ids, permissions, and the packaging/docker gates; the
+  `windows` job must call the shared exe build rather than carry the steps itself.
+- `tests/test_windows_exe_workflow.py` — the shared `workflow_call` exe build: the caller-supplied
+  ref, the tagged checkout, the version probe before the upload, and the artifact name Release draft
+  downloads.
 - `tests/dev/docs-link-check.test.js` — the link gate against a temporary tree.
 
 ## Contract-document checks
