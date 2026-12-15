@@ -266,9 +266,10 @@ def test_the_exe_is_built_by_the_shared_workflow_at_the_same_tag() -> None:
 
 
 def test_the_release_is_created_only_after_both_builds() -> None:
-    assert _job(DRAFT_JOB)["needs"] == [WHEEL_JOB, WINDOWS_JOB], (
+    assert _job(DRAFT_JOB)["needs"] == [PREPARE_JOB, WHEEL_JOB, WINDOWS_JOB], (
         "a failed wheel or a failed exe build has to end the run with no release at all, never "
-        "with a draft that is missing an asset"
+        "with a draft that is missing an asset — and the draft reads the resolved tag from the "
+        "prepare job, which GitHub exposes only to a job that names it in `needs`"
     )
     for job_id in (WHEEL_JOB, WINDOWS_JOB):
         assert (
@@ -298,6 +299,21 @@ def test_both_assets_are_checked_before_the_release_is_created() -> None:
     assert "py3-none-any.whl" in body, "the wheel has to carry the released version in its name"
     assert "! -s dist/micro-otter.exe" in body, "a zero-byte exe is not an exe"
     assert "no release is created" in body, "the message has to say that nothing was released"
+
+
+def test_an_empty_tag_is_named_instead_of_looking_like_a_missing_wheel() -> None:
+    """An unresolved tag used to read as `dist/micro_otter--py3-none-any.whl`."""
+    for job_id, expected_step in (
+        (WHEEL_JOB, "Assert the wheel carries the released version"),
+        (DRAFT_JOB, "Assert both assets are the released build"),
+    ):
+        steps = _steps(job_id)
+        body = steps[_step_names(job_id).index(expected_step)]["run"]
+        assert 'if [[ -z "${TAG}" ]]' in body, (
+            f"{job_id} must refuse an empty tag by name: without it the check looks for "
+            "`micro_otter--py3-none-any.whl` and reports a missing file instead"
+        )
+        assert "needs" in body, "the message has to name the dependency that carried the tag"
 
 
 def test_the_release_is_created_as_a_draft_with_both_assets() -> None:

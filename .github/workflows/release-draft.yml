@@ -159,6 +159,10 @@ jobs:
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
+          if [[ -z "${TAG}" ]]; then
+            echo "::error::No tag reached this job, so the wheel cannot be checked against the released version. The tag comes from the prepare job, which this job has to name in 'needs'."
+            exit 1
+          fi
           version="${TAG#v}"
           expected="dist/micro_otter-${version}-py3-none-any.whl"
           if [[ ! -f "${expected}" ]]; then
@@ -190,10 +194,15 @@ jobs:
   draft:
     name: draft
     if: github.repository == 'dodeka12/micro-otter'
+    # `prepare` is listed because GitHub fills `needs.<job>` only for jobs named in
+    # this list: without it `needs.prepare.outputs.tag` resolved to an empty string,
+    # and the asset check below looked for `dist/micro_otter--py3-none-any.whl`
+    # after both builds had already passed.
+    #
     # Both builds are gates: a failed wheel or a failed exe build means this job
     # never runs, so the run ends with no draft at all instead of a release that is
     # missing an asset or carries one nobody checked.
-    needs: [wheel, windows]
+    needs: [prepare, wheel, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -214,6 +223,10 @@ jobs:
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
+          if [[ -z "${TAG}" ]]; then
+            echo "::error::No tag reached this job, so no release is created. The tag comes from the prepare job, which this job has to name in 'needs'."
+            exit 1
+          fi
           version="${TAG#v}"
           wheel="dist/micro_otter-${version}-py3-none-any.whl"
           if [[ ! -f "${wheel}" ]]; then
