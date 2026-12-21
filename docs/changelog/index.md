@@ -1,5 +1,10 @@
 # Changelog
 
+## [Since 1.59.0] — 2026-12-21
+- The release command builds every board again · it passed each board's slug where the toolchain
+  expects the catalog name, so the two ESP32-S boards stopped the run as unknown boards
+→ [Details](2026/12/21_fix-firmware-release-board-names.md)
+
 ## [Since 1.58.0] — 2026-12-21
 - A firmware version counts only new release content · the derivation re-counted the commits of
   earlier squashed publications and ignored build and publish changes, so it now compares file

@@ -197,10 +197,15 @@ class FakeRunner:
     def _build(
         self, command: list[str], env: dict[str, str] | None
     ) -> subprocess.CompletedProcess[str]:
-        """Write the board's image and sidecar into the build environment's publish root."""
+        """Write the board's image and sidecar into the build environment's publish root.
+
+        The build receives the catalog board *name* (``ESP32_GENERIC_S3``) and the image
+        it writes is named by the lowercase slug, as the real build names it.
+        """
 
         assert env is not None  # the build always gets an explicit environment
-        slug = command[command.index("--board") + 1]
+        board_name = command[command.index("--board") + 1]
+        slug = board_name.lower()
         exit_code = self.build_exit if self.fail_board in (None, slug) else 0
         if exit_code == 0:
             _write_image(
@@ -269,11 +274,27 @@ def _assert_no_git_writes(runner: FakeRunner) -> None:
     assert forbidden == [], f"the script must never create or push a tag: {forbidden}"
 
 
+def _catalog_boards(workspace: Path) -> list[dict[str, str]]:
+    """Return the catalog's ``slug``/``name`` pairs, in catalog order."""
+
+    payload = json.loads((workspace / CATALOG_RELATIVE).read_text(encoding="utf-8"))
+    return [{"slug": entry["slug"], "name": entry["name"]} for entry in payload["boards"]]
+
+
 def _catalog_slugs(workspace: Path) -> list[str]:
     """Return the board slugs the in-tree catalog lists, in catalog order."""
 
-    payload = json.loads((workspace / CATALOG_RELATIVE).read_text(encoding="utf-8"))
-    return [entry["slug"] for entry in payload["boards"]]
+    return [board["slug"] for board in _catalog_boards(workspace)]
+
+
+def _built_boards(runner: FakeRunner) -> list[str]:
+    """Return the ``--board`` argument of every build command *runner* recorded."""
+
+    return [
+        command[command.index("--board") + 1]
+        for command in runner.commands
+        if command[:2] == ["uv", "run"]
+    ]
 
 
 def _release_dir(workspace: Path) -> Path:
@@ -312,12 +333,7 @@ def test_full_run_builds_every_board_and_creates_the_release(
 
     assert code == 0, err
     slugs = _catalog_slugs(workspace)
-    built = [
-        command[command.index("--board") + 1]
-        for command in runner.commands
-        if command[:2] == ["uv", "run"]
-    ]
-    assert built == slugs
+    assert _built_boards(runner) == [board["name"] for board in _catalog_boards(workspace)]
 
     release_dir = _release_dir(workspace)
     names = sorted(path.name for path in release_dir.iterdir())
@@ -344,6 +360,23 @@ def test_full_run_builds_every_board_and_creates_the_release(
     assert str(release_dir / "NOTICES.md") in create
     assert "Remaining manual step:" in out
     assert "releasedAtUtc" not in out
+
+
+def test_builds_each_board_by_its_catalog_name_not_its_slug(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--board`` receives the catalog name: a slug is no board the toolchain knows."""
+
+    boards = _catalog_boards(workspace)
+    misnamed = [board for board in boards if board["name"] != board["slug"]]
+    runner = FakeRunner(tag_exists=False)
+    code, _, err = _invoke(monkeypatch, runner, capsys)
+
+    assert code == 0, err
+    assert misnamed, "the catalog must hold a board whose name differs from its slug"
+    built = _built_boards(runner)
+    assert built == [board["name"] for board in boards]
+    assert not [board for board in misnamed if board["slug"] in built]
 
 
 def test_export_writes_one_package_per_board(
@@ -806,14 +839,13 @@ def test_second_board_failure_stops_before_export_or_publish(
 ) -> None:
     """A failing second board ends the run before any artifact is collected."""
 
-    second = _catalog_slugs(workspace)[1]
-    runner = FakeRunner(tag_exists=False, build_exit=1, fail_board=second)
+    second = _catalog_boards(workspace)[1]
+    runner = FakeRunner(tag_exists=False, build_exit=1, fail_board=second["slug"])
     code, _, err = _invoke(monkeypatch, runner, capsys)
 
     assert code == 1
     assert publisher.CODE_BUILD_FAILED in err
-    built = [c[c.index("--board") + 1] for c in runner.commands if c[:2] == ["uv", "run"]]
-    assert built[-1] == second
+    assert _built_boards(runner)[-1] == second["name"]
     _assert_no_git_writes(runner)
     assert runner.gh_created is None
     assert "gh" not in runner.programs()
