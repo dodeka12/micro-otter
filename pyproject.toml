@@ -103,6 +103,19 @@ fallback_version = "0.0.0"
 # plain `v*` tags. Accept both so the derived version does not depend on which
 # tree built the package.
 tag_regex = '^(?:archive/)?(?:[\w-]+-)?(?P<version>[vV]?\d+(?:\.\d+){0,2}[^\+]*)(?:\+.*)?$'
+# `git describe` answers the alphabetically first tag when several sit on the same
+# commit, and `firmware-v*` sorts before `v*`: the app release and the firmware release
+# that a merge minted both landed on the merge commit, so the package was stamped with
+# the firmware's `1.0.0` instead of the app's version. The lookup therefore never
+# considers any family but the app's. Same flags the library passes by default, with
+# the candidates narrowed to the public `v*` tags and this tree's `archive/v*` tags.
+# `git_describe_command` is the library's legacy spelling of the nested
+# `scm.git.describe_command`: it is accepted across every setuptools-scm the build
+# helper allows (hatch-vcs requires >= 8.2, the nested table exists only from 10).
+git_describe_command = [
+    "git", "describe", "--dirty", "--tags", "--long", "--abbrev=40",
+    "--match", "v[0-9]*", "--match", "archive/v[0-9]*",
+]
 
 [tool.hatch.build.hooks.vcs]
 version-file = "src/micro_otter/_version.py"
