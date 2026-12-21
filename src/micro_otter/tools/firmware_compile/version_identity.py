@@ -9,6 +9,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .version_semver import (
     CHANNEL_DEV,
@@ -18,6 +19,9 @@ from .version_semver import (
     parse_version,
     version_sort_key,
 )
+
+if TYPE_CHECKING:
+    from .version_registry import ReleaseManifest
 
 IDENTIFIER_RE = re.compile(r"^[a-z0-9_]+$")
 CONTENT_HASH_RE = re.compile(r"^[0-9a-f]{12}$")
@@ -288,6 +292,37 @@ def _tag_version(tag: str) -> str:
     return tag[len(prefix) :]
 
 
+def _pending_release_identity(
+    manifest: ReleaseManifest,
+    *,
+    commit: str,
+    branch: str | None,
+    shallow: bool,
+) -> FirmwareVersionIdentity:
+    """Return the development identity of a manifest version that has no tag yet.
+
+    Both tagless cases share it: a repository with no ``firmware-v*`` tag at all,
+    and a ``release.json`` naming the next release before its tag exists — the tag
+    is minted on the public merge commit. Until it exists every build of the
+    manifest version, at the tag commit and past it, reports
+    ``<version>-dev.0.g<sha7>`` instead of the older tag's version.
+    """
+
+    base = manifest.release_version
+    return FirmwareVersionIdentity(
+        version=f"{base}-dev.0.g{commit[:7]}",
+        base_version=base,
+        channel=CHANNEL_DEV,
+        source=VersionSource.NO_TAG_DEV,
+        commit=commit,
+        distance=0,
+        tag=None,
+        branch=branch,
+        released_at_utc=manifest.released_at_utc,
+        shallow=shallow,
+    )
+
+
 def resolve_firmware_version(
     workspace_root: Path, *, environ: Mapping[str, str] | None = None
 ) -> FirmwareVersionIdentity:
@@ -299,6 +334,13 @@ def resolve_firmware_version(
     ``release.json`` (``<base>-dev.0.g<sha7>``); no git at all falls back to the
     ``release.json`` base with ``no-git-release-file``. Missing ``release.json`` in
     either fallback raises :class:`FirmwareVersionUnresolvedError`.
+
+    A ``release.json`` naming a version *newer* than the newest tag is a pending
+    release, not an error: the tag is minted on the public merge commit, so until
+    it exists the build reports ``<releaseVersion>-dev.0.g<sha7>`` with
+    ``no-tag-dev`` — including at the tag commit itself, which must never report
+    the older tag's version. A manifest naming a version *older* than the newest
+    tag still raises :class:`ReleaseManifestBaseMismatchError`.
     """
 
     from .git_source import (
@@ -334,6 +376,10 @@ def resolve_firmware_version(
         if tag is not None:
             base = _tag_version(tag)
             if manifest is not None and manifest.release_version != base:
+                if version_sort_key(manifest.release_version) > version_sort_key(base):
+                    return _pending_release_identity(
+                        manifest, commit=commit, branch=branch, shallow=shallow
+                    )
                 raise ReleaseManifestBaseMismatchError(
                     f"tag {tag!r} base {base!r} disagrees with release.json "
                     f"releaseVersion {manifest.release_version!r}"
@@ -370,19 +416,7 @@ def resolve_firmware_version(
                 "no reachable firmware-v* tag and no release.json; add a release.json "
                 "or tag a release"
             )
-        base = manifest.release_version
-        return FirmwareVersionIdentity(
-            version=f"{base}-dev.0.g{commit[:7]}",
-            base_version=base,
-            channel=CHANNEL_DEV,
-            source=VersionSource.NO_TAG_DEV,
-            commit=commit,
-            distance=0,
-            tag=None,
-            branch=branch,
-            released_at_utc=manifest.released_at_utc,
-            shallow=shallow,
-        )
+        return _pending_release_identity(manifest, commit=commit, branch=branch, shallow=shallow)
 
     if manifest is None:
         raise FirmwareVersionUnresolvedError(

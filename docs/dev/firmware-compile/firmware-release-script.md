@@ -1,15 +1,18 @@
 # Firmware Release Script
 
-`tools/publish_firmware_release.py` is the one command that turns a clean checkout into a
-published firmware release. It reads the released version and tag from `release.json`, builds
-every board the catalog lists, exports each image's package, writes the index, the release body
-and the licence notice through [make_release_index.py](firmware-index.md), enforces the three
-gates the procedure used to check by hand, and only then pushes the signed tag and creates the
-GitHub Release. Every refusal has a stable `firmware-release-*` code and happens before anything
-reaches the public remote.
+`tools/publish_firmware_release.py` is the one command that turns a checkout standing at the
+released `firmware-v<version>` tag into a published firmware release. It reads the released
+version and tag from `release.json`, requires `HEAD` to be the tag's commit, builds every board
+the catalog lists, exports each image's package, writes the index, the release body and the
+licence notice through [make_release_index.py](firmware-index.md), enforces the three gates the
+procedure used to check by hand, and only then creates the GitHub Release. The tag is never
+created, pushed or moved here: `.github/workflows/firmware-tag.yml` minted it on the merge into
+the public `main`, and [details.md](../../workflow/release/details.md) describes that workflow. Every
+refusal has a stable `firmware-release-*` code and happens before any asset reaches the public
+remote.
 
 The command is documented for the maintainer in
-[docs/workflow/release-firmware.md](../../workflow/release-firmware.md); this page is the contract
+[docs/workflow/release/firmware.md](../../workflow/release/firmware.md); this page is the contract
 of what it accepts, what it refuses and what it uploads.
 
 ## Command
@@ -21,17 +24,45 @@ uv run python tools/publish_firmware_release.py
 | Option | Default | Meaning |
 |--------|---------|---------|
 | `--tag` | `release.json`'s tag, else `firmware-v<releaseVersion>` | Tag to release; must start with `firmware-v` and quote `releaseVersion` |
-| `--checkout` | off | Detach the checkout at the tag before building; the tag must already exist |
+| `--checkout` | off | Detach the checkout at the tag before building; the tag is fetched from `origin` when absent |
 | `--skip-build` | off | Reuse the images already in `--firmware-dir` instead of compiling |
 | `--firmware-dir` | `<checkout>/dist/firmware` | Publish root the boards are built into |
 | `--release-dir` | `<checkout>/dist/release-<base>` | Directory the release assets are collected in |
 | `--base-url` | derived from `origin` | Absolute `https://` prefix of the asset URLs |
-| `--dry-run` | off | Perform every local step, print the tag, push and `gh` commands |
+| `--dry-run` | off | Perform every local step, build and gates included, and print the `gh release create` command |
 
 Exit codes: `0` the release was created (or a dry run completed), `1` a refusal, `2` invalid
 command-line arguments. Every refusal prints `publish_firmware_release: <code>: <message>`, a
 `hint:` line where the refusal carries one, and the JSON `details` to stderr — the shape
 `tools/make_release_index.py` prints.
+
+## The records check and the firmware tag workflow
+
+`tools/check_firmware_release.py` validates `release.json` — run through
+`npm run check:firmware-release` and `check:ci-local`. `--require-records` is the mode the public
+tag workflow runs:
+
+- it computes the current constituents with `release_records.collect_release_constituents` and
+  refuses, exit `1`, printing every mismatch line of
+  `records_cover_source(lineage, releaseVersion, constituents)` when the committed records do not
+  cover the device source at the manifest version;
+- it compares the manifest version against every local `firmware-v*` tag (`--root` defaults to
+  the current directory): a manifest older than the newest tag is refused;
+- on success it prints exactly one action line the workflow reads:
+  `check_firmware_release: action=exists tag=firmware-v<version>` when the tag already exists, else
+  `check_firmware_release: action=mint tag=firmware-v<version>`.
+
+The default run stays a plain manifest check, so a contributor editing device code locally is not
+blocked by a check whose remedy belongs to the maintainer's release command.
+
+`.github/workflows/firmware-tag.yml` runs on a push to the public `main` and on **Run workflow**,
+with `fetch-depth: 0` so the tag comparison sees every tag, and `uv sync --group dev`. Its check
+step runs `uv run python tools/check_firmware_release.py --require-records` and reads the action
+line into the job outputs; a failed check stops the job before any tag step. For `mint` it creates
+a lightweight `git tag "$TAG" "$GITHUB_SHA"` and pushes `refs/tags/$TAG` — a rejected push
+re-checks `git ls-remote --tags origin` and succeeds only when the tag now points at the merge
+commit. For `exists` it reports the tag and touches nothing. No version is computed in the
+workflow: the tag name is `release.json` as merged.
 
 ## Preconditions
 
@@ -42,17 +73,29 @@ command-line arguments. Every refusal prints `publish_firmware_release: <code>: 
   tree only.
 - **`release.json` equals the tag.** `releaseVersion`, `kind` and `tag` in
   `src/micro_otter/nodes/device/firmware/release.json` must name the release being cut, validated
-  through the same `load_release_manifest` the CI check uses.
-- **No tag move.** An existing tag must already point at `HEAD`; a tag is never re-created or
-  moved, because a published tag is immutable.
-- For the publish half: an authenticated `gh`, and a signing key for `git tag -s` when the tag does
-  not exist yet. The tag command streams to the terminal, so the passphrase prompt stays visible.
+  through the same `load_release_manifest` the CI check uses. The manifest and the two committed
+  record files are written together before the release is published and travel in the same commit
+  as `release.json`;
+  see [firmware-identity.md](firmware-identity.md#release-constituents-and-the-committed-records).
+  The bump is therefore the commit being tagged: a manifest naming a version newer than the newest
+  tag is a pending release and resolves to `<releaseVersion>-dev.0.g<sha7>` until its tag exists,
+  while a manifest older than the newest tag still refuses with
+  `ReleaseManifestBaseMismatchError`. `releasedAtUtc` stays `null` — the script writes no follow-up
+  commit after the upload, because the tag and its GitHub Release carry the release identity.
+- **The tag exists and `HEAD` is its commit.** The tag is fetched from `origin` when it is missing
+  locally and refused as `firmware-release-tag-missing` when `origin` does not carry it either,
+  because a build without the tag would carry a `-dev` version. A tag that names another commit
+  than `HEAD` is refused as `firmware-release-tag-moved`: the script releases one tag and never
+  creates, pushes or moves one.
+- For the publish half: an authenticated `gh`. The tag is already there, so no signing key takes
+  part.
 
 ## What a run does, in order
 
 1. Refuse a dirty tree, an invalid or disagreeing manifest, and a tag outside `firmware-v`.
-2. With `--checkout`, fetch the tag when absent locally, prove the tree clean again and detach at
-   it. Otherwise verify an existing tag points at `HEAD`, or create it signed at `HEAD`.
+2. Require the tag: fetch it from `origin` when it is absent locally, refuse when it is absent
+   there too, then require `git rev-list -n 1 <tag>` to equal `HEAD` — or, with `--checkout`,
+   prove the tree clean again and detach at the tag.
 3. Build every board in `boards.json`, unless `--skip-build`, with
    `uv run micro-otter compile-runtime --runtime-id general --board <slug>` in an environment whose
    `MICRO_OTTER_FIRMWARE_DIR` is `--firmware-dir` and whose `MICRO_OTTER_FIRMWARE_VERSION` is
@@ -64,25 +107,24 @@ command-line arguments. Every refusal prints `publish_firmware_release: <code>: 
 5. Run `tools/make_release_index.py` as a subprocess for `--release-dir`, `--base-url` and
    `--channel release`; it writes `index.json`, `release-notes.md` and `NOTICES.md`.
 6. Enforce the three gates below.
-7. Push `refs/tags/<tag>` when `origin` does not carry it yet (a tag on `origin` at the same
-   commit is left alone, so a rerun continues after a refused `gh` call).
-8. Refuse an existing GitHub Release, then create it with the assets listed below.
-9. Print the two follow-ups that stay manual: the `releasedAtUtc` commit and the outside import
-   check.
+7. Refuse an existing GitHub Release, then create it with the assets listed below.
+8. Print the one follow-up that stays manual: the outside import check.
 
 ## Tag rule
 
 The firmware tag space is `firmware-v<base>`; a plain `v<version>` tag would rewrite the Python
-package version, because setuptools-scm derives it from plain `v*` tags. A missing tag is created
-as `git tag -s <tag> -m "Firmware <base>"` at `HEAD`. An existing tag is verified against `HEAD`
-for `git rev-list -n 1 <tag>` and otherwise refused. A tag `origin` already carries at another
-commit is refused too: the script never force-pushes, deletes or re-creates a tag.
+package version, because setuptools-scm derives it from plain `v*` tags. `.github/workflows/firmware-tag.yml`
+mints the tag on the merge into the public `main` — a lightweight tag carrying no signature — and
+this script only requires it: a tag missing locally is fetched from `origin`, a tag naming another
+commit than `HEAD` is refused, and the script never creates, pushes, deletes or moves a tag.
+`--checkout` is the way to release a tag that exists on the remote but not in the working tree: it
+proves the tree clean and detaches at the tag.
 
 ## The three gates
 
 All three run against `--release-dir` after the index generator wrote its documents and before the
-tag is pushed. They catch what the generator cannot see: a file that was copied into the directory
-after the images were right.
+GitHub Release is created. They catch what the generator cannot see: a file that was copied into
+the directory after the images were right.
 
 1. **No development artifact** — any entry whose name contains `-dev` or ends in `.dev` is refused.
    A dev image is never renamed or included; rebuild it from the release commit instead.
@@ -111,10 +153,9 @@ creating a tag at `HEAD`, and `--latest=false` keeps the *Latest* badge on the a
 ## `--dry-run`, `--skip-build` and `--checkout`
 
 `--dry-run` performs every local step — the tag check, the build, the export, the index generation
-and the gates — and prints the `git tag`, `git push` and `gh` commands instead of running them. It
-creates no tag and no release, so it is safe to run before the real publication. Because the gates
-need the images the tag names, a checkout whose tag is missing must be tagged for real before the
-dry run can pass the version gates.
+and the gates — and prints the `gh release create` command instead of calling `gh`. It creates no
+release, so it is safe to run before the real publication. Because the gates need the images the
+tag names, a checkout whose tag is missing from `origin` is refused before a build starts.
 
 `--skip-build` reuses the images already in `--firmware-dir`. They still go through the inventory
 selection and all three gates, so an old or `-dev` image cannot slip through.
@@ -142,7 +183,7 @@ all three gates still apply to those images.
 | `firmware-release-manifest-mismatch` | `release.json` is invalid, or `--tag` does not quote its `releaseVersion` |
 | `firmware-release-tag-prefix` | `--tag` does not start with `firmware-v`, so it would collide with the app's `v*` tags |
 | `firmware-release-tag-moved` | The tag exists and points at another commit than `HEAD` |
-| `firmware-release-tag-missing` | `--checkout` names a tag that exists neither locally nor on `origin` |
+| `firmware-release-tag-missing` | The tag exists neither locally nor on `origin` |
 | `firmware-release-no-boards` | `boards.json` is invalid or lists no board |
 | `firmware-release-build-failed` | `compile-runtime` exited non-zero; the message names the board |
 | `firmware-release-image-missing` | A board has no image in `--firmware-dir` to release |
@@ -154,9 +195,8 @@ all three gates still apply to those images.
 | `firmware-release-notices-incomplete` | `NOTICES.md` is missing, empty or one row short |
 | `firmware-release-remote-unrecognised` | `origin` is not a GitHub remote and `--base-url` was not passed |
 | `firmware-release-git-failed` | A `git` command failed unexpectedly |
-| `firmware-release-tag-pushed-elsewhere` | `origin` already carries the tag at another commit |
 | `firmware-release-exists` | The tag already has a GitHub Release |
-| `firmware-release-github-failed` | `gh release create` failed after the tag was pushed; a rerun continues from the release step |
+| `firmware-release-github-failed` | `gh release create` failed; the tag is untouched and a rerun continues from the release step |
 
 ## Tests
 
@@ -165,15 +205,15 @@ in-tree `release.json` and `boards.json`. Every test replaces the module-level `
 fake runner, which records the commands and answers `git`, `uv` and `gh`; the build writes real
 images and sidecars and the index generator runs for real, so the release directory and the gates
 are exercised against real bytes. The suite pins one refusal per code, the happy-path command
-order, the upload argument list, and that `--dry-run` performs no `git tag`, no `git push` and no
-`gh` call.
+order, the upload argument list, that no run ever creates, pushes or inspects a tag on a remote,
+and that `--dry-run` makes no `gh` call and prints no `git tag` or `git push` command.
 
 ## Related
 
-- [../../workflow/release-firmware.md](../../workflow/release-firmware.md) — the procedure a
-  maintainer follows, with the follow-ups.
-- [../../workflow/release.md](../../workflow/release.md) — the reference: the asset list, the rules
-  and the checks.
+- [../../workflow/release/firmware.md](../../workflow/release/firmware.md) — the procedure a
+  maintainer follows, with the one manual step after it.
+- [../../workflow/release/details.md](../../workflow/release/details.md) — the reference: the asset
+  list, the rules and the checks.
 - [firmware-index.md](firmware-index.md) — the index generator this script calls and the
   `release-index-*` codes it can return.
 - [../guides/build-and-deployment.md](../guides/build-and-deployment.md) — what CI does and does

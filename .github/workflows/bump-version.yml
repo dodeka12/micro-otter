@@ -2,9 +2,9 @@ name: Release tag
 
 # The app release, part 1. A merged pull request on the public `main` mints the
 # next `v*` tag and stops there: building the wheel from that tag and opening the
-# release as a **draft** is a manual run of `release-draft.yml` (step 2 of the app
+# release as a **draft** is a manual run of `release-draft.yml` (step 1 of the app
 # release), and the Windows exe and the publish step stay manual too, because a
-# published release here is immutable (`docs/workflow/release.md`, app release).
+# published release here is immutable (`docs/workflow/release/details.md`, app release).
 #
 # The bump is read from the merge, not from the tag: every line of the pull
 # request title, its body, and its commit messages is scanned for a conventional
@@ -24,8 +24,9 @@ name: Release tag
 # baseline check below fails loudly instead. The guard names the public
 # repository, so moving or renaming it needs this line updated.
 #
-# Firmware releases stay manual (`firmware-v*`, `docs/workflow/release.md`): this
-# workflow never builds a firmware image and never touches `release.json`.
+# Firmware tags keep their own line: `firmware-tag.yml` mints `firmware-v*` from
+# the committed records (`docs/workflow/release/details.md`), and this workflow never
+# builds a firmware image and never touches `release.json`.
 #
 # A pull request opened from a fork runs with a read-only token even after it is
 # merged, so the tag push fails there; merge it, then use **Run workflow**.

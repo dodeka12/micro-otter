@@ -162,7 +162,7 @@ jobs:
             exit 1
           fi
           if [[ -z "${draft}" ]]; then
-            echo "::error::No release for ${TAG} could be read, so there is no wheel to upload. Start the Release draft workflow for this tag (part 2, step 2) and run this again."
+            echo "::error::No release for ${TAG} could be read, so there is no wheel to upload. Start the Release draft workflow for this tag (Actions -> Release draft -> Run workflow) and run this again."
             exit 1
           fi
           # TestPyPI is the rehearsal, and a rehearsal is worth most before the
@@ -170,7 +170,7 @@ jobs:
           # and waits for the published release.
           if [[ "${draft}" != "false" ]]; then
             if [[ "${TARGET}" != "testpypi" ]]; then
-              echo "::error::${TAG} is still a draft. Publish the GitHub release first (part 2, step 4): PyPI takes the wheel of a published release, and an index version can never be replaced. Only the TestPyPI rehearsal reads a draft."
+              echo "::error::${TAG} is still a draft. Publish the GitHub release first (Releases -> the draft -> Publish release): PyPI takes the wheel of a published release, and an index version can never be replaced. Only the TestPyPI rehearsal reads a draft."
               exit 1
             fi
             echo "::notice::${TAG} is still a draft: this rehearsal uploads the wheel it carries, so the version can be tried on TestPyPI before the release is published."

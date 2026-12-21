@@ -32,7 +32,7 @@ PUBLIC_REPO_GUARD = (
 
 # The Windows exe is not built by automatic CI: a release is opened by the Release
 # draft workflow, which runs this same build, and CI's job is the independent check
-# on demand (`docs/workflow/release.md`). Its id stays in `JOB_IDS` because it is a
+# on demand (`docs/workflow/release/details.md`). Its id stays in `JOB_IDS` because it is a
 # required status-check name; a skipped job satisfies the check, while a removed job
 # would leave every pull request waiting for a status.
 WINDOWS_MANUAL_ONLY_GUARD = "github.event_name == 'workflow_dispatch'"
@@ -139,7 +139,7 @@ def test_windows_job_calls_the_shared_exe_build() -> None:
 
 
 def test_ci_builds_no_firmware_image() -> None:
-    """Firmware images are built by hand for a release (docs/workflow/release.md)."""
+    """Firmware images are built by hand for a release (docs/workflow/release/details.md)."""
     text = _text()
     for build_marker in ("compile-runtime", "esptool", "firmware.bin", "firmware.import"):
         assert build_marker not in text, (

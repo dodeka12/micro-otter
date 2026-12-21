@@ -33,7 +33,7 @@ uv run python tools/make_release_index.py \
 
 The directory must hold, per board, a published `<stem>.bin`, its `<stem>.manifest.json` sidecar and
 the exported `<stem>.firmware.zip`. The firmware release procedure
-([docs/workflow/release-firmware.md](../../workflow/release-firmware.md)) produces them; this page is
+([docs/workflow/release/firmware.md](../../workflow/release/firmware.md)) produces them; this page is
 the contract of what the script accepts and writes.
 
 ## The document
@@ -166,10 +166,10 @@ Every failure prints `<code>: <message>`, a `hint`, and a JSON `details` object 
 
 - [firmware-release-script.md](firmware-release-script.md) — `tools/publish_firmware_release.py`,
   the producer that calls this generator as one step of a firmware release.
-- [../../workflow/release-firmware.md](../../workflow/release-firmware.md) — the procedure that runs
+- [../../workflow/release/firmware.md](../../workflow/release/firmware.md) — the procedure that runs
   this generator, tags the release and uploads the assets.
-- [../../workflow/release.md](../../workflow/release.md) — the reference: the asset list and the
-  rules.
+- [../../workflow/release/details.md](../../workflow/release/details.md) — the reference: the asset
+  list and the rules.
 - [../guides/build-and-deployment.md](../guides/build-and-deployment.md) — what CI does and does not
   build, so the runbook is the only path that produces a release.
 - [firmware-build-websocket-protocol.md](firmware-build-websocket-protocol.md) — the `WS /firmware`

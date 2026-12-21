@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Christian Perwass; SPDX-License-Identifier: GPL-3.0-only
-"""Publish one firmware release from a checkout at its ``firmware-v*`` tag.
+"""Publish one firmware release from a checkout that stands at its ``firmware-v*`` tag.
 
-The script turns the manual firmware half of
-``docs/workflow/release.md`` into one command, run in the public
-checkout that is about to be released. It refuses to start unless the tree is
-clean and ``release.json`` names the requested tag, then it builds every board
-from the ``boards.json`` catalog, exports each image's ``.firmware.zip``, copies
-the raw ``.bin``, the ``.manifest.json`` sidecar and the package into
+The script turns the manual firmware half of ``docs/workflow/release/details.md`` into
+one command, run in a public checkout checked out at the released
+``firmware-v<version>`` tag — the tag ``firmware-tag.yml`` mints on the merge
+into public ``main``. It refuses to start unless the tree is clean, ``HEAD`` is
+the tag's commit (fetching the tag from ``origin`` when it is missing locally)
+and ``release.json`` names the requested tag. It then builds every board from
+the ``boards.json`` catalog, exports each image's ``.firmware.zip``, copies the
+raw ``.bin``, the ``.manifest.json`` sidecar and the package into
 ``--release-dir``, generates ``index.json``, ``release-notes.md`` and
-``NOTICES.md`` with ``tools/make_release_index.py``, and finally pushes the
-signed tag and creates the GitHub Release with the collected assets.
+``NOTICES.md`` with ``tools/make_release_index.py``, and finally creates the
+GitHub Release with the collected assets.
+
+The script never creates, pushes or moves a tag: the tag already exists on the
+remote at the merge commit before a release starts, and a published tag is
+immutable.
 
 Every external command (``git``, ``gh``, ``uv``, the index generator) goes
 through the module-level :func:`_run` helper, so tests inject a fake runner and
@@ -19,10 +25,10 @@ never touch a network or a repository. Every refusal prints
 a stable ``firmware-release-*`` code; exit code ``1`` is a refusal, ``2`` is a
 usage error.
 
-``--dry-run`` runs every local step and prints the remote commands instead of
-pushing, tagging or calling ``gh``. Two steps stay manual on purpose: the
-follow-up commit that fills ``releasedAtUtc`` in ``release.json``, and the
-outside check that imports one published package with ``mo fw import --url``.
+``--dry-run`` runs every local step — the build and every gate included — and
+prints the ``gh release create`` command instead of calling ``gh``. One step
+stays manual on purpose: the outside check that imports one published package
+with ``mo fw import --url``.
 """
 
 from __future__ import annotations
@@ -98,7 +104,6 @@ CODE_UNEXPECTED_FILE = "firmware-release-unexpected-file"
 CODE_NOTICES_INCOMPLETE = "firmware-release-notices-incomplete"
 CODE_REMOTE_UNRECOGNISED = "firmware-release-remote-unrecognised"
 CODE_GIT_FAILED = "firmware-release-git-failed"
-CODE_TAG_PUSHED_ELSEWHERE = "firmware-release-tag-pushed-elsewhere"
 CODE_RELEASE_EXISTS = "firmware-release-exists"
 CODE_GITHUB_FAILED = "firmware-release-github-failed"
 
@@ -358,59 +363,46 @@ def _require_head_at_tag(root: Path, tag: str, commit: str) -> None:
             f"tag {tag!r} already points at {commit[:12]}, but HEAD is {head[:12]}",
             code=CODE_TAG_MOVED,
             hint=(
-                "a tag is immutable once it names a commit; check out the tagged commit or "
-                "delete the tag deliberately before tagging again"
+                "a release is built from the tag's commit; check the tag out (or rerun with "
+                "--checkout), or release a new version"
             ),
             details={"tag": tag, "tagCommit": commit, "head": head},
         )
 
 
-def _ensure_tag(request: ReleaseRequest, *, dry_run: bool) -> None:
-    """Check out the tag when asked and create it when it does not exist yet.
+def _require_at_tag(request: ReleaseRequest) -> None:
+    """Require the tag to exist and the checkout to stand at it.
 
-    With ``--checkout`` the tag must already exist: it is fetched when absent
-    locally, the tree is proved clean again, and the checkout is detached at the
-    tag. Without it, the tag either already points at HEAD or is created signed
-    at HEAD. A dry run prints the creation command instead of running it.
+    The tag is minted by ``firmware-tag.yml`` on the merge into public ``main``,
+    so a missing local tag is fetched from ``origin`` first; a tag that exists
+    nowhere is refused as :data:`CODE_TAG_MISSING` because building without it
+    would produce a ``-dev`` image. With ``--checkout`` the tree is proved clean
+    again and the checkout is detached at the tag; without it ``HEAD`` must be
+    the tag's commit, so the built image belongs to the tag being released.
     """
 
     root = request.workspace_root
     tag = request.tag
+    commit = _tag_commit(root, tag)
+    if commit is None:
+        _git(root, "fetch", "origin", "tag", tag)
+        commit = _tag_commit(root, tag)
+    if commit is None:
+        raise FirmwareReleaseError(
+            f"tag {tag!r} does not exist locally or on origin",
+            code=CODE_TAG_MISSING,
+            hint=(
+                "the firmware tag workflow mints the tag on the merge into public main; merge "
+                "the release commit first, or pass --tag for a tag that exists"
+            ),
+            details={"tag": tag},
+        )
     if request.checkout:
-        if _tag_commit(root, tag) is None:
-            fetched = _git(root, "fetch", "origin", "tag", tag)
-            if fetched.returncode != 0 or _tag_commit(root, tag) is None:
-                raise FirmwareReleaseError(
-                    f"tag {tag!r} does not exist locally or on origin",
-                    code=CODE_TAG_MISSING,
-                    hint="run once without --checkout to create the tag at the checked-out commit",
-                    details={"tag": tag},
-                )
         _require_clean_tree(root)
         _git_output(root, "switch", "--detach", tag)
         print(f"publish_firmware_release: checked out {tag}")
         return
-
-    existing = _tag_commit(root, tag)
-    if existing is not None:
-        _require_head_at_tag(root, tag, existing)
-        return
-
-    command = ["git", "tag", "-s", tag, "-m", f"Firmware {request.base_version}"]
-    if dry_run:
-        _announce(command, dry_run=True)
-        return
-    # The signing passphrase prompt belongs in the terminal, so the tag command
-    # streams instead of being captured.
-    result = _run(command, cwd=root, capture=False)
-    if result.returncode != 0:
-        raise FirmwareReleaseError(
-            f"git tag -s {tag} failed with exit code {result.returncode}",
-            code=CODE_GIT_FAILED,
-            hint="creating the tag needs a signing key and may ask for its passphrase",
-            details={"tag": tag, "returncode": result.returncode},
-        )
-    print(f"publish_firmware_release: tagged {tag}")
+    _require_head_at_tag(root, tag, commit)
 
 
 def load_boards(root: Path) -> list[BoardSpec]:
@@ -464,8 +456,8 @@ def _build_env(firmware_dir: Path) -> dict[str, str]:
 def _build_board(root: Path, slug: str, firmware_dir: Path) -> None:
     """Compile the ``general`` runtime for one board slug into *firmware_dir*.
 
-    A dry run still builds: only the tag creation, the push and the ``gh`` calls
-    are remote actions, and the gates need real images to inspect.
+    A dry run still builds: only the ``gh`` calls are remote actions, and the
+    gates need real images to inspect.
 
     Args:
         root: Checkout the build runs in.
@@ -493,7 +485,7 @@ def _build_board(root: Path, slug: str, firmware_dir: Path) -> None:
         raise FirmwareReleaseError(
             f"compiling the runtime for board {slug!r} failed with exit code {result.returncode}",
             code=CODE_BUILD_FAILED,
-            hint="fix the build, then run the script again; see docs/workflow/release-firmware.md",
+            hint="fix the build, then run the script again; see docs/workflow/release/firmware.md",
             details={"board": slug, "returncode": result.returncode},
         )
 
@@ -601,7 +593,7 @@ def _run_index_generator(request: ReleaseRequest) -> None:
             "the index generator refused the release directory: "
             f"{detail[0] if detail else 'no output'}",
             code=CODE_INDEX_FAILED,
-            hint="fix what the message names and run the script again; the tag is not pushed yet",
+            hint="fix what the message names and run the script again; no release was created",
             details={"returncode": result.returncode},
         )
 
@@ -744,75 +736,6 @@ def _require_notices(release_dir: Path, image_count: int) -> None:
         )
 
 
-def _remote_tag_commit(root: Path, tag: str) -> str | None:
-    """Return the commit *tag* points at on ``origin``, or ``None`` when absent there.
-
-    An annotated (signed) tag lists both the tag object and, under the ``^{}``
-    ref, the commit it peels to; the peeled commit is what a local ``rev-list``
-    compares equal to, so it wins when both lines are present.
-    """
-
-    result = _git(
-        root, "ls-remote", "--tags", "origin", f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"
-    )
-    if result.returncode != 0:
-        raise FirmwareReleaseError(
-            f"git ls-remote origin failed: {result.stderr.strip() or 'no output'}",
-            code=CODE_GIT_FAILED,
-            hint="check the network and that origin names the public repository",
-            details={"tag": tag, "returncode": result.returncode},
-        )
-    peeled: str | None = None
-    direct: str | None = None
-    for line in result.stdout.splitlines():
-        if "\t" not in line:
-            continue
-        sha, ref = line.split("\t", 1)
-        if ref == f"refs/tags/{tag}^{{}}":
-            peeled = sha.strip()
-        elif ref == f"refs/tags/{tag}":
-            direct = sha.strip()
-    return peeled or direct
-
-
-def _push_tag(request: ReleaseRequest) -> None:
-    """Push the signed tag to ``origin``, refusing a tag that names another commit.
-
-    A tag already on ``origin`` at the same commit is left alone, so a rerun
-    after a refused ``gh`` call continues where it stopped; a tag on ``origin``
-    at any other commit is refused, because a published tag is immutable.
-    """
-
-    root = request.workspace_root
-    tag = request.tag
-    remote = _remote_tag_commit(root, tag)
-    if remote is not None:
-        local = _tag_commit(root, tag)
-        if local is None or remote != local:
-            raise FirmwareReleaseError(
-                f"tag {tag!r} already exists on origin at {remote[:12]}, not at this commit",
-                code=CODE_TAG_PUSHED_ELSEWHERE,
-                hint="a published tag is immutable; check out its commit, or release a new version",
-                details={"tag": tag, "remoteCommit": remote, "localCommit": local},
-            )
-        print(f"publish_firmware_release: {tag} is already on origin")
-        return
-
-    command = ["git", "push", "origin", f"refs/tags/{tag}"]
-    if request.dry_run:
-        _announce(command, dry_run=True)
-        return
-    result = _run(command, cwd=root)
-    if result.returncode != 0:
-        raise FirmwareReleaseError(
-            f"pushing {tag} failed: {result.stderr.strip() or 'no output'}",
-            code=CODE_GIT_FAILED,
-            hint="check that origin accepts pushes from this checkout",
-            details={"tag": tag, "returncode": result.returncode},
-        )
-    print(f"publish_firmware_release: pushed {tag}")
-
-
 def _require_no_release(request: ReleaseRequest) -> None:
     """Refuse when the tag already carries a GitHub Release."""
 
@@ -855,7 +778,7 @@ def release_asset_paths(release_dir: Path) -> list[Path]:
 
 
 def _create_release(request: ReleaseRequest) -> None:
-    """Create the GitHub Release for the pushed tag with the collected assets."""
+    """Create the GitHub Release for the existing tag with the collected assets."""
 
     command = [
         "gh",
@@ -878,7 +801,7 @@ def _create_release(request: ReleaseRequest) -> None:
         raise FirmwareReleaseError(
             f"gh release create {request.tag} failed: {result.stderr.strip() or 'no output'}",
             code=CODE_GITHUB_FAILED,
-            hint="the tag is pushed; fix the gh error and rerun to create the release",
+            hint="fix the gh error and rerun to create the release; the tag is untouched",
             details={"tag": request.tag, "returncode": result.returncode},
         )
     print(f"publish_firmware_release: created the release for {request.tag}")
@@ -895,12 +818,11 @@ def _publish(request: ReleaseRequest, boards: Sequence[BoardSpec]) -> list[Firmw
         The selected image per board, in catalog order.
 
     Raises:
-        FirmwareReleaseError: On the first refusal, with the tag unpushed
-            unless the refusal happens after the push.
+        FirmwareReleaseError: On the first refusal, with no GitHub Release created.
     """
 
     _require_clean_tree(request.workspace_root)
-    _ensure_tag(request, dry_run=request.dry_run)
+    _require_at_tag(request)
     if not request.skip_build:
         for board in boards:
             _build_board(request.workspace_root, board.slug, request.firmware_dir)
@@ -925,7 +847,6 @@ def _publish(request: ReleaseRequest, boards: Sequence[BoardSpec]) -> list[Firmw
     _require_release_versions(request.release_dir, request.base_version)
     _require_notices(request.release_dir, len(entries))
 
-    _push_tag(request)
     _require_no_release(request)
     _create_release(request)
     return entries
@@ -977,21 +898,16 @@ def _resolve_request(args: argparse.Namespace) -> ReleaseRequest:
 
 
 def _print_follow_ups(request: ReleaseRequest, entries: Sequence[FirmwareInventoryEntry]) -> None:
-    """Print the two steps the script leaves to the maintainer."""
+    """Print the one step the script leaves to the maintainer."""
 
     package_url = f"{request.base_url}/{entries[0].path.stem}{PACKAGE_SUFFIX}"
     print("")
-    print("Remaining manual steps:")
-    print(
-        "  1. Set releasedAtUtc in "
-        f"{RELEASE_MANIFEST_DEFAULT_PATH} to the upload time, commit it with a signed"
-    )
-    print("     commit and push.")
-    print("  2. Check the release from outside:")
-    print(f"       uv run mo fw import --url {package_url} --firmware-dir /tmp/fw-check")
-    print("       uv run mo fw list --firmware-dir /tmp/fw-check --json")
-    print(f"     and confirm hasManifest is true, the version is {request.base_version} and the")
-    print("     package list is non-empty.")
+    print("Remaining manual step:")
+    print("  Check the release from outside:")
+    print(f"    uv run mo fw import --url {package_url} --firmware-dir /tmp/fw-check")
+    print("    uv run mo fw list --firmware-dir /tmp/fw-check --json")
+    print(f"  and confirm hasManifest is true, the version is {request.base_version} and the")
+    print("  package list is non-empty.")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -1012,7 +928,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--checkout",
         action="store_true",
-        help="detach the checkout at the tag before building; the tag must already exist",
+        help="detach the checkout at the tag before building; the tag is fetched from origin",
     )
     parser.add_argument(
         "--skip-build",
@@ -1043,7 +959,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--dry-run",
         action="store_true",
         help=(
-            "perform every local step and print the tag creation, push and gh commands "
+            "perform every local step, build and gates included, and print the gh commands "
             "instead of running them"
         ),
     )
@@ -1085,7 +1001,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _report(error)
 
     if request.dry_run:
-        print("publish_firmware_release: dry run complete; nothing was pushed or published")
+        print("publish_firmware_release: dry run complete; no release was created")
         return 0
     print(f"publish_firmware_release: published {request.tag} with {len(entries)} image(s)")
     _print_follow_ups(request, entries)

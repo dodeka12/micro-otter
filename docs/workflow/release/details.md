@@ -1,17 +1,12 @@
-# Cutting a release
+# Release reference
 
-Reference for publishing Micro-Otter. Each task has its own page; this page holds the facts they
-share — tag naming, what a release contains, what runs without you, the one-time setup, the
-pipeline and index detail, the documentation site lifecycle, the fallbacks and the rules.
+Reference for publishing Micro-Otter. The [release overview](index.md) names the page for each task
+and the order the steps take; this page holds the facts they share — tag naming, what a release
+contains, what runs without you, the one-time setup, the pipeline and index detail, the
+documentation site lifecycle, the fallbacks and the rules.
 
-| Task | Page |
-| --- | --- |
-| App release: wheel, exe, TestPyPI rehearsal, PyPI upload | [release-app.md](release-app.md) |
-| Hosted web app only | [release-webapp.md](release-webapp.md) |
-| Firmware release: one image per board, packages, notice | [release-firmware.md](release-firmware.md) |
-
-Every command named on those pages exists in `src/micro_otter/cli/app.py`, `deploy/packaging/` or
-`tools/`.
+Every command named on the task pages exists in `src/micro_otter/cli/app.py`, `deploy/packaging/`
+or `tools/`.
 
 ## Tag naming and numbering
 
@@ -47,6 +42,59 @@ after a merge whose tag push failed. A tag pushed by hand does not start either 
 listens to a tag push. It is also the only way to get a **signed** tag, because a tag the workflow
 pushes carries the bot as its author and no signature.
 
+### How the firmware version number is chosen
+
+Derived from the device-side work since the last `firmware-v*` tag and written into `release.json`
+before the release is published — no number is chosen by hand, and no hook or workflow bumps it:
+
+- **Level.** `!` in a device-side commit's conventional subject → major, `feat` → minor, anything
+  else → patch. A changed `MICROPYTHON_VERSION` pin in `deploy/toolchain/versions.env` raises the
+  level to at least minor, because the pin is a constituent of every image.
+- **No device-side change → no version change.** A commit is device-side when it touches a path an
+  image is built from — the device tree's `runtime/`, `tools/` or `node_pkgs/`, or the runtime
+  assets — which is the same classification a build uses to decide whether an image is stale. A
+  documentation, web-app or CI commit therefore never earns a firmware release.
+- **One pending release at a time.** The manifest, `latest_versions.json` and `runtime_lineage.json`
+  name the next version and its records before publication, and they travel in the same pull
+  request. A second version cannot be prepared on top of an untagged one.
+- **The first release is `1.0.0`,** because no earlier `firmware-v*` tag names a base. A number a
+  release has used is permanent, as for the app.
+
+### The manifest before publication
+
+`src/micro_otter/nodes/device/firmware/release.json` names the next release before its tag exists:
+
+| Field | Value before publishing |
+| --- | --- |
+| `releaseVersion` | the new plain `X.Y.Z` — no `-pre` suffix, no build part |
+| `kind` | `stable` or `prerelease` (metadata only) |
+| `tag` | exactly `firmware-v<X.Y.Z>`, the same version |
+| `releasedAtUtc` | always `null` — the tag and its GitHub Release carry the release time |
+
+```json
+{
+  "schemaVersion": 1,
+  "releaseVersion": "1.0.0",
+  "kind": "stable",
+  "releasedAtUtc": null,
+  "tag": "firmware-v1.0.0"
+}
+```
+
+A firmware build reads its version from git: the newest reachable `firmware-v*` tag is the base, a
+commit past it builds `<base>-dev.<n>.g<sha7>`, and a checkout with no `firmware-v*` tag falls back
+to the manifest's `releaseVersion` and builds `<releaseVersion>-dev.0.g<sha7>`. That fallback is
+what the Firmware tab shows while no `firmware-v*` tag exists: a dev build of the version
+`release.json` names, not a release.
+
+The manifest names the next release before its tag exists, so while it names a version newer than
+the newest tag every build reports `<releaseVersion>-dev.0.g<sha7>` — never the older tag's
+version. A manifest older than the newest tag stops with `ReleaseManifestBaseMismatchError`.
+
+The tag the number becomes is minted on the merge commit by `firmware-tag.yml` — see
+[What happens without you](#what-happens-without-you) — from `release.json` as merged. Nothing in
+the public tree computes the number.
+
 ## What a release contains
 
 ### App release (`v<version>`)
@@ -76,8 +124,16 @@ A firmware release ships one paired artifact set per board — the exported `<st
   obligation.
 
 The generator's contract — options, document shape, failure codes — is
-[firmware-index.md](../dev/firmware-compile/firmware-index.md), and the command that drives it is in
-[firmware-release-script.md](../dev/firmware-compile/firmware-release-script.md).
+[firmware-index.md](../../dev/firmware-compile/firmware-index.md), and the command that drives it is in
+[firmware-release-script.md](../../dev/firmware-compile/firmware-release-script.md).
+
+### Hosted web app bundle
+
+`mo webapp upload` uploads `index.html`, `html/version.json`, `privacy.html` and every file the build
+manifest lists. `index.html` and `html/version.json` are never pruned, so a visitor keeps a working
+page until the new one is in place. The upload carries no firmware image and touches no release
+asset; the prune rules and options are in
+[hosted-webapp.md](../../dev/deployment/hosted-webapp.md).
 
 ## What happens without you
 
@@ -85,9 +141,9 @@ CI validates only. The `python`, `web`, `docs`, `packaging`, and `docker` jobs n
 firmware image, an exe, or a tag, and the `windows` job is `workflow_dispatch`-only: it runs the exe
 build on request, using the same callable build the release draft runs. The full job table and the
 local equivalents are in
-[build-and-deployment.md](../dev/guides/build-and-deployment.md#cicd-integration).
+[build-and-deployment.md](../../dev/guides/build-and-deployment.md#cicd-integration).
 
-Two things happen without a command from you, and neither is a finished release:
+Three things happen without a command from you, and none is a finished release:
 
 - `docs-deploy.yml` publishes the documentation site on every merge, and freezes a version when a
   release is published (see [Documentation site lifecycle](#documentation-site-lifecycle)). It is
@@ -96,6 +152,11 @@ Two things happen without a command from you, and neither is a finished release:
   there: no wheel, no release. The wheel, the Windows exe and the **draft** release come from a
   workflow you start yourself (`release-draft.yml`), and the decision to publish stays with you, so
   nothing downloadable can appear by accident.
+- `firmware-tag.yml` mints `firmware-v<releaseVersion>` on a merge into the public `main` once the
+  committed firmware records cover the device source, and stops there: no image is built and no
+  release is opened. An already-tagged version is left alone, so a merge that carries no new release
+  record writes nothing. The images and the upload stay the one command of
+  [firmware.md](firmware.md).
 
 Two things are left for you to start: **Release draft**, which builds both artifacts and opens the
 draft, and the two index uploads. The first upload is the TestPyPI rehearsal, which can run as soon
@@ -103,19 +164,19 @@ as the draft exists; the second is the PyPI upload, which waits for the publishe
 manual because a version an index accepted can never be replaced, so they have to be a decision, not
 a side effect.
 
-A firmware release is the one command of [release-firmware.md](release-firmware.md); no workflow
-tags, builds, or uploads one.
-
 ## Prerequisites and one-time setup
 
 - A clean checkout of the commit to release, with `git status` empty.
-- A local runtime toolchain for a firmware build (the devcontainer installs it from the canonical
-  pins in `deploy/toolchain/versions.env`), or a Docker host able to build the compile image
+- A local runtime toolchain for a firmware build — `uv run micro-otter toolchain install` run in the
+  checkout at the tag, which reads that checkout's `deploy/toolchain/versions.env` and installs into
+  `~/.micro-otter/toolchain`, outside the repository; the devcontainer's `/opt` copy installed at
+  creation from the same pins counts — or a Docker host able to build the compile image
   (`deploy/docker/Dockerfile.compile`) as the fallback.
 - A Windows host only for the fallback route that builds the exe by hand (`build-exe.ps1` cannot
   cross-compile); the draft builds it on a Windows runner.
-- An authenticated `gh` (`gh auth status`). Only a hand-made tag needs a `git` identity whose tags
-  are signed; the workflow's tag carries the bot as its author.
+- An authenticated `gh` (`gh auth status`). No `git` signing identity takes part in a firmware
+  release: both workflows' tags carry the bot as their author, and the publish command never makes
+  a tag.
 - `npm run check:firmware-release` green, and `uv sync --group dev` run once so `uv run mo …`
   resolves.
 - For the index uploads: the `testpypi` and `pypi` GitHub environments and one pending trusted
@@ -167,9 +228,8 @@ failure.
 
 Nothing has to be switched on before a change to these rules applies. A `pull_request: closed` run
 uses the workflow file from the pull request's own branch rather than from the `main` that stood
-before it, so a merge that reworks the tag pipeline mints its tag with the reworked pipeline — the
-publication of 2026-12-05 did exactly that, tagging `v1.45.0` from the branch that introduced the
-split. The manual half is the other way round: **Run workflow** always runs the copy on the default
+before it, so a merge that reworks the tag pipeline mints its tag with the reworked pipeline. The
+manual half is the other way round: **Run workflow** always runs the copy on the default
 branch, so a change to `release-draft.yml` takes effect from the next run after it is on `main`, and
 an unmerged branch can never be exercised that way.
 
@@ -180,16 +240,16 @@ an unmerged branch can never be exercised that way.
 1. resolves and validates the tag — it refuses a name outside `v<version>`, a tag that does not
    exist, and a checkout with no `v*` tag at all, and it never creates one;
 2. refuses a tag that already has a release, naming the release and its id. A tag carries at most one
-   release, and a **draft is invisible to a by-tag lookup** — which is why a second run used to create
-   a second draft for the same tag, and why the check reads the releases list instead. Deleting a
-   duplicate stays your step: a reused draft would let the wheel the rehearsal read change under the
-   same version number;
+   release, and a **draft is invisible to a by-tag lookup**, so the check reads the releases list
+   instead. Deleting a duplicate stays your step: the rehearsal reads the wheel through the release,
+   so a reused draft would let that file change under the same version number;
 3. checks out **that tag** and builds the wheel there, because a wheel built from a branch carries a
    `-dev` version;
 4. installs and smokes the wheel, and checks that the filename carries the released version
    (`-dev` in the name means the build read the wrong history);
-5. runs the Windows exe build from the same tag — the callable workflow CI's `windows` job also uses —
-   which fails unless the built commit is exactly that tag and the running exe reports its version;
+5. runs the Windows exe build from the same tag — the callable workflow CI's `windows` job also
+   runs it — and fails unless the built commit is exactly that tag and the running exe reports its
+   version;
 6. creates the release as a **draft**, titled `Micro-Otter <version>`, with generated notes, the wheel
    and the exe attached.
 
@@ -246,12 +306,39 @@ The run needs the `testpypi`/`pypi` environments and the two pending trusted pub
 the index matches the OIDC token against, and there is no token to put anywhere. Starting the run
 is the only confirmation it asks for.
 
+## Firmware release pipeline detail
+
+`tools/publish_firmware_release.py` publishes one firmware release from a clone checked out at the
+tag. In order it:
+
+1. refuses a dirty tree, an invalid or disagreeing manifest, and a tag outside `firmware-v`;
+2. requires the tag: fetches it from `origin` when it is absent locally, refuses a tag that exists
+   nowhere (`firmware-release-tag-missing`) and a tag that names another commit than `HEAD`
+   (`firmware-release-tag-moved`) — `--checkout` detaches the checkout at the tag instead;
+3. builds every board in `boards.json` at that tag, so each image carries `X.Y.Z` itself;
+4. exports each package into `dist/release-<base>` beside the raw `.bin` and its sidecar;
+5. writes `index.json`, `release-notes.md` and `NOTICES.md`;
+6. enforces the gates — no `-dev` artifact, the released version on every image and sidecar, no
+   stray file, one notice row per image;
+7. refuses a tag that already has a release, then creates the GitHub Release with the assets.
+
+`--tag` is optional: without it the command releases `firmware-v<releaseVersion>` from the manifest,
+and a `--tag` that names another version is refused. `--dry-run` runs every local step and only
+prints the `gh release create` command. A failed `gh release create` comes after all local work, so
+a rerun continues from the release step. Every refusal prints its own `firmware-release-*` code and
+leaves the tag untouched: the command never creates, pushes or moves a tag.
+
+The compile image runs as the non-root `microotter` user (uid 10001), so a mounted output directory
+has to be writable by it, and it has no `.git`, so it resolves the version from `release.json` alone.
+Options, every failure code and the uploaded assets are in
+[firmware-release-script.md](../../dev/firmware-compile/firmware-release-script.md).
+
 ## Changelog
 
 Every product change ships its changelog entry in the pull request that carries it, titled
 `# Changes since version <last-tag>`; the release does not generate or rewrite one. The format, the
 file naming and the `git describe` command that finds `<last-tag>` are in
-[changelog.md](changelog.md).
+[changelog.md](../changelog.md).
 
 ## Documentation site lifecycle
 
@@ -269,7 +356,7 @@ assets. `docs-deploy.yml` writes it on three paths:
 After every path the site keeps `latest` plus the versions whose `v<version>` tag has a GitHub
 Release (a draft counts), deletes the rest, and collapses the `gh-pages` branch to one root commit.
 The workflow, the Pages setting and what the branch holds are in
-[build-and-deployment.md](../dev/guides/build-and-deployment.md#documentation-site-publishing).
+[build-and-deployment.md](../../dev/guides/build-and-deployment.md#documentation-site-publishing).
 
 ### Freezing a version by hand
 
@@ -316,8 +403,13 @@ run is safe: mike overwrites that version's directory instead of adding a second
   ```
 
   A hand-built exe is also uploaded to the draft workflow's draft (`gh release upload`).
+- **A firmware tag that never appeared.** `firmware-tag.yml` runs on a merge into `main` and on
+  **Run workflow**. When a merge minted nothing — a rejected push from a concurrent run, or a
+  version whose records were not yet complete — start **Run workflow** on `firmware-tag.yml`: it
+  reads the version from `release.json` as merged and mints `firmware-v<version>` again. The
+  publish command refuses a missing tag instead of creating one.
 - **A firmware build without the local toolchain** — the compile-image route in
-  [release-firmware.md](release-firmware.md#manual-compile-image-fallback).
+  [firmware.md](firmware.md#manual-compile-image-fallback).
 - **A release drafted twice.** A second **Release draft** run refuses by naming the release that is
   already there; delete a duplicate by its id deliberately, and never let two releases carry one tag
   — the upload step reads the wheel through the release and refuses a tag that carries two.
@@ -345,13 +437,13 @@ The imported entry must report `hasManifest: true`, a `contentHash`, `runtimeFir
 to `<base>`, and a populated `embeddedPackages`. An image that imports with an empty inventory is the
 wrong artifact (a bare `.bin`), not a pass. Delete `/tmp/fw-check` afterwards.
 
-Flashing an imported image on a real board is still a separate, deferred check: it needs hardware.
+Flashing an imported image on a real board is a separate, deferred check: it needs hardware.
 
 ### Verification of the hosted web app
 
 `mo webapp upload --verify` compares the remote sizes with the manifest inside the SFTP session and
 makes no HTTP request. Open `https://<site>/html/version.json` by hand afterwards and confirm it
-reports the `appVersion` of the build.
+reports the `appVersion` of the build: a stale cache in front of the site shows up only there.
 
 ### What a release must never contain
 
@@ -362,9 +454,11 @@ and uploads it unchanged.
 ### `release.json` checks
 
 `npm run check:firmware-release` (also part of `check:ci-local`) validates `release.json` and, when
-`GITHUB_REF` names a `firmware-v*` tag, asserts the tag equals `firmware-v<releaseVersion>`. Never
-bump `release.json` except when cutting a new tag: it is metadata, not the version source — the tag
-is.
+`GITHUB_REF` names a `firmware-v*` tag, asserts the tag equals `firmware-v<releaseVersion>`. With
+`--require-records` — the mode `firmware-tag.yml` runs — it also refuses when the committed records
+do not cover the device source at that version and reports whether the tag still has to be minted
+(`action=mint`) or already exists (`action=exists`). `release.json` changes only when a new version
+is prepared: it names the release, and the tag is what a build reads its version from.
 
 ## Rules
 
@@ -377,8 +471,15 @@ is.
 - No sdist is published: it cannot carry the built web app, so it is not an install path.
 - The index upload is workflow-only. Trusted publishing is the only credential, so there is no token
   to paste into a terminal and no hand upload to fall back on.
-- Never bump `release.json` except when cutting a new tag.
-- `release.json` is metadata, not the version source — the tag is.
+- Never bump `release.json` to a version below the newest tag: a manifest older than the newest
+  `firmware-v*` tag stops with `ReleaseManifestBaseMismatchError`, because a published version
+  number never moves backwards. A manifest newer than the newest tag is the normal pending state:
+  it builds as `<releaseVersion>-dev.0.g<sha7>` until its tag exists.
+- `release.json` names the release before its tag exists; the tag is what a build reads its version
+  from.
+- A firmware release is built and uploaded at the tag that already exists: `firmware-tag.yml`
+  mints `firmware-v<version>`, and `tools/publish_firmware_release.py` never creates, pushes or
+  moves one.
 - Never upload a `-dev.` artifact, a firmware image to the app release, or an exe to the firmware
   release.
 - A merge publishes the documentation site and mints the app release's tag. The wheel, the exe and the
@@ -396,13 +497,14 @@ is.
   is collapsed to one commit after each deploy.
 - A hosted publish uploads static files only; it never rewrites, moves or deletes a release asset.
 - `npm run check:firmware-release` (also part of `check:ci-local`) validates `release.json` and, when
-  `GITHUB_REF` names a `firmware-v*` tag, asserts the tag equals `firmware-v<releaseVersion>`.
+  `GITHUB_REF` names a `firmware-v*` tag, asserts the tag equals `firmware-v<releaseVersion>`;
+  `firmware-tag.yml` adds `--require-records` and refuses an uncovered device source before minting.
 
 ## What this page does not cover
 
 - **Hosting the index.** `index.json` is generated next to the assets and rendered into the release
   body; it is not attached as a release asset and no hosted page is built from it. No URL is
-  defaulted anywhere, so the Firmware tab's **Import from URL…** field still starts empty.
+  defaulted anywhere, so the Firmware tab's **Import from URL…** field starts empty.
 - **Code signing, notarization, and OTA.** There is no code-signing step, no notarization, and no
   delta/OTA or rollback channel in this procedure.
 - **Windows-native firmware compile.** The compile image (or WSL with a Docker daemon) stays the only
@@ -411,14 +513,15 @@ is.
   `override-required` packages still upload local source with the existing warning.
 - **Building and publishing the documentation site.** It republishes itself on every merge and freezes
   a version when a release is published; the workflow, the Pages setting and the two addresses are in
-  [build-and-deployment.md](../dev/guides/build-and-deployment.md#documentation-site-publishing).
+  [build-and-deployment.md](../../dev/guides/build-and-deployment.md#documentation-site-publishing).
 
 ## Related
 
-- [release-app.md](release-app.md) — the app release.
-- [release-webapp.md](release-webapp.md) — the hosted web app release.
-- [release-firmware.md](release-firmware.md) — the firmware release.
-- [../dev/firmware-compile/firmware-release-script.md](../dev/firmware-compile/firmware-release-script.md)
+- [index.md](index.md) — the release overview: the page for each task and the steps each takes.
+- [app.md](app.md) — the app release.
+- [webapp.md](webapp.md) — the hosted web app release.
+- [firmware.md](firmware.md) — the firmware release.
+- [firmware-release-script.md](../../dev/firmware-compile/firmware-release-script.md)
   — the firmware release command's contract.
-- [../dev/guides/build-and-deployment.md](../dev/guides/build-and-deployment.md#documentation-site-publishing)
+- [build-and-deployment.md](../../dev/guides/build-and-deployment.md#documentation-site-publishing)
   — the docs workflow and the Pages setting.

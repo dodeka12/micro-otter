@@ -59,7 +59,8 @@ def collect_current_constituent_versions(
     *,
     device_root: Path,
     runtime_id: str,
-    micropython_root: Path,
+    micropython_root: Path | None = None,
+    micropython_version: str | None = None,
     context: TargetPackageContext | None = None,
     addons_root: Path | None = None,
     requested_variants: Mapping[str, str] | None = None,
@@ -75,15 +76,26 @@ def collect_current_constituent_versions(
     passes the configured add-ons folder so an installed, upgraded or removed add-on
     changes the result.
 
+    The MicroPython version comes from *micropython_version* when the caller already
+    resolved it — release tooling resolves the pin once and passes it here, instead of
+    mutating the environment or needing a checkout on disk — and otherwise from
+    *micropython_root* through :func:`...version_identity.resolve_micropython_version`.
+
     ``nodePackages`` stays built-ins only so the lineage comparison keeps its meaning;
     add-ons are reported through ``addonPackages`` and the frozen implementations
     through ``packageVariants``.
     """
 
-    try:
-        micropython_version = resolve_micropython_version(micropython_root)
-    except (ValueError, OSError):
-        return None
+    if micropython_version is None:
+        if micropython_root is None:
+            raise ValueError(
+                "collect_current_constituent_versions needs micropython_version or "
+                "micropython_root"
+            )
+        try:
+            micropython_version = resolve_micropython_version(micropython_root)
+        except (ValueError, OSError):
+            return None
 
     runtime_manifest_path = device_root / "runtime" / runtime_id / "manifest.json"
     try:
