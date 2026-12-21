@@ -81,12 +81,13 @@ mkdir -p dist/firmware && chmod a+rwx dist/firmware   # the image runs as uid 10
 cd deploy/docker
 docker compose --profile compile run --rm --entrypoint micro-otter \
     -v "$PWD/../../dist/firmware:/data/firmware" \
-    micro-otter-compile compile-runtime --runtime-id general --board <slug>
+    micro-otter-compile compile-runtime --runtime-id general --board <name>
 ```
 
-Run that once per board slug of `boards.json`; the images land in the clone's `dist/firmware`, the
-default `--firmware-dir` of the publish step. Back in the clone root, publish those images without
-rebuilding:
+Run that once per board **name** of `boards.json` (`esp32`, `ESP32_GENERIC_S2`,
+`ESP32_GENERIC_S3` — the toolchain knows the name, not the slug); the images land in the clone's
+`dist/firmware`, the default `--firmware-dir` of the publish step. Back in the clone root, publish
+those images without rebuilding:
 
 ```bash
 uv run python tools/publish_firmware_release.py --skip-build

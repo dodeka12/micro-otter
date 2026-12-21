@@ -99,11 +99,13 @@ workflow: the tag name is `release.json` as merged.
    there too, then require `git rev-list -n 1 <tag>` to equal `HEAD` — or, with `--checkout`,
    prove the tree clean again and detach at the tag.
 3. Build every board in `boards.json`, unless `--skip-build`, with
-   `uv run micro-otter compile-runtime --runtime-id general --board <slug> --module-packaging-mode
+   `uv run micro-otter compile-runtime --runtime-id general --board <name> --module-packaging-mode
    compiled-mpy` in an environment whose
    `MICRO_OTTER_FIRMWARE_DIR` is `--firmware-dir` and whose `MICRO_OTTER_FIRMWARE_VERSION` is
-   removed, so the shell cannot override the version the tag implies. The output streams; a
-   non-zero exit stops the run naming the board.
+   removed, so the shell cannot override the version the tag implies. `--board` takes the catalog
+   board **name** (`ESP32_GENERIC_S3`), which is the toolchain's identity; the slug
+   (`esp32_generic_s3`) only names the files the build writes. The output streams; a non-zero exit
+   stops the run naming the board.
 4. Select the released image per board from `list_firmware_inventory`, export its
    `.firmware.zip` into `--release-dir`, copy the raw `.bin` and the `.manifest.json` sidecar
    beside it.

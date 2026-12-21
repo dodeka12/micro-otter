@@ -14,10 +14,10 @@
         },
         "release": {
           "contentHash": null,
-          "fullVersion": "1.29.0-esp32-general-1.1.1",
+          "fullVersion": "1.29.0-esp32-general-1.1.2",
           "micropythonVersion": "1.29.0",
-          "updatedAtUtc": "2026-12-21T16:46:07.616355Z",
-          "version": "1.1.1",
+          "updatedAtUtc": "2026-12-21T16:54:54.838042Z",
+          "version": "1.1.2",
           "versionSource": "git-release-tag"
         }
       },
@@ -28,10 +28,10 @@
       "channels": {
         "release": {
           "contentHash": null,
-          "fullVersion": "1.29.0-esp32_generic_s2-general-1.1.1",
+          "fullVersion": "1.29.0-esp32_generic_s2-general-1.1.2",
           "micropythonVersion": "1.29.0",
-          "updatedAtUtc": "2026-12-21T16:46:07.616355Z",
-          "version": "1.1.1",
+          "updatedAtUtc": "2026-12-21T16:54:54.838042Z",
+          "version": "1.1.2",
           "versionSource": "git-release-tag"
         }
       },
@@ -50,10 +50,10 @@
         },
         "release": {
           "contentHash": null,
-          "fullVersion": "1.29.0-esp32_generic_s3-general-1.1.1",
+          "fullVersion": "1.29.0-esp32_generic_s3-general-1.1.2",
           "micropythonVersion": "1.29.0",
-          "updatedAtUtc": "2026-12-21T16:46:07.616355Z",
-          "version": "1.1.1",
+          "updatedAtUtc": "2026-12-21T16:54:54.838042Z",
+          "version": "1.1.2",
           "versionSource": "git-release-tag"
         }
       },

@@ -461,8 +461,13 @@ def _build_env(firmware_dir: Path) -> dict[str, str]:
     return env
 
 
-def _build_board(root: Path, slug: str, firmware_dir: Path) -> None:
-    """Compile the ``general`` runtime for one board slug into *firmware_dir*.
+def _build_board(root: Path, board: BoardSpec, firmware_dir: Path) -> None:
+    """Compile the ``general`` runtime for one catalog board into *firmware_dir*.
+
+    ``compile-runtime --board`` takes the catalog board name (``ESP32_GENERIC_S3``),
+    not the slug (``esp32_generic_s3``): the name is the toolchain's identity and the
+    slug only names the files the build writes, so passing the slug fails for every
+    board whose name is not already its slug.
 
     The build always requests :data:`MODULE_PACKAGING_MODE`, so every released
     image carries compiled modules rather than frozen sources. A dry run still
@@ -471,7 +476,7 @@ def _build_board(root: Path, slug: str, firmware_dir: Path) -> None:
 
     Args:
         root: Checkout the build runs in.
-        slug: Board slug from the catalog.
+        board: Catalog row of the board to build.
         firmware_dir: Directory that receives the built image and its sidecar.
 
     Raises:
@@ -487,18 +492,19 @@ def _build_board(root: Path, slug: str, firmware_dir: Path) -> None:
         "--runtime-id",
         RUNTIME_ID,
         "--board",
-        slug,
+        board.name,
         "--module-packaging-mode",
         MODULE_PACKAGING_MODE,
     ]
-    print(f"publish_firmware_release: building {slug}")
+    print(f"publish_firmware_release: building {board.slug} ({board.name})")
     result = _run(command, cwd=root, env=_build_env(firmware_dir), capture=False)
     if result.returncode != 0:
         raise FirmwareReleaseError(
-            f"compiling the runtime for board {slug!r} failed with exit code {result.returncode}",
+            f"compiling the runtime for board {board.slug!r} failed with exit code "
+            f"{result.returncode}",
             code=CODE_BUILD_FAILED,
             hint="fix the build, then run the script again; see docs/workflow/release/firmware.md",
-            details={"board": slug, "returncode": result.returncode},
+            details={"board": board.slug, "boardName": board.name, "returncode": result.returncode},
         )
 
 
@@ -837,7 +843,7 @@ def _publish(request: ReleaseRequest, boards: Sequence[BoardSpec]) -> list[Firmw
     _require_at_tag(request)
     if not request.skip_build:
         for board in boards:
-            _build_board(request.workspace_root, board.slug, request.firmware_dir)
+            _build_board(request.workspace_root, board, request.firmware_dir)
 
     inventory = list_firmware_inventory(publish_root=request.firmware_dir)
     entries: list[FirmwareInventoryEntry] = []
