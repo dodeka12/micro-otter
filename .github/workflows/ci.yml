@@ -6,7 +6,7 @@ name: CI
 # (**Run workflow**) bypasses the guard and runs the full gate on demand. This
 # workflow publishes nothing (no branch/tag push, no package, no site, no
 # firmware, no installer): the documentation site is published by
-# `docs-deploy.yml`, and a release is cut by hand, see docs/workflow/release.md.
+# `docs-deploy.yml`, and a release is cut by hand, see docs/workflow/release-app.md.
 #
 # Job ids are the stable required status-check names: `python`, `web`, `docs`,
 # `packaging`, `docker`, `windows`. `windows` is manual-only (see its job) and calls
@@ -273,7 +273,7 @@ jobs:
   windows:
     name: windows
     # Manual only: the Windows exe is built on request when a release is checked by
-    # hand (`docs/workflow/release.md`), not on every pull request. The job id stays
+    # hand (`docs/workflow/release-app.md`), not on every pull request. The job id stays
     # in place because it is a required status-check name: a skipped job satisfies the
     # check, a missing job would leave every pull request waiting forever.
     #

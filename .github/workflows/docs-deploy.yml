@@ -5,14 +5,21 @@ name: Docs deploy
 # version plus a redirect at the branch root, and records the versions in
 # `versions.json` for the theme's version selector.
 #
-# Two addresses come out of it: `latest` is overwritten by every merge, so the
-# site root always shows the current docs, and a release adds a frozen copy
-# under its own version number next to it.
+# Three paths write the site:
+#
+# * a merge to `main` overwrites `latest`, so the site root always shows the
+#   current docs, and a manual run republishes `latest` from `main` on demand;
+# * a published app release (`v*` tag) freezes `<version>` from the release tag
+#   without touching `latest`; a `firmware-v*` release does not match;
+# * after every path, `tools/prune_docs_versions.py` keeps only `latest` plus the
+#   versions that have a GitHub Release (a draft counts), and
+#   `tools/squash_gh_pages.py` collapses `gh-pages` to one root commit so the
+#   branch never grows past the size of one snapshot.
 #
 # This workflow publishes the site only: it builds no package, image, tag or
 # release, and `ci.yml` stays the read-only validation gate.
-# `tests/test_docs_deploy_workflow.py` pins the guard, the permissions and the
-# mike commands.
+# `tests/test_docs_deploy_workflow.py` pins the guards, the permissions, the
+# mike commands and the prune-then-squash order.
 #
 # Pages itself is a repository setting (source "Deploy from a branch", branch
 # `gh-pages`, folder `/ (root)`) and cannot be set from a workflow. It has to be
@@ -23,16 +30,21 @@ on:
     # `main` takes no direct pushes, so this is the deploy after a merge.
     branches:
       - main
+  # Publishing an app release freezes its version from the release tag.
+  release:
+    types:
+      - published
   # **Run workflow** republishes the current `main` without waiting for a merge.
   workflow_dispatch:
 
-# Least privilege: the deploy job raises `contents` to `write` for its own steps
-# only, because mike commits and pushes the docs branch.
+# Least privilege: each job raises `contents` to `write` for its own steps only,
+# because mike and the squash step push the docs branch.
 permissions:
   contents: read
 
-# One deploy at a time: two merges in a row must not race the docs branch, and a
-# new merge waits for the running deploy instead of cancelling it.
+# One deploy at a time: a merge, a release freeze and a manual run must not race
+# the docs branch, and a new run waits for the running one instead of cancelling
+# it.
 concurrency:
   group: docs-deploy
   cancel-in-progress: false
@@ -43,7 +55,7 @@ concurrency:
 jobs:
   deploy:
     name: docs-deploy
-    if: github.repository == 'dodeka12/micro-otter' || github.event_name == 'workflow_dispatch'
+    if: (github.repository == 'dodeka12/micro-otter' || github.event_name == 'workflow_dispatch') && github.event_name != 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,7 +85,68 @@ jobs:
 
       - name: Publish the site
         # `latest` is one directory that every merge overwrites; a release freezes
-        # its own version beside it (docs/workflow/release.md).
+        # its own version beside it (the `freeze` job below).
         run: |
           uv run mike deploy --push --title 'Latest' latest
           uv run mike set-default --push latest
+
+      - name: Prune versions without a release
+        # `gh release list` needs a token, and Actions exports none for `gh`.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run python tools/prune_docs_versions.py
+
+      - name: Collapse the docs branch history
+        run: uv run python tools/squash_gh_pages.py
+
+  freeze:
+    name: docs-freeze
+    # Only a published app release freezes a version: an app tag starts with `v`,
+    # while a firmware tag (`firmware-v*`) starts with `f`, so it never matches.
+    if: github.repository == 'dodeka12/micro-otter' && github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          # mike commits onto the docs branch, so the checkout has to carry it.
+          fetch-depth: 0
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install docs dependencies
+        run: uv sync --group docs
+
+      - name: Configure the commit identity
+        # mike makes a commit, so the checkout needs an author; the built-in token
+        # is what pushes it.
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: Freeze the released version
+        # No alias is set here: `latest` must stay the `main` docs, so the version
+        # is deployed under its own name only.
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG#v}"
+          uv run mike deploy --push --title "$VERSION" "$VERSION"
+
+      - name: Prune versions without a release
+        # `gh release list` needs a token, and Actions exports none for `gh`.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run python tools/prune_docs_versions.py
+
+      - name: Collapse the docs branch history
+        run: uv run python tools/squash_gh_pages.py
+

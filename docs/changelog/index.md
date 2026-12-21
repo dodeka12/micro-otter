@@ -1,5 +1,13 @@
 # Changelog
 
+## [Since 1.54.0] — 2026-12-21
+- A firmware release is one command · it checks the checkout and the release manifest, tags the base
+  version, builds every board, exports the packages and runs the release gates before anything
+  reaches the public remote · the documentation site now keeps only released versions, freezes a
+  released version from its tag and collapses its branch to a single commit · the release runbook
+  is three short task pages with a reference behind them
+→ [Details](2026/12/20_feat-release-docs-and-firmware-script.md)
+
 ## [Since 1.53.0] — 2026-12-15
 - Release draft reads the tag it releases · the job that opens the draft did not declare the
   tag-resolving job as a dependency, so the tag arrived empty and its own correctly built wheel was
