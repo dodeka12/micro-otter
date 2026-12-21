@@ -138,8 +138,9 @@ the directory after the images were right.
    version. The directory may hold only one `.bin`, one sidecar and one `.firmware.zip` per
    selected board plus the three generated documents; anything else is refused as an unexpected
    file.
-3. **Complete licence notice** — `NOTICES.md` must exist, be non-empty and carry one table row per
-   image plus its two header rows.
+3. **Complete licence notice** — `NOTICES.md` must exist, be non-empty and carry one row per image
+   in its `## Images` table. The `## Recorded components` table beside it lists the platform's
+   components and is not counted.
 
 ## What is uploaded and what is not
 
@@ -197,7 +198,7 @@ all three gates still apply to those images.
 | `firmware-release-dev-artifact` | The release directory holds a development build |
 | `firmware-release-version-mismatch` | A `.bin` name or its sidecar names another version than `release.json` |
 | `firmware-release-unexpected-file` | The release directory holds an entry that belongs to no selected board and no generated document |
-| `firmware-release-notices-incomplete` | `NOTICES.md` is missing, empty or one row short |
+| `firmware-release-notices-incomplete` | `NOTICES.md` is missing, empty or one image row short |
 | `firmware-release-remote-unrecognised` | `origin` is not a GitHub remote and `--base-url` was not passed |
 | `firmware-release-git-failed` | A `git` command failed unexpectedly |
 | `firmware-release-exists` | The tag already has a GitHub Release |

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Since 1.60.0] — 2026-12-21
+- The release command accepts a notice with recorded components · the notice gate counted every
+  table row of `NOTICES.md`, including the platform-components table, and refused a complete notice
+  as short
+→ [Details](2026/12/21_fix-firmware-notices-gate.md)
+
 ## [Since 1.59.0] — 2026-12-21
 - The release command builds every board again · it passed each board's slug where the toolchain
   expects the catalog name, so the two ESP32-S boards stopped the run as unknown boards

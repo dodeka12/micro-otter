@@ -65,6 +65,7 @@ def _write_image(
     *,
     version: str = BASE_VERSION,
     sidecar_version: str | None = None,
+    components: bool = False,
 ) -> Path:
     """Write one image and its sidecar into *directory* and return the image path."""
 
@@ -86,6 +87,25 @@ def _write_image(
         "embeddedPackages": {"core": "1.29.0"},
         "addonPackages": {},
     }
+    if components:
+        payload["provenance"] = {
+            "platformName": "ESP-IDF",
+            "platformVersion": "5.5.2",
+            "components": [
+                {
+                    "name": "esp-idf",
+                    "version": "5.5.2",
+                    "license": "Apache-2.0",
+                    "covers": "platform",
+                },
+                {
+                    "name": "micropython",
+                    "version": "1.29.0",
+                    "license": "MIT",
+                    "covers": "interpreter",
+                },
+            ],
+        }
     image.with_suffix(".manifest.json").write_text(json.dumps(payload), encoding="utf-8")
     return image
 
@@ -117,6 +137,7 @@ class FakeRunner:
         build_exit: int = 0,
         build_version: str = BASE_VERSION,
         sidecar_version: str | None = None,
+        sidecar_components: bool = False,
         fail_board: str | None = None,
         create_exit: int = 0,
     ) -> None:
@@ -136,6 +157,7 @@ class FakeRunner:
         self.build_exit = build_exit
         self.build_version = build_version
         self.sidecar_version = sidecar_version
+        self.sidecar_components = sidecar_components
         self.fail_board = fail_board
         self.create_exit = create_exit
         self.commands: list[list[str]] = []
@@ -213,6 +235,7 @@ class FakeRunner:
                 slug,
                 version=self.build_version,
                 sidecar_version=self.sidecar_version,
+                components=self.sidecar_components,
             )
         return _completed(returncode=exit_code, stderr="build failed")
 
@@ -776,6 +799,56 @@ def test_incomplete_notices_refuse_the_release(
 
     assert code == 1
     assert publisher.CODE_NOTICES_INCOMPLETE in err
+    _assert_no_git_writes(runner)
+
+
+def test_notices_with_recorded_components_pass_the_gate(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The recorded-components table in ``NOTICES.md`` is no licence record per image."""
+
+    runner = FakeRunner(tag_exists=False, sidecar_components=True)
+    code, _, err = _invoke(monkeypatch, runner, capsys)
+
+    assert code == 0, err
+    notices = (_release_dir(workspace) / "NOTICES.md").read_text(encoding="utf-8")
+    assert "## Recorded components" in notices
+    table_rows = [line for line in notices.splitlines() if line.startswith("| ")]
+    assert len(table_rows) > len(_catalog_slugs(workspace)) + 2
+
+
+def test_short_image_table_refuses_the_release_even_with_components(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One missing image row is refused whatever the components table holds."""
+
+    original = publisher._run_index_generator
+
+    def _drop_one_image_row(request: object) -> None:
+        """Run the real index generator, then remove one row from its image table."""
+
+        original(request)
+        notices = request.release_dir / "NOTICES.md"
+        lines = notices.read_text(encoding="utf-8").splitlines()
+        inside_images = False
+        for index, line in enumerate(lines):
+            if line.startswith("## "):
+                inside_images = line.strip() == "## Images"
+                continue
+            if inside_images and line.startswith("| ") and not line.startswith("| ---"):
+                if line.startswith("| Board"):
+                    continue
+                del lines[index]
+                break
+        notices.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    monkeypatch.setattr(publisher, "_run_index_generator", _drop_one_image_row)
+    runner = FakeRunner(tag_exists=False, sidecar_components=True)
+    code, _, err = _invoke(monkeypatch, runner, capsys)
+
+    assert code == 1
+    assert publisher.CODE_NOTICES_INCOMPLETE in err
+    assert "lists 2 image(s), expected 3" in err
     _assert_no_git_writes(runner)
 
 
