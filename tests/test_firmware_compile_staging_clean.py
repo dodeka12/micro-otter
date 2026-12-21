@@ -28,20 +28,49 @@ def test_clean_managed_subtree_removes_default_managed_paths(tmp_path: Path):
         "otter_mqtt",
         "otter_vars",
         "otter_led",
+        "otter_hass",
+        "otter_irq",
+        "otter_time",
         "otter_audio",
         "otter_otter_audio_viper",
         "app",
         "otter",
     ]:
         (modules / folder).mkdir(parents=True)
-    (modules / "main.py").write_text("print('x')\n", encoding="utf-8")
+    for name in ("main.py", "main.mpy", "otter_main.py", "otter_main.mpy"):
+        (modules / name).write_text("print('x')\n", encoding="utf-8")
 
     result = clean_managed_subtree(paths)
 
-    assert len(result.deleted_paths) == 16
+    assert len(result.deleted_paths) == 22
     assert not (modules / "tools").exists()
     assert not (modules / "otter_runtime").exists()
+    assert not (modules / "otter_hass").exists()
+    assert not (modules / "otter_irq").exists()
+    assert not (modules / "otter_time").exists()
     assert not (modules / "main.py").exists()
+    assert not (modules / "otter_main.py").exists()
+    assert not (modules / "otter_main.mpy").exists()
+
+
+def test_clean_managed_subtree_keeps_stock_micropython_modules(tmp_path: Path):
+    """A stale compiled module is swept while the stock modules stay untouched."""
+
+    paths = _prepare_paths(tmp_path)
+    modules = paths.modules_path
+    (modules / "_boot.py").write_text("# stock\n", encoding="utf-8")
+    (modules / "otter_time").mkdir(parents=True)
+    (modules / "otter_time" / "service.py").write_text("x = 1\n", encoding="utf-8")
+    (modules / "otter_time" / "service.mpy").write_bytes(b"\x00")
+    (modules / "otter_main.py").write_text("def run(): pass\n", encoding="utf-8")
+    (modules / "otter_main.mpy").write_bytes(b"\x00")
+
+    clean_managed_subtree(paths)
+
+    assert (modules / "_boot.py").exists()
+    assert not (modules / "otter_time").exists()
+    assert not (modules / "otter_main.py").exists()
+    assert not (modules / "otter_main.mpy").exists()
 
 
 def test_clean_managed_subtree_dry_run_keeps_files(tmp_path: Path):

@@ -46,8 +46,11 @@ timeout_seconds=None, cancelled_error=ProcessCancelled, timeout_error=ProcessTim
 - `timeout_seconds` is a wall-clock budget checked in the same loop; exceeding it terminates the
   group and raises `ProcessTimeout`, which carries `timeout_seconds` and the message
   `process timed out after <n>s`.
-- A non-zero exit raises `subprocess.CalledProcessError` with the return code, exactly like
-  `check=True`, so callers keep their existing error handling.
+- A non-zero exit raises `subprocess.CalledProcessError` with the return code and the last few
+  stderr lines in `stderr` (the trailing 20 lines, capped at 2000 characters), so a caller that
+  discards the live stream still sees what stopped the tool; the compile payload puts that tail in
+  the `BUILD_COMMAND_FAILED` message and in `details.stderrTail`. The exception stays the
+  `check=True` error callers already handle, so callers keep their existing error handling.
 
 `cancelled_error` / `timeout_error` let a caller keep its own vocabulary. The build path passes
 `BuildCancelled` (a `ProcessCancelled` subclass) and `BuildTimeout` (a `ProcessTimeout` subclass), so

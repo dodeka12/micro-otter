@@ -79,7 +79,9 @@ honoured must not be silently replaced by the default implementation.
 
 `modulePackagingMode` decides whether the staged module tree ships sources or `.mpy` caches. The mode
 is a per-build choice (`mo cr --module-packaging-mode`, `CompileRuntimeRequest.module_packaging_mode`,
-`compile.start`'s `modulePackagingMode`), and it never changes *which* packages are selected.
+`compile.start`'s `modulePackagingMode`), and it never changes *which* packages are selected. The
+editor's Firmware tab and the one-command release script both request `compiled-mpy`; a bare
+`compile-runtime` call without the flag falls back to `source-py`.
 
 | Mode | Behaviour |
 |------|-----------|

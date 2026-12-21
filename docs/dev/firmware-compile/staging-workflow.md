@@ -51,7 +51,12 @@ identity cannot select different implementations.
 2. Resolve payload manifests (`resolve_runtime_payload`, including the optional `package_ids` subset)
 3. Build canonical staging preflight (`build_staging_preflight`)
 4. Abort on conflicts
-5. Clean managed subtree (`clean_managed_subtree`)
+5. Clean managed subtree (`clean_managed_subtree`) — removes every staged package root (including
+   `otter_hass`, `otter_irq` and `otter_time`), the `moa_*` add-on roots, and the `main.py` /
+   `otter_main.py` entry modules together with any stale `.mpy` sibling, while leaving MicroPython's
+   stock modules untouched. Sweeping the sibling matters because MicroPython freezes every file in the
+   modules tree: a `.py` left from a `source-py` build beside its `.mpy` from a `compiled-mpy` build
+   would define the same module twice and stop the C compile.
 6. Copy staged files (`execute_staging_copy`)
 7. Stage startup contract files (`stage_startup_files`)
 8. Run the optional mpy precompile hook (`mpy_precompile_hook`) — skipped on dry-run and on

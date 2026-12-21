@@ -1059,6 +1059,25 @@ def test_execute_compile_runtime_request_maps_called_process_error(tmp_path: Pat
     assert result.payload["errors"][0]["category"] == "build-command-failed"
 
 
+def test_execute_compile_runtime_request_reports_build_stderr_tail(tmp_path: Path):
+    """A failed build names the child's last stderr lines in its error payload."""
+
+    request = CompileRuntimeRequest(runtime_id="general", board="esp32", workspace_root=tmp_path)
+
+    with mock.patch(
+        "micro_otter.tools.firmware_compile.compile_command.run_build_orchestration",
+        side_effect=subprocess.CalledProcessError(
+            2, ["make"], stderr="frozen_content.c:1: error: redefinition\nmake: *** [all] Error 1"
+        ),
+    ):
+        result = execute_compile_runtime_request(request)
+
+    error = result.payload["errors"][0]
+    assert result.exit_code == 7
+    assert "redefinition" in error["message"]
+    assert "redefinition" in error["details"]["stderrTail"]
+
+
 def test_execute_compile_runtime_request_maps_oserror_to_toolchain_error(tmp_path: Path):
     request = CompileRuntimeRequest(runtime_id="general", board="esp32", workspace_root=tmp_path)
 

@@ -51,6 +51,24 @@ def test_run_streamed_process_raises_called_process_error_for_a_failed_exit():
     assert excinfo.value.returncode == 3
 
 
+def test_run_streamed_process_keeps_stderr_tail_on_failure():
+    """A discarded stream still reaches the caller as the error's stderr tail."""
+
+    script = (
+        "import sys; print('out-line'); "
+        "sys.stderr.write('first-error\\nlast-error\\n'); sys.stderr.flush(); "
+        "raise SystemExit(4)"
+    )
+
+    with pytest.raises(subprocess.CalledProcessError) as excinfo:
+        run_streamed_process(argv=_python(script))
+
+    assert excinfo.value.stderr is not None
+    assert "first-error" in excinfo.value.stderr
+    assert excinfo.value.stderr.splitlines()[-1] == "last-error"
+    assert "out-line" not in excinfo.value.stderr
+
+
 def test_run_streamed_process_timeout_raises_process_timeout():
     lines: list[tuple[str, str]] = []
 

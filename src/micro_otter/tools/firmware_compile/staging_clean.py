@@ -22,6 +22,9 @@ _DEFAULT_MANAGED_DIRS = (
     "otter_mqtt",
     "otter_vars",
     "otter_led",
+    "otter_hass",
+    "otter_irq",
+    "otter_time",
     # Legacy module roots left behind by earlier package ids and
     # canonicalization rules; they are no longer staged but must still be
     # cleaned so stale copies do not leak into the next firmware build.
@@ -30,7 +33,7 @@ _DEFAULT_MANAGED_DIRS = (
     "app",
     "otter",
 )
-_DEFAULT_MANAGED_FILES = ("main.py",)
+_DEFAULT_MANAGED_FILES = ("main.py", "otter_main.py")
 
 
 def _ensure_within_modules_root(modules_root: Path, candidate: Path) -> None:
@@ -58,6 +61,21 @@ def _addon_module_dirs(modules_root: Path) -> list[Path]:
         for entry in entries
         if entry.is_dir() and entry.name.startswith(ADDON_MODULE_PREFIX)
     ]
+
+
+def _managed_file_candidates(modules_root: Path, rel_file: str) -> tuple[Path, ...]:
+    """Return the managed file and its stale ``.mpy`` sibling when it is a source.
+
+    Switching between ``source-py`` and ``compiled-mpy`` leaves the other form of the
+    same module under the same stem, and MicroPython freezes both files, so the
+    duplicate definition stops the C compile. Called only by
+    ``clean_managed_subtree``.
+    """
+
+    candidate = (modules_root / rel_file).resolve()
+    if candidate.suffix != ".py":
+        return (candidate,)
+    return (candidate, candidate.with_suffix(".mpy"))
 
 
 def clean_managed_subtree(
@@ -89,12 +107,12 @@ def clean_managed_subtree(
             shutil.rmtree(candidate)
 
     for rel_file in managed_files:
-        candidate = (modules_root / rel_file).resolve()
-        _ensure_within_modules_root(modules_root, candidate)
-        if not candidate.exists() or not candidate.is_file():
-            continue
-        result.deleted_paths.append(candidate)
-        if not dry_run:
-            candidate.unlink()
+        for candidate in _managed_file_candidates(modules_root, rel_file):
+            _ensure_within_modules_root(modules_root, candidate)
+            if not candidate.exists() or not candidate.is_file():
+                continue
+            result.deleted_paths.append(candidate)
+            if not dry_run:
+                candidate.unlink()
 
     return result

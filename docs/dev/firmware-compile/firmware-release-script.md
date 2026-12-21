@@ -3,7 +3,9 @@
 `tools/publish_firmware_release.py` is the one command that turns a checkout standing at the
 released `firmware-v<version>` tag into a published firmware release. It reads the released
 version and tag from `release.json`, requires `HEAD` to be the tag's commit, builds every board
-the catalog lists, exports each image's package, writes the index, the release body and the
+the catalog lists with compiled modules
+(`--module-packaging-mode compiled-mpy`, so released images ship `.mpy` bytecode rather than frozen
+sources), exports each image's package, writes the index, the release body and the
 licence notice through [make_release_index.py](firmware-index.md), enforces the three gates the
 procedure used to check by hand, and only then creates the GitHub Release. The tag is never
 created, pushed or moved here: `.github/workflows/firmware-tag.yml` minted it on the merge into
@@ -97,7 +99,8 @@ workflow: the tag name is `release.json` as merged.
    there too, then require `git rev-list -n 1 <tag>` to equal `HEAD` — or, with `--checkout`,
    prove the tree clean again and detach at the tag.
 3. Build every board in `boards.json`, unless `--skip-build`, with
-   `uv run micro-otter compile-runtime --runtime-id general --board <slug>` in an environment whose
+   `uv run micro-otter compile-runtime --runtime-id general --board <slug> --module-packaging-mode
+   compiled-mpy` in an environment whose
    `MICRO_OTTER_FIRMWARE_DIR` is `--firmware-dir` and whose `MICRO_OTTER_FIRMWARE_VERSION` is
    removed, so the shell cannot override the version the tag implies. The output streams; a
    non-zero exit stops the run naming the board.

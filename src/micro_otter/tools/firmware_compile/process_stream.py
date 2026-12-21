@@ -42,6 +42,7 @@ import signal
 import subprocess
 import threading
 import time
+from collections import deque
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import BinaryIO
@@ -91,6 +92,12 @@ sink that keeps a log rewrites its last line instead of appending a duplicate,
 which is what a terminal does with esptool's progress bar; a sink that only prints
 gets the same effect for free, because a console honours the character.
 """
+
+_FAILURE_STDERR_LINES = 20
+"""How many trailing stderr lines a failed process hands to its ``CalledProcessError``."""
+
+_FAILURE_STDERR_CHARS = 2000
+"""Character cap on the stderr tail kept for a failed process, keeping the end."""
 
 _ANSI_ESCAPE_PATTERN = re.compile(
     r"\x1b\[[0-9;?]*[ -/]*[@-~]"  # CSI: colours, cursor movement, erase-line
@@ -320,6 +327,39 @@ def _child_env(env: Mapping[str, str] | None) -> dict[str, str]:
     return child_env
 
 
+class _StderrTail:
+    """Bounded record of the last stderr lines a streamed process wrote.
+
+    A caller that discards the live stream (the CLI's compile path) would otherwise
+    only see the exit code in a failure. The tail rides on the
+    ``CalledProcessError.stderr`` the run raises, so the error payload can name the
+    compiler line that stopped the build. One instance serves one process; the
+    stderr reader thread records while the main thread reads after joining it.
+    """
+
+    def __init__(self) -> None:
+        """Start an empty tail bounded by the module constants."""
+
+        self._lines: deque[str] = deque(maxlen=_FAILURE_STDERR_LINES)
+        self._lock = threading.Lock()
+
+    def record(self, stream: str, text: str) -> None:
+        """Keep one stderr line; stdout lines are ignored."""
+
+        if stream != "stderr":
+            return
+        line = text.lstrip(_REDRAW_MARKER).rstrip("\r\n")
+        with self._lock:
+            self._lines.append(line)
+
+    def text(self) -> str:
+        """Return the kept lines joined with newlines, capped to the trailing characters."""
+
+        with self._lock:
+            joined = "\n".join(self._lines)
+        return joined[-_FAILURE_STDERR_CHARS:]
+
+
 def run_streamed_process(
     *,
     argv: list[str],
@@ -335,7 +375,9 @@ def run_streamed_process(
 
     Two reader threads own the blocking reads so this loop can poll the wall clock
     and the cancel event every 100 ms. A non-zero exit raises
-    :class:`subprocess.CalledProcessError` with the return code.
+    :class:`subprocess.CalledProcessError` with the return code and the trailing
+    stderr lines in ``stderr``, so a caller that discards the live stream can still
+    report what stopped the tool.
 
     Lines are split as a console splits them: ``\\n`` and ``\\r\\n`` end a line,
     and a bare ``\\r`` rewinds the line so the new text replaces the old. A tool
@@ -359,6 +401,14 @@ def run_streamed_process(
     """
 
     sink = log_callback or discard_log
+    stderr_tail = _StderrTail()
+
+    def record_sink(stream: str, text: str) -> None:
+        """Keep the trailing stderr lines and forward every line to the caller's sink."""
+
+        stderr_tail.record(stream, text)
+        sink(stream, text)
+
     process = subprocess.Popen(
         argv,
         cwd=cwd,
@@ -374,12 +424,12 @@ def run_streamed_process(
     readers = [
         threading.Thread(
             target=_pump_stream,
-            args=("stdout", process.stdout, sink),
+            args=("stdout", process.stdout, record_sink),
             daemon=True,
         ),
         threading.Thread(
             target=_pump_stream,
-            args=("stderr", process.stderr, sink),
+            args=("stderr", process.stderr, record_sink),
             daemon=True,
         ),
     ]
@@ -392,12 +442,12 @@ def run_streamed_process(
             if cancel_event is not None and cancel_event.is_set():
                 _terminate_process_group(process)
                 error = cancelled_error()
-                sink("stderr", f"{error}\n")
+                record_sink("stderr", f"{error}\n")
                 raise error
             if timeout_seconds is not None and time.monotonic() - started > timeout_seconds:
                 _terminate_process_group(process)
                 error = timeout_error(timeout_seconds)
-                sink("stderr", f"{error}\n")
+                record_sink("stderr", f"{error}\n")
                 raise error
             time.sleep(_CANCEL_POLL_SECONDS)
     finally:
@@ -406,5 +456,7 @@ def run_streamed_process(
 
     return_code = process.returncode or 0
     if return_code != 0:
-        raise subprocess.CalledProcessError(return_code, argv)
+        raise subprocess.CalledProcessError(
+            return_code, argv, stderr=stderr_tail.text() or None
+        )
     return return_code
