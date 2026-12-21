@@ -724,12 +724,34 @@ def _require_release_versions(release_dir: Path, base_version: str) -> None:
             )
 
 
+def _image_notice_rows(text: str) -> int:
+    """Return the data rows of the ``## Images`` table in a release notice.
+
+    Called only by :func:`_require_notices`. The notice also carries a
+    ``## Recorded components`` table whose size follows the toolchain rather than the
+    release, so only the image table can say whether every released image has its
+    licence record.
+    """
+
+    rows = 0
+    inside_images = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside_images = line.strip() == "## Images"
+            continue
+        if not inside_images or not line.startswith("| ") or line.startswith("| ---"):
+            continue
+        rows += 1
+    return max(rows - 1, 0)
+
+
 def _require_notices(release_dir: Path, image_count: int) -> None:
     """Refuse a missing or short ``NOTICES.md``.
 
-    The notice carries one table row per released image plus its two header
-    rows; a short table means an image lacks its licence record and the release
-    must not be published.
+    The ``## Images`` table of the notice carries one row per released image; a short
+    table means an image lacks its licence record and the release must not be
+    published. The recorded-components table beside it is not counted: it lists the
+    platform's components, not the release's images.
     """
 
     notices = release_dir / NOTICES_FILENAME
@@ -740,17 +762,13 @@ def _require_notices(release_dir: Path, image_count: int) -> None:
             hint="rerun the index generator without --check and inspect its output",
             details={"directory": str(release_dir)},
         )
-    rows = sum(
-        1 for line in notices.read_text(encoding="utf-8").splitlines() if line.startswith("| ")
-    )
-    expected = image_count + 2
-    if rows != expected:
+    images = _image_notice_rows(notices.read_text(encoding="utf-8"))
+    if images != image_count:
         raise FirmwareReleaseError(
-            f"{NOTICES_FILENAME} has {rows} table rows, expected {expected} "
-            f"for {image_count} image(s)",
+            f"{NOTICES_FILENAME} lists {images} image(s), expected {image_count}",
             code=CODE_NOTICES_INCOMPLETE,
             hint="an image is missing its licence record; rebuild the release directory",
-            details={"rows": rows, "expected": expected, "directory": str(release_dir)},
+            details={"images": images, "expected": image_count, "directory": str(release_dir)},
         )
 
 
