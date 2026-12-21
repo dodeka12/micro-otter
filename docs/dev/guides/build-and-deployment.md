@@ -703,7 +703,9 @@ would release it as a patch. `#major`, `#minor` or `#patch` in the description f
 The load-bearing details:
 
 - **both artifacts are built from the tag, not from `main`** — hatch-vcs stamps the version from `git
-  describe`, so a build of `main` after an untagged commit would carry `-dev`;
+  describe`, so a build of `main` after an untagged commit would carry `-dev`; the lookup's
+  candidate set is restricted to the `v*` and `archive/v*` tags, because a `firmware-v*` tag shares
+  the merge commit with the app tag, sorts first, and became the package version;
 - **the release workflow never tags** — it takes a tag name or falls back to the newest `v*` tag, and
   refuses a name that does not exist, so a version number cannot be invented by a manual run;
 - **the tag needs a baseline** — the action derives the next version from existing `v*` tags alone and

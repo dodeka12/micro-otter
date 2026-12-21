@@ -1,5 +1,10 @@
 # Changelog
 
+## [Since 1.56.0] — 2026-12-21
+- The package version keeps to the app's tags · a firmware tag on the same merge commit sorted first
+  and became the version, so the lookup now ignores every tag family but the app's
+→ [Details](2026/12/21_fix-version-lookup-firmware-tags.md)
+
 ## [Since 1.55.0] — 2026-12-21
 - The firmware version is derived from the device-side work, a workflow mints its tag on a merge and
   publication refuses stale records · the release pages are three step-only task pages with a
