@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.0.0",
+  "releaseVersion": "1.1.0",
   "kind": "stable",
   "releasedAtUtc": null,
-  "tag": "firmware-v1.0.0"
+  "tag": "firmware-v1.1.0"
 }

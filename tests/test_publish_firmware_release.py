@@ -36,8 +36,12 @@ OTHER_COMMIT = "1" * 40
 REMOTE = "https://github.com/dodeka12/micro-otter.git"
 """Origin URL the base-URL derivation is tested against."""
 
-TAG = "firmware-v1.0.0"
-BASE_VERSION = "1.0.0"
+BASE_VERSION = str(json.loads(RELEASE_JSON.read_text(encoding="utf-8"))["releaseVersion"])
+"""Firmware version the in-tree release manifest names; every fixture is built at it."""
+
+TAG = f"firmware-v{BASE_VERSION}"
+"""Release tag carrying the version the in-tree release manifest names."""
+
 CONTENT_HASH = "0123456789ab"
 
 
@@ -420,7 +424,7 @@ def test_skip_build_reuses_the_images_in_the_publish_root(
         "--firmware-dir",
         str(firmware_dir),
         "--base-url",
-        "https://example.invalid/firmware-v1.0.0",
+        f"https://example.invalid/{TAG}",
     )
 
     assert code == 0, err
@@ -449,19 +453,19 @@ def test_checkout_detaches_at_the_existing_tag(
     [
         (
             "https://github.com/dodeka12/micro-otter.git",
-            "https://github.com/dodeka12/micro-otter/releases/download/firmware-v1.0.0",
+            f"https://github.com/dodeka12/micro-otter/releases/download/{TAG}",
         ),
         (
             "https://github.com/dodeka12/micro-otter",
-            "https://github.com/dodeka12/micro-otter/releases/download/firmware-v1.0.0",
+            f"https://github.com/dodeka12/micro-otter/releases/download/{TAG}",
         ),
         (
             "git@github.com:dodeka12/micro-otter.git",
-            "https://github.com/dodeka12/micro-otter/releases/download/firmware-v1.0.0",
+            f"https://github.com/dodeka12/micro-otter/releases/download/{TAG}",
         ),
         (
             "ssh://git@github.com/dodeka12/micro-otter.git",
-            "https://github.com/dodeka12/micro-otter/releases/download/firmware-v1.0.0",
+            f"https://github.com/dodeka12/micro-otter/releases/download/{TAG}",
         ),
         ("https://gitlab.com/dodeka12/micro-otter.git", None),
         ("", None),
@@ -512,7 +516,7 @@ def test_tag_that_disagrees_with_release_json_is_refused(
 
     assert code == 1
     assert publisher.CODE_MANIFEST_MISMATCH in err
-    assert "firmware-v1.0.0" in err
+    assert TAG in err
 
 
 def test_tag_at_another_commit_is_refused(
@@ -669,7 +673,7 @@ def test_dev_artifact_in_the_release_directory_is_refused(
 
     release_dir = _release_dir(workspace)
     release_dir.mkdir(parents=True, exist_ok=True)
-    stray = release_dir / "1.26.0-esp32-general-1.0.0-dev.1.manifest.json"
+    stray = release_dir / f"1.26.0-esp32-general-{BASE_VERSION}-dev.1.manifest.json"
     stray.write_text("{}", encoding="utf-8")
     runner = FakeRunner()
     code, _, err = _invoke(monkeypatch, runner, capsys)

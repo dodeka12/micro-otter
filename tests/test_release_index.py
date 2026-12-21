@@ -34,7 +34,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 RELEASE_JSON = REPO_ROOT / "src/micro_otter/nodes/device/firmware/release.json"
 BOARDS_JSON = REPO_ROOT / "src/micro_otter/nodes/device/firmware/boards.json"
 
-BASE_URL = "https://example.invalid/firmware-v1.0.0"
+RELEASE_VERSION = str(json.loads(RELEASE_JSON.read_text(encoding="utf-8"))["releaseVersion"])
+"""Firmware version the in-tree release manifest names; every fixture is built at it."""
+
+OTHER_VERSION = "9.9.9"
+"""A release version the in-tree manifest never names; the mismatch fixture is built at it."""
+
+BASE_URL = f"https://example.invalid/firmware-v{RELEASE_VERSION}"
 """Asset prefix every fixture run quotes; deliberately a host that cannot resolve."""
 
 DEFAULT_BOARD = "esp32"
@@ -47,7 +53,7 @@ DEFAULT_HASH = "0123456789ab"
 def _image_name(
     *,
     board: str = DEFAULT_BOARD,
-    version: str = "1.0.0",
+    version: str = RELEASE_VERSION,
     micropython: str = "1.26.0",
     runtime: str = "general",
     content_hash: str = DEFAULT_HASH,
@@ -61,7 +67,7 @@ def _write_asset(
     release_dir: Path,
     *,
     board: str = DEFAULT_BOARD,
-    version: str = "1.0.0",
+    version: str = RELEASE_VERSION,
     micropython: str = "1.26.0",
     runtime: str = "general",
     content_hash: str = DEFAULT_HASH,
@@ -180,7 +186,7 @@ def _sha256(path: Path) -> str:
 def test_index_describes_every_board(tmp_path: Path) -> None:
     """The document carries one entry per board with absolute URLs and real hashes."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     esp32 = _write_asset(release_dir)
     s3 = _write_asset(release_dir, board="esp32_generic_s3")
 
@@ -195,8 +201,8 @@ def test_index_describes_every_board(tmp_path: Path) -> None:
     assert document["schemaVersion"] == 1
     assert document["generatedAt"] == "2026-11-26T00:00:00Z"
     assert document["release"] == {
-        "version": "1.0.0",
-        "tag": "firmware-v1.0.0",
+        "version": RELEASE_VERSION,
+        "tag": f"firmware-v{RELEASE_VERSION}",
         "kind": "stable",
     }
     assert [entry["board"] for entry in document["firmware"]] == ["esp32", "esp32_generic_s3"]
@@ -209,7 +215,7 @@ def test_index_describes_every_board(tmp_path: Path) -> None:
         "chip": "esp32",
         "flashOffset": "0x1000",
         "runtime": "general",
-        "version": "1.0.0",
+        "version": RELEASE_VERSION,
         "channel": "release",
         "micropythonVersion": "1.26.0",
         "sha256": _sha256(esp32),
@@ -230,7 +236,7 @@ def test_index_describes_every_board(tmp_path: Path) -> None:
 def test_hashes_come_from_the_bytes_not_the_sidecar(tmp_path: Path) -> None:
     """A sidecar claiming other checksums and sizes never reaches the document."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     sidecar = _sidecar() | {"sha256": "f" * 64, "sizeBytes": 1, "size": 1}
     image = _write_asset(release_dir, sidecar=sidecar)
 
@@ -281,7 +287,7 @@ def test_two_runs_over_shuffled_input_are_byte_identical(
 def test_release_notes_carry_a_row_per_board(tmp_path: Path) -> None:
     """The body lists both artifacts, the full hash and the install steps."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     esp32 = _write_asset(release_dir)
     s3 = _write_asset(release_dir, board="esp32_generic_s3")
 
@@ -294,7 +300,7 @@ def test_release_notes_carry_a_row_per_board(tmp_path: Path) -> None:
     )
     notes = render_release_notes(document)
 
-    assert notes.splitlines()[0] == "# Firmware 1.0.0"
+    assert notes.splitlines()[0] == f"# Firmware {RELEASE_VERSION}"
     rows = [line for line in notes.splitlines() if line.startswith("| ") and "`esp32" in line]
     assert len(rows) == 2
     for image in (esp32, s3):
@@ -313,7 +319,7 @@ def test_check_matches_a_fresh_run(
     """``--check`` exits ``0`` when both files equal a fresh regeneration."""
 
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1795651200")
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir)
 
     assert _run(release_dir, capsys=capsys)[0] == 0
@@ -328,7 +334,7 @@ def test_check_reports_drift_after_a_hand_edit(
     """A hand-edited ``index.json`` makes ``--check`` exit ``1`` and name the file."""
 
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1795651200")
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir)
     assert _run(release_dir, capsys=capsys)[0] == 0
 
@@ -350,7 +356,7 @@ def test_check_treats_a_missing_notes_file_as_drift(
     """An absent release body cannot pass ``--check``."""
 
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1795651200")
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir)
     assert _run(release_dir, capsys=capsys)[0] == 0
     (release_dir / NOTES_FILENAME).unlink()
@@ -361,7 +367,7 @@ def test_check_treats_a_missing_notes_file_as_drift(
 def test_empty_directory_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """A directory without artifacts fails with ``release-index-empty``."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     release_dir.mkdir()
 
     code, _, err = _run(release_dir, capsys=capsys)
@@ -384,7 +390,7 @@ def test_base_url_must_be_absolute_https(
 ) -> None:
     """An ``http://`` or relative prefix is rejected instead of producing dead URLs."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir)
 
     code = main(
@@ -392,7 +398,7 @@ def test_base_url_must_be_absolute_https(
             "--release-dir",
             str(release_dir),
             "--base-url",
-            "http://example.invalid/firmware-v1.0.0",
+            f"http://example.invalid/firmware-v{RELEASE_VERSION}",
             "--release-json",
             str(RELEASE_JSON),
         ]
@@ -407,7 +413,7 @@ def test_missing_sidecar_is_an_invalid_artifact(
 ) -> None:
     """An image without a v2/v3 sidecar cannot be described, so the run fails."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     image = _write_asset(release_dir)
     image.with_suffix(".manifest.json").unlink()
 
@@ -423,8 +429,8 @@ def test_dev_image_is_a_channel_mismatch(
 ) -> None:
     """A ``-dev.<n>.g<sha>`` image may never enter a release index."""
 
-    release_dir = tmp_path / "release-1.0.0"
-    image = _write_asset(release_dir, version="1.0.0-dev.1.gabcdef1")
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
+    image = _write_asset(release_dir, version=f"{RELEASE_VERSION}-dev.1.gabcdef1")
 
     code, _, err = _run(release_dir, capsys=capsys)
 
@@ -438,8 +444,8 @@ def test_other_version_is_a_version_mismatch(
 ) -> None:
     """An image of another release version disagrees with ``release.json``."""
 
-    release_dir = tmp_path / "release-1.0.0"
-    image = _write_asset(release_dir, version="1.0.1")
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
+    image = _write_asset(release_dir, version=OTHER_VERSION)
 
     code, _, err = _run(release_dir, capsys=capsys)
 
@@ -453,7 +459,7 @@ def test_package_without_image_is_an_orphan(
 ) -> None:
     """A package whose image is missing fails the run instead of shipping half a set."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     image = _write_asset(release_dir)
     stray = release_dir / "stray.firmware.zip"
     stray.write_bytes(image.with_name(image.stem + ".firmware.zip").read_bytes())
@@ -470,7 +476,7 @@ def test_image_without_package_is_an_orphan(
 ) -> None:
     """A ``.bin`` without its exported package is the other half of the same failure."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     image = _write_asset(release_dir, package=False)
 
     code, _, err = _run(release_dir, capsys=capsys)
@@ -483,7 +489,7 @@ def test_image_without_package_is_an_orphan(
 def test_unknown_board_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """A slug the board catalog lacks is a board-unknown failure."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir, board="esp32_c3")
 
     code, _, err = _run(release_dir, capsys=capsys)
@@ -517,7 +523,7 @@ def test_help_lists_every_documented_option(capsys: pytest.CaptureFixture[str]) 
 def test_serialized_index_is_sorted_with_a_trailing_newline(tmp_path: Path) -> None:
     """The canonical serialization is what makes ``--check`` a byte comparison."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir)
 
     document = build_document(
@@ -533,12 +539,13 @@ def test_serialized_index_is_sorted_with_a_trailing_newline(tmp_path: Path) -> N
     assert text.index('"firmware"') < text.index('"generatedAt"')
     assert json.loads(text) == document
 
+
 def test_release_writes_notices_for_every_image_and_licence(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The notice names each image, its platform, and each licence text once."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir, sidecar=_provenance_sidecar())
     _write_asset(
         release_dir,
@@ -562,7 +569,7 @@ def test_release_notice_reports_unrecorded_components_instead_of_failing(
 ) -> None:
     """An image without provenance is listed; the run still succeeds."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir)
 
     code, _out, _err = _run(release_dir, capsys=capsys)
@@ -578,7 +585,7 @@ def test_check_covers_the_notice_file(
     """A stale notice fails ``--check`` the way a stale index does."""
 
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1795651200")
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir)
     assert _run(release_dir, capsys=capsys)[0] == 0
 
@@ -596,7 +603,7 @@ def test_notices_out_writes_elsewhere_and_default_stays_unwritten(
 ) -> None:
     """``--notices-out`` mirrors ``--notes-out``; the default is not touched."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir)
     other = tmp_path / "elsewhere" / "NOTICES.md"
 
@@ -612,7 +619,7 @@ def test_addons_in_an_image_stop_the_whole_release(
 ) -> None:
     """An image containing somebody else's package writes none of the three files."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     sidecar = _sidecar() | {"addonPackages": {"led": "0.2.0"}}
     _write_asset(release_dir, sidecar=sidecar)
 
@@ -628,7 +635,7 @@ def test_addons_in_an_image_stop_the_whole_release(
 def test_release_body_links_the_notice_under_the_asset_base(tmp_path: Path) -> None:
     """The body points at the same asset prefix as the package and image URLs."""
 
-    release_dir = tmp_path / "release-1.0.0"
+    release_dir = tmp_path / f"release-{RELEASE_VERSION}"
     _write_asset(release_dir, sidecar=_provenance_sidecar())
 
     document = build_document(
@@ -642,4 +649,3 @@ def test_release_body_links_the_notice_under_the_asset_base(tmp_path: Path) -> N
 
     assert f"{BASE_URL}/{NOTICES_FILENAME}" in notes
     assert "build-specific notice" in notes
-
