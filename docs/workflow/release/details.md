@@ -44,16 +44,26 @@ pushes carries the bot as its author and no signature.
 
 ### How the firmware version number is chosen
 
-Derived from the device-side work since the last `firmware-v*` tag and written into `release.json`
-before the release is published — no number is chosen by hand, and no hook or workflow bumps it:
+Derived from the release-relevant work since the last `firmware-v*` tag and written into
+`release.json` before the release is published — no number is chosen by hand, and no hook or
+workflow bumps it:
 
-- **Level.** `!` in a device-side commit's conventional subject → major, `feat` → minor, anything
-  else → patch. A changed `MICROPYTHON_VERSION` pin in `deploy/toolchain/versions.env` raises the
-  level to at least minor, because the pin is a constituent of every image.
-- **No device-side change → no version change.** A commit is device-side when it touches a path an
-  image is built from — the device tree's `runtime/`, `tools/` or `node_pkgs/`, or the runtime
-  assets — which is the same classification a build uses to decide whether an image is stale. A
-  documentation, web-app or CI commit therefore never earns a firmware release.
+- **Level.** `!` in the conventional subject of the change that produced the current content →
+  major, `feat` → minor, anything else → patch. A changed `MICROPYTHON_VERSION` pin in
+  `deploy/toolchain/versions.env` raises the level to at least minor, because the pin is a
+  constituent of every image.
+- **Content, not a commit range.** The comparison is the difference between the tag's tree and
+  the current tree, because the published repository holds a squashed copy of the private work:
+  the private commits of an earlier release are not in the tag's history, and counting them would
+  count them again on every later release. A file whose content equals the tag's is no change
+  however it got there, and of the commits touching a changed file only the ones that produced
+  the content being released name the level.
+- **No release-relevant change → no version change.** A change counts when it touches a path an
+  image is built from — the device tree's `runtime/`, `tools/` or `node_pkgs/`, the runtime
+  assets, the compile backend that stages and packages an image
+  (`src/micro_otter/tools/firmware_compile/`), or the release script
+  `tools/publish_firmware_release.py`. A documentation, web-app, test or CI commit therefore
+  never earns a firmware release.
 - **One pending release at a time.** The manifest, `latest_versions.json` and `runtime_lineage.json`
   name the next version and its records before publication, and they travel in the same pull
   request. A second version cannot be prepared on top of an untagged one.

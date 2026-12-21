@@ -16,6 +16,7 @@ from micro_otter.tools.firmware_compile.release_records import (
     constituent_mismatches,
     device_change_severity,
     fold_release_records,
+    is_release_relevant_path,
     records_cover_source,
     resolve_release_micropython_version,
 )
@@ -70,6 +71,32 @@ def _commit(root: Path, message: str, rel_path: str, content: str | None = None)
     _write(root / rel_path, content if content is not None else f"value = {message!r}\n")
     _git(root, "add", ".")
     _git(root, "commit", "-m", message, "--no-gpg-sign")
+
+
+def _publish_squashed(
+    root: Path,
+    base: str,
+    rel_path: str,
+    content: str,
+    *,
+    tag: str,
+) -> None:
+    """Mimic a squashed publication: commit *content* on a side branch and merge it back.
+
+    The commit sits on a ``public`` branch off *base*, carries the same *content* as the
+    private commit that produced it, and is tagged ``firmware-v<tag>``. Merging it back
+    leaves the private commit in the history of ``HEAD`` without being an ancestor of the
+    tag, which is what the published repository looks like from the development checkout.
+    """
+
+    current = _git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    _git(root, "checkout", "-b", "public", base)
+    _write(root / rel_path, content)
+    _git(root, "add", ".")
+    _git(root, "commit", "-m", "chore(publish): publish the squashed work", "--no-gpg-sign")
+    _git(root, "tag", f"firmware-v{tag}")
+    _git(root, "checkout", current)
+    _git(root, "merge", "--no-gpg-sign", "-m", "Merge the published tag", "public")
 
 
 def _constituents(**overrides) -> dict:
@@ -389,6 +416,88 @@ def test_device_change_severity_rejects_an_unknown_ref(tmp_path):
 
     with pytest.raises(ReleaseRecordsError, match="git history"):
         device_change_severity(root, "no-such-ref")
+
+
+def test_is_release_relevant_path_names_the_device_and_build_roots():
+    assert is_release_relevant_path(f"{DEVICE_REL}/runtime/general/main.py")
+    assert is_release_relevant_path(f"{DEVICE_REL}/tools/helper.py")
+    assert is_release_relevant_path("src/micro_otter/tools/firmware_compile/compile_command.py")
+    assert is_release_relevant_path("src/micro_otter/tools/firmware_compile/runtime_assets/a.json")
+    assert is_release_relevant_path("tools/publish_firmware_release.py")
+
+    assert not is_release_relevant_path(f"{DEVICE_REL}/firmware/release.json")
+    assert not is_release_relevant_path("tools/make_release_index.py")
+    assert not is_release_relevant_path("docs/workflow/release/details.md")
+    assert not is_release_relevant_path("tests/test_release_records.py")
+
+
+def test_device_change_severity_counts_release_build_changes(tmp_path):
+    root, base = _make_repo(tmp_path)
+
+    _commit(
+        root,
+        "fix: request compiled modules in release builds",
+        "src/micro_otter/tools/firmware_compile/compile_command.py",
+    )
+    assert device_change_severity(root, base) == "patch"
+
+    _commit(
+        root,
+        "feat: add a packaging mode to the release script",
+        "tools/publish_firmware_release.py",
+    )
+    assert device_change_severity(root, base) == "minor"
+
+
+def test_device_change_severity_ignores_docs_tests_and_the_release_index(tmp_path):
+    root, base = _make_repo(tmp_path)
+
+    _commit(root, "feat: document the release", "docs/workflow/release/details.md")
+    _commit(root, "feat: cover the release script", "tests/test_release_records.py")
+    _commit(root, "feat: extend the release index", "tools/make_release_index.py")
+
+    assert device_change_severity(root, base) is None
+
+
+def test_device_change_severity_ignores_private_commits_already_in_the_tag(tmp_path):
+    root, base = _make_repo(tmp_path)
+    helper = f"{DEVICE_REL}/tools/helper.py"
+    _commit(root, "feat: add device tool", helper, "value = 1\n")
+    _publish_squashed(root, base, helper, "value = 1\n", tag="1.0.0")
+
+    assert device_change_severity(root, "firmware-v1.0.0") is None
+
+    _commit(root, "fix: correct runtime start-up", f"{DEVICE_REL}/runtime/general/main.py")
+    assert device_change_severity(root, "firmware-v1.0.0") == "patch"
+
+
+def test_device_change_severity_uses_only_the_commit_that_set_the_current_content(tmp_path):
+    root, base = _make_repo(tmp_path)
+    helper = f"{DEVICE_REL}/tools/helper.py"
+    _commit(root, "feat: add device tool", helper, "value = 1\n")
+    _commit(root, "fix: correct the device tool", helper, "value = 2\n")
+
+    assert device_change_severity(root, base) == "patch"
+
+
+def test_device_change_severity_is_none_when_the_content_returns_to_the_tag(tmp_path):
+    root, base = _make_repo(tmp_path)
+    main = f"{DEVICE_REL}/runtime/general/main.py"
+    _commit(root, "feat: rewrite runtime start-up", main, "value = 1\n")
+    _commit(root, "revert: restore runtime start-up", main, "x = 1\n")
+
+    assert device_change_severity(root, base) is None
+
+
+def test_device_change_severity_counts_a_deleted_device_file(tmp_path):
+    root, _ = _make_repo(tmp_path)
+    helper = f"{DEVICE_REL}/tools/helper.py"
+    _commit(root, "chore: add device tool", helper, "value = 1\n")
+    tagged = _git(root, "rev-parse", "HEAD")
+    _git(root, "rm", "--quiet", helper)
+    _git(root, "commit", "-m", "fix: drop the unused device tool", "--no-gpg-sign")
+
+    assert device_change_severity(root, tagged) == "patch"
 
 
 def test_apply_release_bump_maps_each_severity():

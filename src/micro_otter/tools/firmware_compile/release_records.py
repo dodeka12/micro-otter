@@ -13,9 +13,14 @@ any other release tooling cannot disagree:
   :func:`records_cover_source` compares the five release constituents of
   ``runtime_lineage.json`` and :func:`fold_release_records` writes the release record
   into ``runtime_lineage.json`` and ``latest_versions.json`` (the published tree no
-  longer computes its own version).
+  longer computes its own version);
+- **whether a change since the last tag earns a release, and how strong** —
+  :func:`is_release_relevant_path` names the paths whose content shapes a released
+  image and :func:`device_change_severity` derives the bump from the content difference
+  between a firmware tag and ``HEAD``, never from a commit range (the published history
+  is squashed, so a range would count old private commits again).
 
-Everything here is pure apart from the read-only git query in
+Everything here is pure apart from the read-only git queries in
 :func:`device_change_severity`; writing the registries stays with the caller.
 """
 
@@ -56,6 +61,7 @@ from .version_semver import VERSION_RE, try_parse_version, version_sort_key
 __all__ = [
     "DEVICE_ROOT_REL",
     "MICROPYTHON_PIN_REL",
+    "RELEASE_BUILD_PATHS",
     "RELEASE_CONSTITUENT_FIELDS",
     "ReleaseRecordsError",
     "apply_release_bump",
@@ -63,6 +69,7 @@ __all__ = [
     "constituent_mismatches",
     "device_change_severity",
     "fold_release_records",
+    "is_release_relevant_path",
     "records_cover_source",
     "resolve_release_micropython_version",
 ]
@@ -72,6 +79,19 @@ DEVICE_ROOT_REL = Path("src/micro_otter/nodes/device")
 
 MICROPYTHON_PIN_REL = Path("deploy/toolchain/versions.env")
 """Toolchain pin file carrying the released ``MICROPYTHON_VERSION``."""
+
+RELEASE_BUILD_PATHS: tuple[str, ...] = (
+    "src/micro_otter/tools/firmware_compile/",
+    "tools/publish_firmware_release.py",
+)
+"""Paths that shape a released image without living in the device tree.
+
+The compile backend decides what a build freezes (staging, the compile command, the
+packaging mode) and the publish script decides what the release uploads, so a change to
+either alters the released bytes even though no device source file moved. The version
+classifier :func:`...version_identity.classify_changed_file` stays device-only: the
+host-side device-version hook bumps device manifests and must not react to build code.
+"""
 
 RELEASE_CONSTITUENT_FIELDS = (
     "micropythonVersion",
@@ -91,6 +111,25 @@ uses the same field set as
 MICROPYTHON_VERSION_ENV = "MICROPYTHON_VERSION"
 
 _SEVERITY_RANK: dict[str, int] = {"patch": 0, "minor": 1, "major": 2}
+
+
+def is_release_relevant_path(path: str) -> bool:
+    """Return whether a change to *path* can change the content of a released image.
+
+    True for the device and payload roots an image is staged from — the same paths
+    :func:`...version_identity.classify_changed_file` accepts — and for
+    :data:`RELEASE_BUILD_PATHS`, the build and publish code that decides what the image
+    contains. Documentation, tests, the web app and the release index generator are not
+    release-relevant, so a change to them never earns a firmware release.
+    """
+
+    normalized = path.replace("\\", "/")
+    if classify_changed_file(normalized) != "other":
+        return True
+    return any(
+        normalized == candidate or normalized.startswith(candidate)
+        for candidate in RELEASE_BUILD_PATHS
+    )
 
 
 class ReleaseRecordsError(ValueError):
@@ -532,34 +571,90 @@ def _pin_changed(root: Path, since_ref: str) -> bool:
     return _pin_from_text(before) != _pin_from_text(after)
 
 
-def device_change_severity(workspace_root: Path, since_ref: str) -> str | None:
-    """Return the highest bump severity of the device-side commits since *since_ref*.
+def _changed_release_paths(root: Path, since_ref: str) -> list[str]:
+    """Return release-relevant paths whose content differs between *since_ref* and ``HEAD``.
 
-    Walks ``git log <since_ref>..HEAD``, keeps the commits touching at least one path
-    :func:`...version_identity.classify_changed_file` classifies as device-relevant,
-    and takes the highest severity their subjects ask for (``!`` → major, ``feat`` →
-    minor, else patch). A ``MICROPYTHON_VERSION`` change in the toolchain pin since
-    *since_ref* raises the result to at least minor, because the pin is a constituent
-    of every image. Returns ``None`` when no commit qualifies.
+    Called only by :func:`device_change_severity`. Rename detection is off so a moved
+    file shows up under both names; the content comparison is the whole point, because
+    the published history is squashed and a commit range cannot say what is new.
     """
 
-    hashes = _run_git(workspace_root, "log", "--format=%H", f"{since_ref}..HEAD")
-    if hashes is None:
-        raise ReleaseRecordsError(
-            f"Cannot read git history since {since_ref!r} in {workspace_root}"
-        )
+    listed = _run_git(root, "diff", "--name-only", "--no-renames", since_ref, "HEAD")
+    if listed is None:
+        raise ReleaseRecordsError(f"Cannot read git history since {since_ref!r} in {root}")
+    changed: list[str] = []
+    for raw_line in listed.splitlines():
+        path = raw_line.strip()
+        if path and is_release_relevant_path(path):
+            changed.append(path)
+    return changed
+
+
+def _path_severity(root: Path, since_ref: str, path: str) -> str | None:
+    """Return the highest subject severity of the commits that produced *path*'s content.
+
+    Called only by :func:`device_change_severity`. Of the commits in
+    ``<since_ref>..HEAD`` that touch *path*, only those whose copy of the file equals
+    the one in ``HEAD`` count: an earlier commit the file has moved past describes
+    superseded content, not the change being released. A path deleted in ``HEAD`` has
+    no blob to compare, so the newest commit touching it — the deletion — speaks for
+    it. Returns ``None`` when no commit can be attributed, so the caller keeps the
+    patch severity the content difference itself earns.
+    """
+
+    listed = _run_git(root, "log", "--format=%H", f"{since_ref}..HEAD", "--", path)
+    if listed is None:
+        return None
+    commits = listed.split()
+    if not commits:
+        return None
+    head_blob = _run_git(root, "rev-parse", f"HEAD:{path}")
+    if head_blob is None:
+        candidates = commits[:1]
+    else:
+        candidates = [
+            commit
+            for commit in commits
+            if _run_git(root, "rev-parse", f"{commit}:{path}") == head_blob
+        ]
+        if not candidates:
+            candidates = commits[:1]
 
     severity: str | None = None
-    for commit in hashes.split():
-        shown = _run_git(workspace_root, "show", "--name-only", "--format=%s", commit)
-        if shown is None:
-            continue
-        lines = shown.splitlines()
-        subject = lines[0] if lines else ""
-        changed_paths = [line.strip() for line in lines[1:] if line.strip()]
-        if not any(classify_changed_file(path) != "other" for path in changed_paths):
-            continue
-        severity = _max_severity(severity, _subject_severity(subject))
+    for commit in candidates:
+        subject = _run_git(root, "log", "-1", "--format=%s", commit)
+        if subject is not None:
+            severity = _max_severity(severity, _subject_severity(subject))
+    return severity
+
+
+def device_change_severity(workspace_root: Path, since_ref: str) -> str | None:
+    """Return the bump severity of the release-relevant change since *since_ref*.
+
+    Compares the content of ``HEAD`` with *since_ref* instead of listing the commits in
+    ``<since_ref>..HEAD``. The published history is squashed, so the private commits of
+    an earlier publication are no ancestors of a firmware tag, and a commit range would
+    count them again on every later release; content that equals *since_ref* is no
+    change at all, whatever produced it. Only paths :func:`is_release_relevant_path`
+    accepts take part.
+
+    Each changed path asks :func:`_path_severity` for the subject severity of the
+    commits that produced its current content — ``!`` → major, ``feat`` → minor, else
+    patch — and the highest wins, with a patch at minimum for the content difference.
+    A ``MICROPYTHON_VERSION`` change in the toolchain pin since *since_ref* raises the
+    result to at least minor, because the pin is a constituent of every image. Returns
+    ``None`` when no release-relevant content differs from *since_ref*.
+
+    Raises:
+        ReleaseRecordsError: When *since_ref* cannot be read from the repository.
+    """
+
+    changed = _changed_release_paths(workspace_root, since_ref)
+
+    severity: str | None = None
+    for path in changed:
+        path_severity = _path_severity(workspace_root, since_ref, path) or "patch"
+        severity = _max_severity(severity, path_severity)
 
     if _pin_changed(workspace_root, since_ref):
         severity = _max_severity(severity or "patch", "minor")

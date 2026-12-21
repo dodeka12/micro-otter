@@ -186,9 +186,17 @@ prepare and the public release check cannot disagree.
 - **Coverage:** `records_cover_source(lineage, version, constituents)` returns one
   `<target> <field>: recorded <x>, current <y>` line per mismatch (or `<target> no lineage
   entry`); an empty list means the records describe the source under the manifest version.
-- **Bump severity:** `device_change_severity` derives the next version from the device-side
-  commits since the last `firmware-v*` tag — `!` is major, `feat` is minor, anything else patch —
-  and a changed `MICROPYTHON_VERSION` in the pin is at least minor.
+- **Bump severity:** `device_change_severity` derives the next version from the *content*
+  difference between the last `firmware-v*` tag and `HEAD`, never from a commit range: the
+  published history is squashed, so the private commits of an earlier publication are not
+  ancestors of the tag, and counting `tag..HEAD` would count them again on every release. Only
+  paths `is_release_relevant_path` accepts take part — the device and payload roots, plus the
+  build paths in `RELEASE_BUILD_PATHS` (`src/micro_otter/tools/firmware_compile/` and
+  `tools/publish_firmware_release.py`) which shape the released image without living in the
+  device tree; documentation, tests and the release index generator are excluded. Per changed
+  path, the commits whose blob equals `HEAD`'s supply the subject severity (`!` major, `feat`
+  minor, else patch) so superseded commits stay silent, a deleted path takes its deleting
+  commit, and a changed `MICROPYTHON_VERSION` in the pin is at least minor.
 
 ## What not to do
 
