@@ -1,5 +1,11 @@
 # Changelog
 
+## [Since 1.58.0] — 2026-12-21
+- A firmware version counts only new release content · the derivation re-counted the commits of
+  earlier squashed publications and ignored build and publish changes, so it now compares file
+  content against the tag and counts the compile backend and release script
+→ [Details](2026/12/21_fix-firmware-version-derivation.md)
+
 ## [Since 1.57.0] — 2026-12-21
 - A firmware release ships compiled modules again · the one-command release built each board through
   a command-line default that froze sources, so released images carried `.py` modules; it now
