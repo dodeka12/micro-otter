@@ -543,7 +543,9 @@ The installable artifacts are the wheel, the runtime/compile images, and the Win
 
 None of these artifacts carries a firmware image: the wheel, the exe and the images ship the web app,
 the device tree and the toolchain assets only, and `tools/inspect_wheel.py` enforces that list. A
-firmware release is assembled by hand; the wheel **and** the Windows exe are built by the release
+firmware release is one command — `tools/publish_firmware_release.py`, described in
+[firmware-release-script.md](../firmware-compile/firmware-release-script.md) — run in the public
+checkout; the wheel **and** the Windows exe are built by the release
 workflow from an existing `v*` tag, on demand, and attached to the same **draft** release, which the
 maintainer then publishes. That workflow creates the release only after both builds pass, so a failed
 wheel or a failed exe build ends the run with no draft at all. From that release the wheel reaches
@@ -551,7 +553,8 @@ TestPyPI and, once the release is published, PyPI, through `pypi-publish.yml`, w
 the release already carries after re-verifying it: the wheel is never rebuilt for an index, because a
 rebuild is a different file under the same version number. The rehearsal is the one run allowed to
 read a draft, so a version can be tried on TestPyPI before it is published. See
-[release.md](../../workflow/release.md).
+[release-app.md](../../workflow/release-app.md) for the steps and
+[release.md](../../workflow/release.md) for the reference.
 
 ---
 
@@ -594,7 +597,7 @@ described below.
 | `docs` | `uv sync --group docs`, `uv run mkdocs build --strict`, `npm run check:docs-links`, upload `site/` as the `docs-site` artifact | `npm run check:docs && npm run check:docs-links` |
 | `packaging` | `bash deploy/packaging/build-wheel.sh`, `bash deploy/packaging/verify-wheel.sh`, upload `dist/*.whl` | `bash deploy/packaging/build-wheel.sh && bash deploy/packaging/verify-wheel.sh` |
 | `docker` | build `deploy/docker/Dockerfile.runtime`, start + smoke (uid `10001`, no idf.py/git/gh/gpg, `healthy`), `docker compose … config` | a host with a Docker daemon (see [docker-images.md](../deployment/docker-images.md)) |
-| `windows` | **manual only**: calls `build-windows-exe.yml` — full-history checkout plus `git fetch --tags`, `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve` with `api/version` equal to the tag, upload `dist/micro-otter.exe` | a Windows host (see [release.md](../../workflow/release.md)) |
+| `windows` | **manual only**: calls `build-windows-exe.yml` — full-history checkout plus `git fetch --tags`, `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve` with `api/version` equal to the tag, upload `dist/micro-otter.exe` | a Windows host (see [release.md](../../workflow/release.md#fallbacks-and-recovery)) |
 
 The Node suite (`npm run test:node`) is **suspended in CI**, temporarily: it was 386 s of the ~400 s
 `web` job, so every merge paid it twice — once on the pull request, once in the post-merge `push` run.
@@ -615,30 +618,53 @@ it installed and would not re-run the version hook. A fresh clone needs the same
 ### Documentation site publishing
 
 [`.github/workflows/docs-deploy.yml`](../../../.github/workflows/docs-deploy.yml) publishes the user
-documentation site (`user-docs/`) on every merge to `main`, and can be started on demand with
-**Run workflow** — for a retry after a failed run, or to publish the current `main` without waiting
-for the next merge. It is a separate workflow so `ci.yml` keeps its read-only, publish-nothing shape,
-and it repeats only two things: the repository guard, and a `permissions` block that is
-`contents: read` for the workflow and `contents: write` for the deploy job, which is what lets mike
-push the docs branch. Deploys are serialized, so two merges in a row cannot race each other.
+documentation site (`user-docs/`). It is a separate workflow so `ci.yml` keeps its read-only,
+publish-nothing shape, and it repeats only two things: the repository guard, and a `permissions`
+block that is `contents: read` for the workflow and `contents: write` on each job, which is what lets
+mike push the docs branch. Runs are serialized under one `docs-deploy` concurrency group, so a merge,
+a release freeze and a manual run cannot race each other.
 
-| Step | What it runs |
-| --- | --- |
-| checkout | full history (`fetch-depth: 0`), because mike commits onto the docs branch |
-| install | `uv sync --group docs` |
-| publish | `uv run mike deploy --push --title 'Latest' latest`, then `uv run mike set-default --push latest` |
+Three paths write the site:
 
-[mike](https://github.com/jimporter/mike) writes the built site to a `gh-pages` branch: one directory
+| Trigger | Job | What it does |
+| --- | --- | --- |
+| a merge to `main`, or **Run workflow** | `deploy` | overwrites `latest`: `uv run mike deploy --push --title 'Latest' latest`, then `uv run mike set-default --push latest`; the job never runs for a release event |
+| a **published release** whose tag starts with `v` | `freeze` | checks out the release tag and runs `uv run mike deploy --push --title "$VERSION" "$VERSION"` with `VERSION="${TAG#v}"` — no alias, so `latest` is untouched |
+
+A `firmware-v*` tag does not start with `v`, so a firmware release freezes nothing. Both jobs check
+out with `fetch-depth: 0` (mike commits onto the docs branch, and the prune reads its
+`versions.json`), install with `uv sync --group docs`, and configure a commit identity before mike
+runs. Both jobs then end with the same two steps, in this order:
+
+1. `uv run python tools/prune_docs_versions.py`, with `GH_TOKEN: ${{ github.token }}` in its
+   environment — `gh release list` needs a token, and Actions exports none for `gh`. It keeps
+   `latest` plus the versions whose `v<version>` tag has a GitHub Release (a draft counts) and
+   deletes the rest in one `mike delete --push`, so the prune is one commit.
+2. `uv run python tools/squash_gh_pages.py`. It writes one root commit for the tip's tree and
+   force-pushes it with a lease to `refs/heads/gh-pages`, so the branch never grows past the size of
+   one snapshot. Only that ref can be pushed — `main` and every tag are out of its reach.
+
+The retention rule is why the selector shows only released versions: an unreleased freeze is removed
+by the next deploy, and a release that is withdrawn loses its version the same way. The history
+collapse follows from the same idea: every deploy replaces one complete snapshot of the site, so
+older commits of `gh-pages` hold nothing a reader or a build needs, and dropping them keeps the
+branch at one commit's size instead of the sum of every deploy.
+
+[mike](https://github.com/jimporter/mike) writes the built site to the `gh-pages` branch: one directory
 per version, a redirect at the branch root to the default one, and `versions.json` for the theme's
 version selector (`extra.version.provider: mike` in `mkdocs.yml`). GitHub Pages serves that branch
 from its root. Two addresses follow from it:
 
 - **the site root** redirects to the `latest` directory, which every merge overwrites, so a reader
   always sees the current docs;
-- **a frozen copy per release** — `mike deploy --push --title <version> <version>` adds the pages
-  built from that tag under `/<version>/`, so someone on an older install can keep reading the docs
-  it shipped with. This is a step in the release procedure ([release.md](../../workflow/release.md)),
-  not something a merge does.
+- **a frozen copy per release** — the `freeze` job adds the pages built from the release tag under
+  `/<version>/`, so someone on an older install can keep reading the docs it shipped with.
+
+If Actions was unavailable when a release was published, freeze the version by hand from a clone with
+push access — `git switch --detach v<version>`, `uv sync --group docs`,
+`uv run mike deploy --push --title <version> <version>` — and run the two scripts above afterwards.
+The fallback is valid only once a release for the version exists, because the prune deletes any
+version no release names.
 
 The deploy job does not repeat the validation: `ci.yml`'s `docs` job has already built the same tree
 with `mkdocs build --strict` and run the link gate on the pull request.

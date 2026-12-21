@@ -77,7 +77,7 @@ Remove-Item $body
   way to pass multi-line text to `gh`.
 - Use a Conventional Commit style title. It is what the changelog and the release notes
   are read from; the merge tags a release automatically and publishing stays manual
-  (see [release.md](release.md)).
+  (see [release-app.md](release-app.md)).
 
 ### 4. Merge using GitHub's "Squash and merge"
 

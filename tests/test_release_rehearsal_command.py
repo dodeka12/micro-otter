@@ -1,4 +1,4 @@
-"""Guard for the two-index rehearsal command in the release procedure.
+"""Guard for the two-index rehearsal command in the app release page.
 
 The rehearsal is the only check that runs before a version reaches PyPI, and it has to install the
 package from TestPyPI while every dependency may come from PyPI. That combination resolves only with
@@ -7,6 +7,9 @@ and uv's default strategy reads a package name from the first index that has it,
 version floors become unsatisfiable. Swapping the two indexes does not fail the step either — it
 resolves the package from PyPI and thereby rehearses the wrong page. Both mistakes were in the
 published text once, so they are pinned here.
+
+The commands live on ``docs/workflow/release-app.md``, the short page a maintainer follows; the
+reasoning behind the flags is in ``docs/workflow/release.md`` (Index upload detail).
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RELEASE_DOC = REPO_ROOT / "docs" / "workflow" / "release.md"
+RELEASE_DOC = REPO_ROOT / "docs" / "workflow" / "release-app.md"
 
 # A named index is searched before the default one, so TestPyPI has to be the named index.
 TESTPYPI_INDEX = "--index https://test.pypi.org/simple"
