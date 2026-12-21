@@ -488,12 +488,15 @@ def _map_failure_to_exit_code(error: Exception) -> tuple[int, dict[str, Any]]:
         )
 
     if isinstance(error, subprocess.CalledProcessError):
+        stderr_tail = error.stderr.strip() if isinstance(error.stderr, str) else ""
+        message = f"{error}\n{stderr_tail}" if stderr_tail else str(error)
         return (
             7,
             build_error_object(
                 code="BUILD_COMMAND_FAILED",
                 category="build-command-failed",
-                message=str(error),
+                message=message,
+                details={"stderrTail": stderr_tail} if stderr_tail else None,
             ),
         )
 

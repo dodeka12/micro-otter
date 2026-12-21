@@ -1,5 +1,12 @@
 # Changelog
 
+## [Since 1.57.0] — 2026-12-21
+- A firmware release ships compiled modules again · the one-command release built each board through
+  a command-line default that froze sources, so released images carried `.py` modules; it now
+  requests compiled modules, staging cleanup covers every package root plus stale `.mpy` siblings,
+  and a failed build names its compiler error
+→ [Details](2026/12/21_fix-release-build-compiled-mpy.md)
+
 ## [Since 1.56.0] — 2026-12-21
 - The package version keeps to the app's tags · a firmware tag on the same merge commit sorted first
   and became the version, so the lookup now ignores every tag family but the app's

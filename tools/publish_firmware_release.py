@@ -82,6 +82,14 @@ NOTICES_FILENAME = "NOTICES.md"
 RUNTIME_ID = "general"
 """The only runtime id a released image currently carries."""
 
+MODULE_PACKAGING_MODE = "compiled-mpy"
+"""Module packaging mode every released image is built with.
+
+The CLI defaults to ``source-py`` (nothing compiled, sources frozen as-is), so a
+release build that did not ask for ``compiled-mpy`` would ship ``.py`` modules
+instead of the bytecode the editor's own builds produce.
+"""
+
 TAG_PREFIX = "firmware-v"
 """Prefix that keeps firmware tags apart from the app's plain ``v*`` tags."""
 
@@ -456,8 +464,10 @@ def _build_env(firmware_dir: Path) -> dict[str, str]:
 def _build_board(root: Path, slug: str, firmware_dir: Path) -> None:
     """Compile the ``general`` runtime for one board slug into *firmware_dir*.
 
-    A dry run still builds: only the ``gh`` calls are remote actions, and the
-    gates need real images to inspect.
+    The build always requests :data:`MODULE_PACKAGING_MODE`, so every released
+    image carries compiled modules rather than frozen sources. A dry run still
+    builds: only the ``gh`` calls are remote actions, and the gates need real
+    images to inspect.
 
     Args:
         root: Checkout the build runs in.
@@ -478,6 +488,8 @@ def _build_board(root: Path, slug: str, firmware_dir: Path) -> None:
         RUNTIME_ID,
         "--board",
         slug,
+        "--module-packaging-mode",
+        MODULE_PACKAGING_MODE,
     ]
     print(f"publish_firmware_release: building {slug}")
     result = _run(command, cwd=root, env=_build_env(firmware_dir), capture=False)

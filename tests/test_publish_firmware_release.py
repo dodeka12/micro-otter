@@ -362,6 +362,22 @@ def test_export_writes_one_package_per_board(
     )
 
 
+def test_build_requests_compiled_mpy_packaging_mode(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Every board build asks for compiled modules instead of frozen sources."""
+
+    runner = FakeRunner()
+    code, _, err = _invoke(monkeypatch, runner, capsys)
+
+    assert code == 0, err
+    builds = [command for command in runner.commands if command[:2] == ["uv", "run"]]
+    assert builds
+    for command in builds:
+        mode_index = command.index("--module-packaging-mode")
+        assert command[mode_index + 1] == "compiled-mpy"
+
+
 def test_build_environment_is_pinned_to_the_release_directory(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
