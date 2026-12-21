@@ -545,7 +545,9 @@ None of these artifacts carries a firmware image: the wheel, the exe and the ima
 the device tree and the toolchain assets only, and `tools/inspect_wheel.py` enforces that list. A
 firmware release is one command — `tools/publish_firmware_release.py`, described in
 [firmware-release-script.md](../firmware-compile/firmware-release-script.md) — run in the public
-checkout; the wheel **and** the Windows exe are built by the release
+checkout; its `firmware-v*` tag is minted by `firmware-tag.yml` on the merge that commits the
+release manifest and records, and stops there like `bump-version.yml` does for the app tag. The
+wheel **and** the Windows exe are built by the release
 workflow from an existing `v*` tag, on demand, and attached to the same **draft** release, which the
 maintainer then publishes. That workflow creates the release only after both builds pass, so a failed
 wheel or a failed exe build ends the run with no draft at all. From that release the wheel reaches
@@ -553,8 +555,8 @@ TestPyPI and, once the release is published, PyPI, through `pypi-publish.yml`, w
 the release already carries after re-verifying it: the wheel is never rebuilt for an index, because a
 rebuild is a different file under the same version number. The rehearsal is the one run allowed to
 read a draft, so a version can be tried on TestPyPI before it is published. See
-[release-app.md](../../workflow/release-app.md) for the steps and
-[release.md](../../workflow/release.md) for the reference.
+[app.md](../../workflow/release/app.md) for the steps and
+[details.md](../../workflow/release/details.md) for the reference.
 
 ---
 
@@ -597,7 +599,7 @@ described below.
 | `docs` | `uv sync --group docs`, `uv run mkdocs build --strict`, `npm run check:docs-links`, upload `site/` as the `docs-site` artifact | `npm run check:docs && npm run check:docs-links` |
 | `packaging` | `bash deploy/packaging/build-wheel.sh`, `bash deploy/packaging/verify-wheel.sh`, upload `dist/*.whl` | `bash deploy/packaging/build-wheel.sh && bash deploy/packaging/verify-wheel.sh` |
 | `docker` | build `deploy/docker/Dockerfile.runtime`, start + smoke (uid `10001`, no idf.py/git/gh/gpg, `healthy`), `docker compose … config` | a host with a Docker daemon (see [docker-images.md](../deployment/docker-images.md)) |
-| `windows` | **manual only**: calls `build-windows-exe.yml` — full-history checkout plus `git fetch --tags`, `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve` with `api/version` equal to the tag, upload `dist/micro-otter.exe` | a Windows host (see [release.md](../../workflow/release.md#fallbacks-and-recovery)) |
+| `windows` | **manual only**: calls `build-windows-exe.yml` — full-history checkout plus `git fetch --tags`, `pwsh -File deploy/packaging/build-exe.ps1`, smoke `--help` + `serve` with `api/version` equal to the tag, upload `dist/micro-otter.exe` | a Windows host (see [details.md](../../workflow/release/details.md#fallbacks-and-recovery)) |
 
 The Node suite (`npm run test:node`) is **suspended in CI**, temporarily: it was 386 s of the ~400 s
 `web` job, so every merge paid it twice — once on the pull request, once in the post-merge `push` run.
@@ -682,7 +684,7 @@ pull request mints the version tag and stops; the wheel, the Windows exe and the
 see come from a run started by hand, and the upload to an index comes from a third run after that
 release is published. A tagged version number is permanent, so it stays automatic, while anything a
 user can download or install stays deliberate — and a published release here is immutable
-([release.md](../../workflow/release.md)).
+([details.md](../../workflow/release/details.md)).
 
 | Workflow | Job | Runs on | What it does |
 | --- | --- | --- | --- |

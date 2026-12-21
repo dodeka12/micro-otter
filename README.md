@@ -41,7 +41,7 @@ runtime/compile images or the Windows `micro-otter.exe` are the other routes —
 | Git hooks and manifest version bumps | [docs/dev/guides/git-hooks.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/guides/git-hooks.md) |
 | CLI (`serve`, `doctor`, `toolchain`, `info`) | [docs/dev/deployment/configuration.md](https://github.com/dodeka12/micro-otter/blob/main/docs/dev/deployment/configuration.md) |
 | `.mpy` precompilation and deployment | [docs/tools/mpy-runtime-workflow.md](https://github.com/dodeka12/micro-otter/blob/main/docs/tools/mpy-runtime-workflow.md) |
-| Releases only | [docs/workflow/release.md](https://github.com/dodeka12/micro-otter/blob/main/docs/workflow/release.md) |
+| Releases only | [docs/workflow/release/index.md](https://github.com/dodeka12/micro-otter/blob/main/docs/workflow/release/index.md) |
 | Contributing | [CONTRIBUTING.md](https://github.com/dodeka12/micro-otter/blob/main/CONTRIBUTING.md) |
 
 ## Commands

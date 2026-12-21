@@ -31,7 +31,7 @@ HEAD = "0" * 40
 """Commit the checkout stands on in every fixture."""
 
 OTHER_COMMIT = "1" * 40
-"""A different commit, used for the tag-moved and tag-pushed-elsewhere cases."""
+"""A different commit, used for the tag-moved cases."""
 
 REMOTE = "https://github.com/dodeka12/micro-otter.git"
 """Origin URL the base-URL derivation is tested against."""
@@ -96,8 +96,6 @@ class FakeRunner:
     Attributes:
         commands: Every argument vector in call order.
         envs: The ``env`` mapping of every call (``None`` when inherited).
-        created_tag: Tag ``git tag -s`` was called with.
-        pushed: Refs ``git push`` was called with.
         switched_to: Tag ``git switch --detach`` was called with.
         gh_created: Tag ``gh release create`` was called with.
         gh_viewed: Whether ``gh release view`` ran.
@@ -109,8 +107,8 @@ class FakeRunner:
         dirty: str = "",
         tag_exists: bool = True,
         tag_commit: str = HEAD,
+        tag_on_origin: bool = True,
         remote: str = REMOTE,
-        remote_tag: str | None = None,
         release_exists: bool = False,
         build_exit: int = 0,
         build_version: str = BASE_VERSION,
@@ -118,13 +116,18 @@ class FakeRunner:
         fail_board: str | None = None,
         create_exit: int = 0,
     ) -> None:
-        """Start a runner answering the given fixture state."""
+        """Start a runner answering the given fixture state.
+
+        ``tag_exists`` is the local tag; ``tag_on_origin`` answers ``git fetch
+        origin tag`` when the local tag is absent, so ``tag_exists=False`` with
+        ``tag_on_origin=True`` is a fresh clone of a tagged merge.
+        """
 
         self.dirty = dirty
         self.tag_exists = tag_exists
         self.tag_commit = tag_commit
+        self.tag_on_origin = tag_on_origin
         self.remote = remote
-        self.remote_tag = remote_tag
         self.release_exists = release_exists
         self.build_exit = build_exit
         self.build_version = build_version
@@ -134,8 +137,6 @@ class FakeRunner:
         self.commands: list[list[str]] = []
         self.envs: list[dict[str, str] | None] = []
         self.captures: list[bool] = []
-        self.created_tag: str | None = None
-        self.pushed: list[str] = []
         self.switched_to: str | None = None
         self.gh_created: str | None = None
         self.gh_viewed = False
@@ -178,22 +179,12 @@ class FakeRunner:
             return _completed(stdout=f"{HEAD}\n")
         if words[:2] == ["remote", "get-url"]:
             return _completed(stdout=f"{self.remote}\n")
-        if words[0] == "ls-remote":
-            if self.remote_tag is None:
-                return _completed(stdout="")
-            tag_ref = words[-2]
-            return _completed(stdout=f"{self.remote_tag}\t{tag_ref}^{{}}\n")
-        if words[0] == "tag":
-            self.created_tag = words[2]
+        if words[0] == "fetch":
+            if not self.tag_on_origin:
+                return _completed(returncode=1, stderr="couldn't find remote ref")
             self.tag_exists = True
             self.tag_commit = HEAD
             return _completed()
-        if words[0] == "push":
-            self.pushed.append(words[-1])
-            self.remote_tag = HEAD
-            return _completed()
-        if words[0] == "fetch":
-            return _completed(returncode=1, stderr="couldn't find remote ref")
         if words[:2] == ["switch", "--detach"]:
             self.switched_to = words[2]
             return _completed()
@@ -263,6 +254,17 @@ def _invoke(
     return code, captured.out, captured.err
 
 
+def _assert_no_git_writes(runner: FakeRunner) -> None:
+    """Fail when the run created, pushed or inspected a tag on a remote."""
+
+    forbidden = [
+        command
+        for command in runner.commands
+        if command[:2] in (["git", "tag"], ["git", "push"], ["git", "ls-remote"])
+    ]
+    assert forbidden == [], f"the script must never create or push a tag: {forbidden}"
+
+
 def _catalog_slugs(workspace: Path) -> list[str]:
     """Return the board slugs the in-tree catalog lists, in catalog order."""
 
@@ -329,15 +331,15 @@ def test_full_run_builds_every_board_and_creates_the_release(
             f"https://github.com/dodeka12/micro-otter/releases/download/{TAG}/"
         )
 
-    assert runner.created_tag == TAG
-    assert runner.pushed == [f"refs/tags/{TAG}"]
+    _assert_no_git_writes(runner)
     assert runner.gh_created == TAG
     create = next(c for c in runner.commands if c[:3] == ["gh", "release", "create"])
     assert "--verify-tag" in create
     assert "--latest=false" in create
     assert str(release_dir / "release-notes.md") in create
     assert str(release_dir / "NOTICES.md") in create
-    assert "set releasedAtUtc" in out.lower() or "releasedAtUtc" in out
+    assert "Remaining manual step:" in out
+    assert "releasedAtUtc" not in out
 
 
 def test_export_writes_one_package_per_board(
@@ -380,26 +382,22 @@ def test_build_environment_is_pinned_to_the_release_directory(
         assert "MICRO_OTTER_FIRMWARE_VERSION" not in env
 
 
-def test_dry_run_performs_no_tag_push_or_gh_call(
+def test_dry_run_performs_no_gh_call(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A dry run does the local work and only prints the remote commands."""
+    """A dry run does the local work and only prints the ``gh`` command."""
 
-    runner = FakeRunner(tag_exists=False)
+    runner = FakeRunner()
     code, out, err = _invoke(monkeypatch, runner, capsys, "--dry-run")
 
     assert code == 0, err
-    assert runner.created_tag is None
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
     assert runner.gh_created is None
     assert not runner.gh_viewed
-    for command in runner.commands:
-        if command[0] == "git" and command[1] in ("tag", "push"):
-            pytest.fail(f"dry run performed a remote git command: {command}")
-        assert command[0] != "gh"
-    assert f"dry-run: git tag -s {TAG}" in out
-    assert f"dry-run: git push origin refs/tags/{TAG}" in out
+    assert "gh" not in runner.programs()
     assert "dry-run: gh release create" in out
+    assert "git tag" not in out
+    assert "git push" not in out
     # The local steps still produced the release directory.
     assert (_release_dir(workspace) / "index.json").is_file()
 
@@ -433,16 +431,17 @@ def test_skip_build_reuses_the_images_in_the_publish_root(
 def test_checkout_detaches_at_the_existing_tag(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``--checkout`` switches the checkout to the tag instead of tagging HEAD."""
+    """``--checkout`` switches the checkout to the tag before building."""
 
     runner = FakeRunner()
     code, _, err = _invoke(monkeypatch, runner, capsys, "--checkout")
 
     assert code == 0, err
     assert runner.switched_to == TAG
-    assert runner.created_tag is None
+    _assert_no_git_writes(runner)
     switches = [c for c in runner.commands if c[:3] == ["git", "switch", "--detach"]]
     assert len(switches) == 1
+    assert not any(c[:2] == ["git", "fetch"] for c in runner.commands)
 
 
 @pytest.mark.parametrize(
@@ -487,7 +486,7 @@ def test_dirty_tree_is_refused_before_anything_else(
     assert "src/micro_otter/app.py" in err
     assert runner.commands[-1] == ["git", "status", "--porcelain"]
     assert "uv" not in runner.programs()
-    assert runner.created_tag is None
+    assert "gh" not in runner.programs()
 
 
 def test_tag_outside_the_firmware_space_is_refused(
@@ -519,13 +518,47 @@ def test_tag_that_disagrees_with_release_json_is_refused(
 def test_tag_at_another_commit_is_refused(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A tag that already names another commit is immutable."""
+    """HEAD must stand at the tag's commit, because the image is built from HEAD."""
 
     runner = FakeRunner(tag_commit=OTHER_COMMIT)
     code, _, err = _invoke(monkeypatch, runner, capsys)
 
     assert code == 1
     assert publisher.CODE_TAG_MOVED in err
+    assert "--checkout" in err
+    assert "uv" not in runner.programs()
+    assert "gh" not in runner.programs()
+
+
+def test_tag_on_origin_is_fetched_when_missing_locally(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A fresh clone fetches the tag the merge workflow minted on origin."""
+
+    runner = FakeRunner(tag_exists=False, tag_on_origin=True)
+    code, _, err = _invoke(monkeypatch, runner, capsys)
+
+    assert code == 0, err
+    fetched = [c for c in runner.commands if c[:2] == ["git", "fetch"]]
+    assert fetched == [["git", "fetch", "origin", "tag", TAG]]
+    assert runner.switched_to is None
+    assert "uv" in runner.programs()
+    assert runner.gh_created == TAG
+
+
+def test_missing_tag_everywhere_is_refused(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without the tag anywhere the run refuses instead of building a ``-dev`` image."""
+
+    runner = FakeRunner(tag_exists=False, tag_on_origin=False)
+    code, _, err = _invoke(monkeypatch, runner, capsys)
+
+    assert code == 1
+    assert publisher.CODE_TAG_MISSING in err
+    assert "uv" not in runner.programs()
+    assert "gh" not in runner.programs()
+    assert not _release_dir(workspace).exists()
 
 
 def test_missing_tag_cannot_be_checked_out(
@@ -533,7 +566,7 @@ def test_missing_tag_cannot_be_checked_out(
 ) -> None:
     """``--checkout`` refuses a tag that exists neither locally nor on origin."""
 
-    runner = FakeRunner(tag_exists=False)
+    runner = FakeRunner(tag_exists=False, tag_on_origin=False)
     code, _, err = _invoke(monkeypatch, runner, capsys, "--checkout")
 
     assert code == 1
@@ -554,7 +587,8 @@ def test_catalog_without_boards_is_refused(
 
     assert code == 1
     assert publisher.CODE_NO_BOARDS in err
-    assert runner.created_tag is None
+    assert "uv" not in runner.programs()
+    assert "gh" not in runner.programs()
 
 
 def test_failed_build_is_refused(
@@ -568,7 +602,7 @@ def test_failed_build_is_refused(
     assert code == 1
     assert publisher.CODE_BUILD_FAILED in err
     assert _catalog_slugs(workspace)[0] in err
-    assert runner.created_tag is None
+    assert "gh" not in runner.programs()
 
 
 def test_board_without_an_image_is_refused(
@@ -589,7 +623,7 @@ def test_board_without_an_image_is_refused(
     assert code == 1
     assert publisher.CODE_IMAGE_MISSING in err
     assert _catalog_slugs(workspace)[0] in err
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
 
 
 def test_failed_package_export_is_refused(
@@ -608,7 +642,7 @@ def test_failed_package_export_is_refused(
 
     assert code == 1
     assert publisher.CODE_EXPORT_FAILED in err
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
 
 
 def test_refused_index_generation_is_reported(
@@ -625,7 +659,7 @@ def test_refused_index_generation_is_reported(
     assert code == 1
     assert publisher.CODE_INDEX_FAILED in err
     assert "release-index-" in err
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
 
 
 def test_dev_artifact_in_the_release_directory_is_refused(
@@ -643,7 +677,7 @@ def test_dev_artifact_in_the_release_directory_is_refused(
     assert code == 1
     assert publisher.CODE_DEV_ARTIFACT in err
     assert stray.name in err
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
 
 
 def test_stray_release_file_is_refused(
@@ -661,7 +695,7 @@ def test_stray_release_file_is_refused(
     assert code == 1
     assert publisher.CODE_UNEXPECTED_FILE in err
     assert "notes.txt" in err
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
 
 
 def test_sidecar_naming_another_version_is_refused(
@@ -675,7 +709,7 @@ def test_sidecar_naming_another_version_is_refused(
     assert code == 1
     assert publisher.CODE_VERSION_MISMATCH in err
     assert "0.9.0" in err
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
 
 
 def test_incomplete_notices_refuse_the_release(
@@ -689,7 +723,7 @@ def test_incomplete_notices_refuse_the_release(
 
     assert code == 1
     assert publisher.CODE_NOTICES_INCOMPLETE in err
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
 
 
 def test_non_github_remote_is_refused(
@@ -705,20 +739,6 @@ def test_non_github_remote_is_refused(
     assert "--base-url" in err
 
 
-def test_tag_already_on_origin_at_another_commit_is_refused(
-    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """A published tag that names another commit is never overwritten."""
-
-    runner = FakeRunner(remote_tag=OTHER_COMMIT)
-    code, _, err = _invoke(monkeypatch, runner, capsys)
-
-    assert code == 1
-    assert publisher.CODE_TAG_PUSHED_ELSEWHERE in err
-    assert runner.pushed == []
-    assert "gh" not in runner.programs()
-
-
 def test_existing_release_is_refused(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -732,48 +752,33 @@ def test_existing_release_is_refused(
     assert runner.gh_created is None
 
 
-def test_failed_release_creation_names_the_pushed_tag(
+def test_failed_release_creation_leaves_the_tag_alone(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A ``gh`` failure after the push says so, because a rerun continues there."""
+    """A ``gh`` failure says the tag is untouched, because a rerun continues there."""
 
     runner = FakeRunner(create_exit=1)
     code, _, err = _invoke(monkeypatch, runner, capsys)
 
     assert code == 1
     assert publisher.CODE_GITHUB_FAILED in err
-    assert runner.pushed == [f"refs/tags/{TAG}"]
+    assert "untouched" in err
+    _assert_no_git_writes(runner)
 
 
 def test_existing_tag_at_head_needs_no_new_tag(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A tag already at HEAD is verified and pushed, never created again."""
+    """A tag already at HEAD is used as it is, never created or pushed."""
 
     runner = FakeRunner()
     code, _, err = _invoke(monkeypatch, runner, capsys)
 
     assert code == 0, err
-    assert runner.created_tag is None
-    assert runner.pushed == [f"refs/tags/{TAG}"]
-    assert not any(c[:2] == ["git", "tag"] for c in runner.commands)
-
-
-def test_missing_tag_is_created_signed_and_streams_its_prompt(
-    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """The signed tag command carries ``-s``/``-m`` and is not captured."""
-
-    runner = FakeRunner(tag_exists=False, remote_tag=HEAD)
-    code, _, err = _invoke(monkeypatch, runner, capsys)
-
-    assert code == 0, err
-    index = next(position for position, c in enumerate(runner.commands) if c[:2] == ["git", "tag"])
-    tag_command = runner.commands[index]
-    assert "-s" in tag_command
-    assert tag_command[tag_command.index("-m") + 1] == f"Firmware {BASE_VERSION}"
-    assert runner.captures[index] is False
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
+    assert runner.switched_to is None
+    assert runner.gh_created == TAG
+    assert not any(c[:2] == ["git", "fetch"] for c in runner.commands)
 
 
 def test_second_board_failure_stops_before_export_or_publish(
@@ -789,7 +794,7 @@ def test_second_board_failure_stops_before_export_or_publish(
     assert publisher.CODE_BUILD_FAILED in err
     built = [c[c.index("--board") + 1] for c in runner.commands if c[:2] == ["uv", "run"]]
     assert built[-1] == second
-    assert runner.pushed == []
+    _assert_no_git_writes(runner)
     assert runner.gh_created is None
     assert "gh" not in runner.programs()
     assert not _release_dir(workspace).exists()
@@ -798,7 +803,7 @@ def test_second_board_failure_stops_before_export_or_publish(
 def test_happy_path_command_order(
     workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Tag, build, index, gates, push, view, create — in that order."""
+    """Fetch the tag, build, index, verify the release is absent, create it — in that order."""
 
     runner = FakeRunner(tag_exists=False)
     code, _, err = _invoke(monkeypatch, runner, capsys)
@@ -806,20 +811,18 @@ def test_happy_path_command_order(
     assert code == 0, err
     stages: list[str] = []
     for command in runner.commands:
-        if command[:2] == ["git", "tag"]:
-            stages.append("tag")
+        if command[:2] == ["git", "fetch"]:
+            stages.append("fetch")
         elif command[:2] == ["uv", "run"]:
             stages.append("build")
         elif any(str(part).endswith("make_release_index.py") for part in command):
             stages.append("index")
-        elif command[:3] == ["git", "push", "origin"]:
-            stages.append("push")
         elif command[:3] == ["gh", "release", "view"]:
             stages.append("view")
         elif command[:3] == ["gh", "release", "create"]:
             stages.append("create")
     collapsed = [stage for position, stage in enumerate(stages) if stage not in stages[:position]]
-    assert collapsed == ["tag", "build", "index", "push", "view", "create"]
+    assert collapsed == ["fetch", "build", "index", "view", "create"]
 
     create = runner.commands[-1]
     assert create[:3] == ["gh", "release", "create"]

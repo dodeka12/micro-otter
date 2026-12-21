@@ -8,8 +8,8 @@ version floors become unsatisfiable. Swapping the two indexes does not fail the 
 resolves the package from PyPI and thereby rehearses the wrong page. Both mistakes were in the
 published text once, so they are pinned here.
 
-The commands live on ``docs/workflow/release-app.md``, the short page a maintainer follows; the
-reasoning behind the flags is in ``docs/workflow/release.md`` (Index upload detail).
+The commands live on ``docs/workflow/release/app.md``, the short page a maintainer follows; the
+reasoning behind the flags is in ``docs/workflow/release/details.md`` (Index upload detail).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RELEASE_DOC = REPO_ROOT / "docs" / "workflow" / "release-app.md"
+RELEASE_DOC = REPO_ROOT / "docs" / "workflow" / "release" / "app.md"
 
 # A named index is searched before the default one, so TestPyPI has to be the named index.
 TESTPYPI_INDEX = "--index https://test.pypi.org/simple"

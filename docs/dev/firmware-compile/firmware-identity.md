@@ -27,12 +27,19 @@ build-metadata tail (`version_semver.VERSION_RE`):
 | `HEAD` is a `firmware-v<base>` tag | `<base>` | `git-release-tag` |
 | `n` commits past the newest reachable tag | `<base>-dev.<n>.g<sha7>` | `git-dev` |
 | Git reachable but no `firmware-v*` tag | `<release.json base>-dev.0.g<sha7>` | `no-tag-dev` |
+| `release.json` names a version newer than the newest tag (pending release) | `<releaseVersion>-dev.0.g<sha7>` | `no-tag-dev` |
 | No git at all, `release.json` present | `<release.json base>` | `no-git-release-file` |
 | `MICRO_OTTER_FIRMWARE_VERSION` set and valid | the override | `override-env` |
 
-A tag whose base disagrees with `release.json.releaseVersion` raises
-`ReleaseManifestBaseMismatchError`; a build with no git and no `release.json` raises
-`FirmwareVersionUnresolvedError`.
+A build with no git and no `release.json` raises `FirmwareVersionUnresolvedError`.
+
+**Pending-version rule.** `release.json` names the next release before its tag exists, because the
+tag is minted on the merge commit that publishes it. While the manifest names a version *newer*
+than the newest tag, every build of that commit — at the tag commit itself and past it — reports
+`<releaseVersion>-dev.0.g<sha7>` with `no-tag-dev`, never the older tag's version, so a merge
+carrying a pending manifest never breaks the app, the hook or a local build. A manifest naming a
+version *older* than the newest tag still raises `ReleaseManifestBaseMismatchError`: a published
+version number never moves backwards.
 
 `legacy-lineage` is a **registry-only** sentinel used when the pre-M4j lineage data is
 migrated into the v2/v3 registries. It never describes a live build.
@@ -146,7 +153,8 @@ Committed at `src/micro_otter/nodes/device/firmware/release.json`:
 - `schemaVersion: 1`
 - `releaseVersion` — plain `X.Y.Z` (no pre-release/build); this is the base.
 - `kind` — `stable` or `prerelease` (metadata only).
-- `releasedAtUtc` — ISO-8601 with a `Z` suffix, or `null` (filled by the follow-up commit).
+- `releasedAtUtc` — ISO-8601 with a `Z` suffix, or `null`; a published manifest keeps `null`,
+  because the tag and its GitHub Release carry the release identity, not this field.
 - `tag` — exactly `firmware-v<releaseVersion>`.
 
 ## Registries and history
@@ -155,6 +163,32 @@ Committed at `src/micro_otter/nodes/device/firmware/release.json`:
 - `runtime_lineage.json` (schema v3): channel / hash / version-source / add-ons per entry.
 - `firmware_history.json` (publish root, schema v1): append-only build records; the device
   app reads `compose_latest_versions(committed, history)`.
+
+## Release constituents and the committed records
+
+`firmware_compile/release_records.py` is the single place that answers "which constituents
+describe the device source" and "do the committed records describe it", so the private release
+prepare and the public release check cannot disagree.
+
+- **Five release fields:** `RELEASE_CONSTITUENT_FIELDS` names `micropythonVersion`,
+  `runtimeSourceVersion`, `deviceToolsVersion`, `nodePackages` and `runtimeAssetsVersion`.
+  `addonPackages` and `packageVariants` are deliberately excluded: add-ons are the user's own
+  installed packages, never released content.
+- **MicroPython version without a checkout:** `resolve_release_micropython_version` reads
+  `MICROPYTHON_VERSION` from the environment, else the `MICROPYTHON_VERSION=` line of
+  `deploy/toolchain/versions.env` (a leading `v` stripped), else the toolchain checkout. The pin
+  comes before the checkout so a machine holding only the repository still computes the identity.
+- **Written before publication:** the release entry of `runtime_lineage.json` (channel `release`,
+  `kind`, `contentHash: null`, no build-only `gitSource` / `versionSource`) and the
+  `channels.release` entry of `latest_versions.json` are committed here together with
+  `release.json`, in the same commit that carries the device change. `fold_release_records`
+  produces both payloads without writing them; a build never writes either registry.
+- **Coverage:** `records_cover_source(lineage, version, constituents)` returns one
+  `<target> <field>: recorded <x>, current <y>` line per mismatch (or `<target> no lineage
+  entry`); an empty list means the records describe the source under the manifest version.
+- **Bump severity:** `device_change_severity` derives the next version from the device-side
+  commits since the last `firmware-v*` tag — `!` is major, `feat` is minor, anything else patch —
+  and a changed `MICROPYTHON_VERSION` in the pin is at least minor.
 
 ## What not to do
 
