@@ -436,13 +436,24 @@ def _max_bump_level(a: str, b: str) -> str:
     return a if _BUMP_RANK[a] >= _BUMP_RANK[b] else b
 
 
-def _apply_bump_level(version: str, level: str) -> str:
+def apply_bump_level(version: str, level: str) -> str:
+    """Return *version* bumped at *level*: ``major``, ``minor`` or ``patch``.
+
+    Public because release tooling decides the next release version from the change
+    severity and must bump with exactly the rule
+    :func:`next_firmware_version_for_target` uses for a build.
+    """
+
     major, minor, patch = _parse_semver_tuple(version)
     if level == "major":
         return f"{major + 1}.0.0"
     if level == "minor":
         return f"{major}.{minor + 1}.0"
-    return f"{major}.{minor}.{patch + 1}"
+    if level == "patch":
+        return f"{major}.{minor}.{patch + 1}"
+    raise VersionRegistryError(
+        f"bump level must be 'major', 'minor' or 'patch'; got {level!r}"
+    )
 
 
 def resolve_runtime_firmware_version_for_target(
@@ -551,7 +562,7 @@ def next_firmware_version_for_target(
                 overall_bump, _constituent_bump_level(old_assets_v, new_assets_v)
             )
 
-    return _apply_bump_level(highest_fw, overall_bump)
+    return apply_bump_level(highest_fw, overall_bump)
 
 
 @dataclass(frozen=True, slots=True)

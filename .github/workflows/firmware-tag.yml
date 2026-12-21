@@ -1,0 +1,105 @@
+name: Firmware tag
+
+# The firmware release, part 1. A merge into the public `main` mints the
+# `firmware-v<release.json.releaseVersion>` tag on the merge commit and stops
+# there: building the images and uploading them is the manual run of
+# `tools/publish_firmware_release.py` (`docs/workflow/release/firmware.md`).
+# Separate from `bump-version.yml` so the app `v*` and firmware `firmware-v*`
+# tag lines never touch each other. This file is published verbatim.
+#
+# No version arithmetic happens here: `release.json` as merged names the release,
+# and `tools/check_firmware_release.py --require-records` decides the action. The
+# check refuses when the committed records do not cover the device source at that
+# version, or when the manifest is older than the newest `firmware-v*` tag; an
+# existing tag prints `action=exists` and is left alone; otherwise the action is
+# `mint`. A failed check stops the job before any tag step can run.
+#
+# `fetch-depth: 0` is required: the check compares the manifest against the local
+# `firmware-v*` tags. The guard names the public repository, so moving or renaming
+# it needs this line updated.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One firmware tag at a time. Two merges must not race the tag history, so a new
+# merge waits for the run in flight instead of interleaving with it.
+concurrency:
+  group: firmware-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.repository == 'dodeka12/micro-otter'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Python dependencies
+        run: uv sync --group dev
+
+      - name: Check the firmware records and resolve the tag action
+        id: check
+        # A failed check exits non-zero under the default `bash -e`, so the job
+        # stops here and no tag step becomes reachable.
+        run: |
+          output="$(uv run python tools/check_firmware_release.py --require-records)"
+          printf '%s\n' "$output"
+          line="$(printf '%s\n' "$output" | grep '^check_firmware_release: action=' | tail -n 1)"
+          if [ -z "$line" ]; then
+            echo "::error::check_firmware_release printed no action line"
+            exit 1
+          fi
+          action="$(printf '%s\n' "$line" | sed -E 's/^.*action=([a-z]+).*$/\1/')"
+          tag="$(printf '%s\n' "$line" | sed -E 's/^.*tag=([^ ]+).*$/\1/')"
+          case "$action" in
+            mint|exists) ;;
+            *)
+              echo "::error::Unrecognised firmware tag action '${action}'"
+              exit 1
+              ;;
+          esac
+          echo "action=${action}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Mint the firmware tag
+        if: steps.check.outputs.action == 'mint'
+        env:
+          TAG: ${{ steps.check.outputs.tag }}
+        # Lightweight on purpose: the workflow has no signing identity, and the
+        # tag names the merge commit `GITHUB_SHA` as merged.
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          if ! git push origin "refs/tags/$TAG"; then
+            remote_sha="$(git ls-remote --tags origin "refs/tags/$TAG" \
+              | awk -v ref="refs/tags/$TAG" '$2 == ref { print $1; exit }')"
+            if [ "$remote_sha" = "$GITHUB_SHA" ]; then
+              echo "Tag ${TAG} was pushed concurrently to ${GITHUB_SHA}; nothing left to do."
+            else
+              echo "::error::Could not push tag ${TAG}; it is missing on origin or points elsewhere."
+              exit 1
+            fi
+          fi
+
+      - name: Report an existing tag
+        if: steps.check.outputs.action == 'exists'
+        env:
+          TAG: ${{ steps.check.outputs.tag }}
+        run: echo "Tag ${TAG} already exists; leaving it at its current commit."

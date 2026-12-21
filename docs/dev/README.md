@@ -142,8 +142,9 @@ Developer documentation for firmware-embedded runtime compile contracts, packagi
   `tools/make_release_index.py`: the `index.json` and release-body shape a manual firmware release
   publishes, why the `--base-url` is required, and the `release-index-*` failure codes.
 - [firmware-compile/firmware-release-script.md](firmware-compile/firmware-release-script.md) -
-  `tools/publish_firmware_release.py`: the one command that builds, gates, tags and uploads a
-  firmware release, its `firmware-release-*` failure codes, and what it leaves manual.
+  `tools/publish_firmware_release.py`: the one command that builds, gates and uploads a firmware
+  release at its existing `firmware-v*` tag, its `firmware-release-*` failure codes, and what it
+  leaves manual.
 
 ## 📚 Additional Resources
 
@@ -168,10 +169,11 @@ Developer documentation for firmware-embedded runtime compile contracts, packagi
 
 - [../tools/mpy-runtime-workflow.md](../tools/mpy-runtime-workflow.md) - MPY tooling workflow for probing device ABI, compiling runtime profiles, and deploying .mpy files.
 - [mpy-precompilation/hash-spec.md](mpy-precompilation/hash-spec.md) - Canonical compile-profile hash specification for Python and JavaScript parity.
-- [../workflow/release-app.md](../workflow/release-app.md) - Release the app: the merge-minted `v<version>` tag, **Release draft**, the TestPyPI rehearsal, publishing, and the PyPI upload.
-- [../workflow/release-webapp.md](../workflow/release-webapp.md) - Release the hosted web app only: what qualifies, the build, the upload with `--verify` and the version check.
-- [../workflow/release-firmware.md](../workflow/release-firmware.md) - Release the firmware: the one command that bumps, builds, gates, tags and uploads `firmware-v<base>`.
-- [../workflow/release.md](../workflow/release.md) - The release reference: tag naming, what a release contains, the docs-site lifecycle, the pipeline detail, fallbacks, checks and rules.
+- [../workflow/release/index.md](../workflow/release/index.md) - The release overview: which page to follow for each task, the order the steps take, the one-time setup and the rules that always apply.
+- [../workflow/release/app.md](../workflow/release/app.md) - Release the app from the merge-minted `v<version>` tag: **Release draft**, the TestPyPI rehearsal, a manual wheel and exe check, publishing, and the PyPI upload.
+- [../workflow/release/webapp.md](../workflow/release/webapp.md) - Release the hosted web app only: what qualifies, the build, the upload with `--verify` and the version check.
+- [../workflow/release/firmware.md](../workflow/release/firmware.md) - Release the firmware: the one command that checks `release.json`, builds, gates and uploads at the `firmware-v<base>` tag the merge workflow minted.
+- [../workflow/release/details.md](../workflow/release/details.md) - The release reference: tag naming, what a release contains, the docs-site lifecycle, the pipeline detail, fallbacks, checks and rules.
 
 ## 🤝 Contributing
 

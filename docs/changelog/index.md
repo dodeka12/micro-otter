@@ -1,5 +1,11 @@
 # Changelog
 
+## [Since 1.55.0] — 2026-12-21
+- The firmware version is derived from the device-side work, a workflow mints its tag on a merge and
+  publication refuses stale records · the release pages are three step-only task pages with a
+  reference behind them
+→ [Details](2026/12/21_feat-firmware-release-model.md)
+
 ## [Since 1.54.0] — 2026-12-21
 - A firmware release is one command · it checks the checkout and the release manifest, tags the base
   version, builds every board, exports the packages and runs the release gates before anything

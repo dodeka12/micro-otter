@@ -133,8 +133,68 @@ def test_no_git_and_no_release_json_raises(tmp_path: Path) -> None:
 @requires_git
 def test_tag_base_mismatch_raises(tmp_path: Path) -> None:
     _init_repo(tmp_path)
-    _write_release_manifest(tmp_path, release_version="2.0.0")
+    _write_release_manifest(tmp_path, release_version="0.9.0")
     _git(tmp_path, "tag", "firmware-v1.0.0")
+
+    with pytest.raises(ReleaseManifestBaseMismatchError):
+        resolve_firmware_version(tmp_path, environ={})
+
+
+@requires_git
+def test_pending_manifest_at_the_tag_commit_is_a_dev_build(tmp_path: Path) -> None:
+    commit = _init_repo(tmp_path)
+    _write_release_manifest(tmp_path, release_version="1.1.0")
+    _git(tmp_path, "tag", "firmware-v1.0.0")
+
+    identity = resolve_firmware_version(tmp_path, environ={})
+
+    assert identity.version == f"1.1.0-dev.0.g{commit[:7]}"
+    assert identity.base_version == "1.1.0"
+    assert identity.channel == "dev"
+    assert identity.source is VersionSource.NO_TAG_DEV
+    assert identity.distance == 0
+    assert identity.tag is None
+    assert identity.commit == commit
+
+
+@requires_git
+def test_pending_manifest_past_the_tag_is_still_version_dev_zero(tmp_path: Path) -> None:
+    _init_repo(tmp_path)
+    _write_release_manifest(tmp_path, release_version="1.1.0")
+    _git(tmp_path, "tag", "firmware-v1.0.0")
+    commit = _commit(tmp_path, "fix: runtime start-up")
+
+    identity = resolve_firmware_version(tmp_path, environ={})
+
+    assert identity.version == f"1.1.0-dev.0.g{commit[:7]}"
+    assert identity.base_version == "1.1.0"
+    assert identity.source is VersionSource.NO_TAG_DEV
+    assert identity.distance == 0
+    assert identity.tag is None
+
+
+@requires_git
+def test_manifest_equal_to_the_tag_keeps_the_tagged_behaviour(tmp_path: Path) -> None:
+    _init_repo(tmp_path)
+    _write_release_manifest(tmp_path, release_version="1.0.0")
+    _git(tmp_path, "tag", "firmware-v1.0.0")
+    commit = _commit(tmp_path, "after release")
+
+    at_tag = resolve_firmware_version(tmp_path, environ={})
+    _git(tmp_path, "checkout", "-q", "HEAD~1")
+    at_release = resolve_firmware_version(tmp_path, environ={})
+
+    assert at_tag.version == f"1.0.0-dev.1.g{commit[:7]}"
+    assert at_tag.source is VersionSource.GIT_DEV
+    assert at_release.version == "1.0.0"
+    assert at_release.source is VersionSource.GIT_RELEASE_TAG
+
+
+@requires_git
+def test_manifest_older_than_the_newest_tag_still_raises(tmp_path: Path) -> None:
+    _init_repo(tmp_path)
+    _write_release_manifest(tmp_path, release_version="1.0.0")
+    _git(tmp_path, "tag", "firmware-v1.10.0")
 
     with pytest.raises(ReleaseManifestBaseMismatchError):
         resolve_firmware_version(tmp_path, environ={})

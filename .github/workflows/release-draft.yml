@@ -19,13 +19,13 @@ name: Release draft
 # This workflow never mints a tag — `bump-version.yml` does that on a merge — and
 # that separation is the point: a version number is permanent, so the tag stays
 # automatic, while the release a user can see stays deliberate
-# (`docs/workflow/release-app.md`, app release).
+# (`docs/workflow/release/app.md`, app release).
 #
 # This file is published verbatim. Every job is public-repository-only for the
 # same reason the tagging job is: the tag history, and therefore the version the
 # artifacts are stamped with, lives in that repository alone.
 #
-# Firmware releases stay manual (`firmware-v*`, `docs/workflow/release-firmware.md`): this
+# Firmware releases stay manual (`firmware-v*`, `docs/workflow/release/firmware.md`): this
 # workflow never builds a firmware image and never touches `release.json`.
 
 on:

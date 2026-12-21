@@ -81,6 +81,10 @@ size, with badges for `latest`, `new`, `Release` / `Dev`, `add-ons included` and
 (`complete` / `partial` / `unknown`). The details pane lists the embedded packages with versions and
 variants.
 
+A version that carries `-dev.` — for example `1.0.0-dev.0.g1a2b3c4` — names a local build: the
+version being worked towards, how many commits it is past the last release tag, and the short commit
+hash. An image published on a release page reports its plain release version, such as `1.0.0`.
+
 | Action | Effect |
 |---|---|
 | Refresh | re-reads the image list for the target |
