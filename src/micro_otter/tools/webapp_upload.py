@@ -114,8 +114,19 @@ PROGRESS_HEARTBEAT_SECONDS = 15.0
 ASKPASS_REQUIRE_SUPPORTED_PLATFORMS = ("darwin",)
 """Platforms whose ``ssh`` drives ``SSH_ASKPASS`` without ``setsid`` (macOS has no ``setsid``)."""
 
-_ASKPASS_SCRIPT = '#!/bin/sh\nprintf \'%s\\n\' "$MICRO_OTTER_UPLOAD_PASSWORD"\n'
-"""Body of the generated askpass helper: the password and nothing else."""
+_ASKPASS_SCRIPT = (
+    "#!/bin/sh\n"
+    'case "$1" in\n'
+    "  *password:*) printf '%s\\n' \"$MICRO_OTTER_UPLOAD_PASSWORD\" ;;\n"
+    "  *) exit 1 ;;\n"
+    "esac\n"
+)
+"""Body of the generated askpass helper: the password only for a password prompt.
+
+OpenSSH passes its prompt text as the first argument. A host-key confirmation asks a yes/no
+question instead, which this helper refuses, so ``confirm()`` fails closed instead of re-asking
+forever with the password as its answer.
+"""
 
 _UNSAFE_QUOTED_CHARACTERS = ('"', "\n", "\r", "\0")
 """Characters a quoted ``sftp`` argument cannot survive, so a path holding one is refused."""
@@ -635,7 +646,9 @@ class UploadProgress:
 
     The sink is the only thing that decides whether anything is shown: a ``None`` sink makes every
     method a no-op, which is what ``--json-output`` and the library caller want. Lines are plain
-    text with no markup, so the caller can send them to stderr and leave stdout to the tables.
+    text with no markup, so the caller can send them to stderr and leave stdout to the tables. A
+    silent stretch is reported as waiting for the client before the first file starts, and as the
+    file in flight once one has.
 
     Args:
         plan: The publication being transferred; its files fix the numbering and the total size.
@@ -650,12 +663,19 @@ class UploadProgress:
         self._order = {item.remote: index for index, item in enumerate(plan.files, start=1)}
         self._root = plan.target.remote_path
         self._in_flight: str | None = None
+        self._started = 0
 
     @property
     def active(self) -> bool:
         """Return whether a sink is listening; ``False`` makes the transfer silent."""
 
         return self._sink is not None
+
+    @property
+    def started(self) -> int:
+        """Return how many files the client has reported starting their transfer."""
+
+        return self._started
 
     def _emit(self, line: str) -> None:
         """Hand *line* to the sink, if there is one."""
@@ -679,16 +699,26 @@ class UploadProgress:
         remote = _echoed_put(line)
         if remote is None:
             return
+        self._started += 1
         self._in_flight = _relative_to_root(remote, self._root)
         index = self._order.get(remote)
         position = f"{index:>3}" if index is not None else "  ?"
         self._emit(f"[{position}/{self._total}] {self._in_flight}")
 
     def on_idle(self, seconds: float) -> None:
-        """Report that the client has printed nothing for a while, without claiming progress."""
+        """Report a silent stretch, naming the file in flight or saying the batch has not started.
 
-        what = f" {self._in_flight}" if self._in_flight is not None else ""
-        self._emit(f"    still transferring{what} after {seconds:.0f} s")
+        Before the first echoed ``put`` the client has not begun transferring: a login or host-key
+        check is holding it up, and saying so avoids reading a stalled login as progress.
+        """
+
+        if self._in_flight is None:
+            self._emit(
+                f"    waiting for sftp after {seconds:.0f} s — no file has started yet "
+                "(a login or host-key check is the usual cause; re-run with --debug)"
+            )
+            return
+        self._emit(f"    still transferring {self._in_flight} after {seconds:.0f} s")
 
     def finish(self, seconds: float) -> None:
         """Report the completed transfer and how long it took."""
@@ -704,9 +734,14 @@ def build_sftp_argv(
     Key auth is the default (``BatchMode=yes`` plus ``publickey``); ``password`` switches to
     password auth, which the caller must drive through an askpass helper — and which needs
     ``BatchMode=no`` ahead of ``-b``, because ``sftp -b`` turns batch mode on itself and a client in
-    batch mode never offers a password. An unknown host key is only accepted when the target says
-    so. ``debug`` swaps ``-q`` for ``-v`` so OpenSSH prints its own negotiation and authentication
-    log — the trace an operator needs when a login that works elsewhere is refused here.
+    batch mode never offers a password. A password run decides the host-key policy up front:
+    ``StrictHostKeyChecking=yes`` refuses an unknown key and ``accept-new`` trusts one only when the
+    target says so, because the askpass helper cannot answer OpenSSH's yes/no question and the
+    client would otherwise ask forever. An unknown host key in key mode is only accepted when the
+    target says so. The default run asks for ``LogLevel=ERROR`` rather than ``-q``, which silences
+    even fatal errors; ``debug`` swaps that option for ``-v`` so OpenSSH prints its own negotiation
+    and authentication log — the trace an operator needs when a login that works elsewhere is
+    refused here.
 
     Args:
         plan: The publication being transferred.
@@ -716,7 +751,10 @@ def build_sftp_argv(
     """
 
     target = plan.target
-    argv = ["sftp", "-v" if debug else "-q"]
+    # ``sftp -b`` already sets the client's quiet flag and drops its progress meter, so ``-q`` adds
+    # nothing there and only silences ``ssh`` itself: OpenSSH's QUIET level hides even fatal errors.
+    # ``LogLevel=ERROR`` keeps host-key, credential and connection failures readable.
+    argv = ["sftp", "-v"] if debug else ["sftp", "-o", "LogLevel=ERROR"]
     if password:
         # ``sftp -b`` adds ``-obatchmode yes`` to the client it starts, and ssh keeps the *first*
         # value of a repeated option, so this override has to come before ``-b``: left in batch
@@ -732,6 +770,10 @@ def build_sftp_argv(
         f"ServerAliveCountMax={KEEPALIVE_RETRIES}",
     ]
     if password:
+        # A batch client cannot answer OpenSSH's yes/no host-key question, and the askpass helper
+        # answers only a password prompt: left at ``ask``, an unknown or changed key would loop
+        # without printing anything. Decide up front instead; a changed key is always refused.
+        host_key = "accept-new" if target.accept_new_host_key else "yes"
         argv += [
             "-o",
             "PreferredAuthentications=password",
@@ -739,6 +781,8 @@ def build_sftp_argv(
             "PubkeyAuthentication=no",
             "-o",
             "NumberOfPasswordPrompts=1",
+            "-o",
+            f"StrictHostKeyChecking={host_key}",
         ]
     else:
         argv += ["-o", "BatchMode=yes", "-o", "PreferredAuthentications=publickey"]
@@ -746,7 +790,7 @@ def build_sftp_argv(
             argv += ["-i", str(target.identity_file)]
     if target.known_hosts is not None:
         argv += ["-o", f"UserKnownHostsFile={target.known_hosts}"]
-    if target.accept_new_host_key:
+    if target.accept_new_host_key and not password:
         argv += ["-o", "StrictHostKeyChecking=accept-new"]
     argv.append(target.destination)
     return argv
@@ -793,6 +837,21 @@ def _client_diagnostics(stderr: str, secret: str | None) -> str:
         and stripped not in CLIENT_NOISE_LINES
     ]
     return redact(" | ".join(lines[-3:]), secret)
+
+
+def _timeout_stderr(error: subprocess.TimeoutExpired) -> str:
+    """Return the timed-out client's stderr as text, whichever form the runner kept it in.
+
+    ``TimeoutExpired.stderr`` is ``bytes`` when a runner captured the raw stream, and a text runner
+    may leave it ``None``. Normalising both lets the diagnostics and the trace quote it alike.
+    """
+
+    raw = error.stderr
+    if raw is None:
+        return ""
+    if isinstance(raw, bytes):
+        return raw.decode("utf-8", errors="replace")
+    return raw
 
 
 def _connect_hint(stderr: str, *, password: bool) -> str:
@@ -884,7 +943,8 @@ def _spawn_sftp(
         The completed process, with the whole stdout and stderr it printed.
 
     Raises:
-        subprocess.TimeoutExpired: The client was still running after *timeout* seconds.
+        subprocess.TimeoutExpired: The client was still running after *timeout* seconds; the
+            exception carries the stdout and stderr it had printed before it was killed.
     """
 
     started = time.monotonic()
@@ -927,11 +987,15 @@ def _spawn_sftp(
     ]
     for reader in readers:
         reader.start()
+    expired: subprocess.TimeoutExpired | None = None
     try:
         while True:
             remaining = timeout - (time.monotonic() - started)
             if remaining <= 0:
-                raise subprocess.TimeoutExpired(list(argv), timeout)
+                expired = subprocess.TimeoutExpired(list(argv), timeout)
+                # Kill before the readers are joined: a live child would keep them blocked.
+                _kill_client(process)
+                break
             try:
                 process.wait(timeout=min(remaining, PROGRESS_HEARTBEAT_SECONDS))
                 break
@@ -954,6 +1018,10 @@ def _spawn_sftp(
         for stream in (process.stdout, process.stderr):
             if stream is not None:
                 stream.close()
+    if expired is not None:
+        expired.stdout = "".join(stdout)
+        expired.stderr = "".join(stderr)
+        raise expired
     return subprocess.CompletedProcess(
         list(argv), process.returncode, "".join(stdout), "".join(stderr)
     )
@@ -1032,12 +1100,22 @@ def run_sftp(
                 on_idle=on_idle,
             )
         except subprocess.TimeoutExpired as error:
+            raw = _timeout_stderr(error)
+            diagnostics = _client_diagnostics(raw, secret) or QUIET_CLIENT_NOTE
             _trace(report, f"sftp! timed out after {timeout} seconds", secret)
+            for line in raw.splitlines():
+                _trace(report, f"sftp! {line}", secret)
+            if any(marker in raw for marker in HOST_KEY_MARKERS):
+                hint = _connect_hint(raw, password=password)
+            else:
+                hint = (
+                    "sftp stopped printing before the budget ran out: check the login, --user, "
+                    "--port and the host, and re-run with --debug to see what the client printed"
+                )
             raise _fail(
                 "webapp-upload-connect-failed",
-                f"sftp did not finish within {timeout} seconds",
-                "check the connection and re-run the upload; a stalled host is dropped by the "
-                "client's own keepalives long before this budget runs out",
+                f"sftp did not finish within {timeout} seconds: {diagnostics}",
+                hint,
             ) from error
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
@@ -1215,8 +1293,9 @@ def write_askpass(directory: Path) -> Path:
     """Write the ``0o700`` askpass helper into *directory* and return its path.
 
     OpenSSH runs the helper instead of prompting the terminal; it prints the password from
-    ``MICRO_OTTER_UPLOAD_PASSWORD`` and nothing else, which is why the password only ever lives in
-    the child environment of one ``sftp`` call.
+    ``MICRO_OTTER_UPLOAD_PASSWORD`` only when the prompt asks for a password and exits non-zero for
+    any other question, which is what makes a host-key refusal fail instead of looping. The password
+    only ever lives in the child environment of one ``sftp`` call.
     """
 
     path = directory / "askpass.sh"
@@ -1346,8 +1425,8 @@ def run_webapp_upload(
         debug: Whether to ask ``sftp`` for its verbose log on every call.
         report: Sink for the diagnostic trace; ``None`` keeps the transfer silent.
         progress: Sink for the progress report — a start line, one line per file as its transfer
-            begins, an elapsed line whenever the client falls silent and a closing line; ``None``
-            keeps it silent.
+            begins, an elapsed line whenever the client falls silent (naming the file in flight or
+            saying the batch has not started yet) and a closing line; ``None`` keeps it silent.
 
     Returns:
         An :class:`UploadResult` describing what was transferred and verified.
@@ -1448,8 +1527,9 @@ def run_webapp_upload(
         except KeyboardInterrupt as error:
             raise _fail(
                 "webapp-upload-interrupted",
-                f"upload interrupted; {file_count} files were planned and index.html was not "
-                "published, so the site still serves its previous release",
+                f"upload interrupted after {tracker.started} of {file_count} planned files "
+                "started; index.html was not published, so the site still serves its previous "
+                "release",
                 "re-run the upload; files already in place are overwritten",
                 exit_code=130,
             ) from error

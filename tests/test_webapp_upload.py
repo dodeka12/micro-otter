@@ -557,7 +557,8 @@ def test_argv_for_key_auth_without_an_identity_file(tmp_path: Path) -> None:
 
     assert argv == [
         "sftp",
-        "-q",
+        "-o",
+        "LogLevel=ERROR",
         "-b",
         "/tmp/batch",
         "-P",
@@ -613,6 +614,8 @@ def test_argv_for_password_auth_disables_publickey(tmp_path: Path) -> None:
     assert "NumberOfPasswordPrompts=1" in argv
     assert "BatchMode=yes" not in argv
     assert "PreferredAuthentications=publickey" not in argv
+    assert "StrictHostKeyChecking=yes" in argv
+    assert "StrictHostKeyChecking=accept-new" not in argv
 
 
 def test_argv_for_password_auth_turns_batch_mode_off_before_the_batch(tmp_path: Path) -> None:
@@ -648,6 +651,16 @@ def test_argv_accepts_a_new_host_key_only_when_asked(tmp_path: Path) -> None:
     assert "StrictHostKeyChecking=accept-new" in argv
 
 
+def test_argv_for_password_auth_never_asks_about_a_host_key(tmp_path: Path) -> None:
+    tree = _build(tmp_path)
+    plan = plan_upload(tree, _manifest(tree), _target(accept_new_host_key=True))
+
+    argv = build_sftp_argv(plan, batch_file=Path("/tmp/batch"), password=True)
+
+    assert argv.count("StrictHostKeyChecking=accept-new") == 1
+    assert "StrictHostKeyChecking=yes" not in argv
+
+
 def test_argv_for_debug_asks_the_client_for_its_own_log(tmp_path: Path) -> None:
     plan = _plan(_build(tmp_path))
     batch = Path("/tmp/batch")
@@ -657,8 +670,8 @@ def test_argv_for_debug_asks_the_client_for_its_own_log(tmp_path: Path) -> None:
 
     assert verbose[:2] == ["sftp", "-v"]
     assert "-q" not in verbose
-    assert len(verbose) == len(quiet)
-    assert [item for item in verbose if item != "-v"] == [item for item in quiet if item != "-q"]
+    assert quiet[:3] == ["sftp", "-o", "LogLevel=ERROR"]
+    assert verbose[2:] == quiet[3:]
 
 
 
@@ -904,6 +917,97 @@ def test_run_sftp_reports_a_timeout_as_a_connection_failure(tmp_path: Path) -> N
 
     assert raised.value.code == "webapp-upload-connect-failed"
     assert "600 seconds" in str(raised.value)
+    assert webapp_upload.QUIET_CLIENT_NOTE in str(raised.value)
+
+
+def test_a_timed_out_client_quotes_what_it_printed(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        error=subprocess.TimeoutExpired(
+            "sftp", 600, stderr="deploy@example.invalid: Permission denied (password).\n"
+        )
+    )
+    seen: list[str] = []
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text="",
+            password=True,
+            run=runner,
+            timeout=600,
+            report=seen.append,
+        )
+
+    message = str(raised.value)
+    assert raised.value.code == "webapp-upload-connect-failed"
+    assert "600 seconds" in message
+    assert "Permission denied (password)" in message
+    hint = raised.value.hint or ""
+    assert "stopped printing" in hint
+    assert "--debug" in hint
+    assert any(
+        line.startswith("sftp! ") and "Permission denied (password)" in line for line in seen
+    )
+
+
+def test_a_timed_out_client_that_named_the_host_key_gets_the_host_key_hint(
+    tmp_path: Path,
+) -> None:
+    runner = FakeRunner(
+        error=subprocess.TimeoutExpired("sftp", 600, stderr="Host key verification failed.\n")
+    )
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text="",
+            password=True,
+            run=runner,
+            timeout=600,
+        )
+
+    hint = raised.value.hint or ""
+    assert "--known-hosts" in hint
+    assert "--accept-new-host-key" in hint
+
+
+def test_a_timed_out_client_redacts_the_password_from_what_it_printed(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        error=subprocess.TimeoutExpired("sftp", 600, stderr="password hunter2 rejected\n")
+    )
+    seen: list[str] = []
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text="",
+            password=True,
+            secret="hunter2",
+            run=runner,
+            timeout=600,
+            report=seen.append,
+        )
+
+    assert "hunter2" not in str(raised.value)
+    assert "*** rejected" in str(raised.value)
+    assert not any("hunter2" in line for line in seen)
+
+
+def test_a_timed_out_client_reports_bytes_stderr_as_text(tmp_path: Path) -> None:
+    runner = FakeRunner(
+        error=subprocess.TimeoutExpired("sftp", 600, stderr=b"Permission denied\n")
+    )
+
+    with pytest.raises(WebappError) as raised:
+        run_sftp(
+            plan=_plan(_build(tmp_path)),
+            batch_text="",
+            password=False,
+            run=runner,
+            timeout=600,
+        )
+
+    assert "Permission denied" in str(raised.value)
 
 
 def test_run_sftp_hands_each_printed_line_to_the_caller_while_it_runs(
@@ -950,6 +1054,25 @@ def test_spawn_sftp_kills_a_client_that_overruns_its_budget() -> None:
         )
 
     assert time.monotonic() - started < 15
+
+
+def test_spawn_sftp_carries_partial_output_on_a_timeout() -> None:
+    with pytest.raises(subprocess.TimeoutExpired) as raised:
+        webapp_upload._spawn_sftp(
+            [
+                sys.executable,
+                "-c",
+                "import sys, time; print('first', flush=True); "
+                "print('oops', file=sys.stderr, flush=True); time.sleep(60)",
+            ],
+            env=dict(os.environ),
+            timeout=1.0,
+        )
+
+    assert "first" in (raised.value.stdout or "")
+    assert "oops" in (raised.value.stderr or "")
+    assert isinstance(raised.value.stdout, str)
+    assert isinstance(raised.value.stderr, str)
 
 
 def test_spawn_sftp_reports_a_silent_client_as_elapsed_time_not_progress(
@@ -1187,8 +1310,37 @@ def test_write_askpass_prints_only_the_password(tmp_path: Path) -> None:
     body = path.read_text(encoding="utf-8")
     assert stat.S_IMODE(path.stat().st_mode) == 0o700
     assert body.startswith("#!/bin/sh\n")
-    assert body.count("\n") == 2
+    assert body.count("\n") == 5
     assert f'${UPLOAD_PASSWORD_ENV}' in body
+    assert "*password:*" in body
+    assert "exit 1" in body
+
+
+@pytest.mark.skipif(shutil.which("sh") is None, reason="requires a POSIX shell")
+def test_the_askpass_helper_answers_only_a_password_prompt(tmp_path: Path) -> None:
+    path = write_askpass(tmp_path)
+    shell = shutil.which("sh") or "sh"
+    env = {**os.environ, UPLOAD_PASSWORD_ENV: "hunter2"}
+
+    answer = subprocess.run(
+        [shell, str(path), "deploy@example.invalid's password: "],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    question = subprocess.run(
+        [shell, str(path), "Are you sure you want to continue connecting (yes/no)? "],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert answer.returncode == 0
+    assert answer.stdout == "hunter2\n"
+    assert question.returncode != 0
+    assert question.stdout == ""
 
 
 def test_build_child_env_carries_the_askpass_contract(tmp_path: Path) -> None:
@@ -1352,7 +1504,26 @@ def test_an_interrupted_transfer_carries_exit_code_130(tmp_path: Path) -> None:
     error = raised.value
     assert error.code == "webapp-upload-interrupted"
     assert error.exit_code == 130
-    assert "6 files were planned" in str(error)
+    assert "after 0 of 6 planned files started" in str(error)
+    assert "index.html was not published" in str(error)
+
+
+def test_an_interrupted_transfer_counts_the_files_it_started(tmp_path: Path) -> None:
+    tree = _build(tmp_path)
+    plan = _plan(tree)
+    runner = FakeRunner(
+        lines=tuple(f'sftp> put -p "/tmp/x" "{item.remote}"' for item in plan.files),
+        error=KeyboardInterrupt(),
+    )
+
+    with pytest.raises(WebappError) as raised:
+        run_webapp_upload(
+            source_dir=tree, target=_target(), run=runner, use_setsid=False
+        )
+
+    error = raised.value
+    assert error.code == "webapp-upload-interrupted"
+    assert "after 6 of 6 planned files started" in str(error)
     assert "index.html was not published" in str(error)
 
 
@@ -1422,7 +1593,7 @@ def test_upload_publishes_in_publication_order(
         f"{ROOT}/webapp-build.json",
         f"{ROOT}/index.html",
     ]
-    assert all(" -q " in line for line in _logged(fake_sftp["log"], "ARGS "))
+    assert all("-o LogLevel=ERROR" in line for line in _logged(fake_sftp["log"], "ARGS "))
     assert result.pruned == ()
     assert result.verified is False
     assert result.checks == ()
@@ -1459,6 +1630,21 @@ def test_a_silent_client_is_reported_as_elapsed_time_not_as_progress(tmp_path: P
     )
 
     assert "    still transferring index.html after 45 s" in seen
+
+
+def test_a_client_that_never_started_is_reported_as_waiting(tmp_path: Path) -> None:
+    runner = FakeRunner(idle=(15.0,))
+    seen: list[str] = []
+
+    run_webapp_upload(
+        source_dir=_build(tmp_path), target=_target(), run=runner, progress=seen.append
+    )
+
+    waiting = [line for line in seen if "waiting for sftp" in line]
+    assert len(waiting) == 1
+    assert "after 15 s" in waiting[0]
+    assert "no file has started yet" in waiting[0]
+    assert not any("still transferring" in line for line in seen)
 
 
 def test_verify_announces_itself_before_it_lists_the_host(

@@ -1,5 +1,12 @@
 # Changelog
 
+## [Since 1.61.0] — 2026-12-22
+- A password upload no longer hangs on a host-key prompt · the host-key check is decided up front
+  and the askpass helper answers only a password prompt, the client keeps OpenSSH's fatal messages
+  instead of the quiet flag, a timeout quotes what the client printed, and a silent wait says
+  whether the login or a file is stalling
+→ [Details](2026/12/22_fix-webapp-upload-login-hang.md)
+
 ## [Since 1.60.0] — 2026-12-21
 - The release command accepts a notice with recorded components · the notice gate counted every
   table row of `NOTICES.md`, including the platform-components table, and refused a complete notice
