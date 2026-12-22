@@ -251,8 +251,9 @@ and no password is read at all. The password path exists for hosts that only acc
 - pass it in `MICRO_OTTER_UPLOAD_PASSWORD`, or answer one hidden prompt — never in a flag, which would
   land in the shell history and in `ps`;
 - the client is driven through `SSH_ASKPASS` with `SSH_ASKPASS_REQUIRE=force` (OpenSSH 8.4+) and a
-  generated helper that prints the password; on Linux the call is detached with `setsid`, because
-  `ssh` only consults askpass when it has no terminal;
+  generated helper that prints the password only when the prompt asks for one and exits non-zero for
+  any other question; on Linux the call is detached with `setsid`, because `ssh` only consults askpass
+  when it has no terminal;
 - batch mode has to be off for that to work, and `sftp -b` turns it on itself, so `BatchMode=no` is
   passed *before* `-b`: a repeated option keeps its first value, and a client left in batch mode
   offers no interactive method at all and reports `Permission denied` without trying once;
@@ -261,18 +262,23 @@ and no password is read at all. The password path exists for hosts that only acc
 
 Host keys are verified as usual. `--known-hosts` points the client at a specific file, and only
 `--accept-new-host-key` relaxes an unknown key to `StrictHostKeyChecking=accept-new`; a changed key is
-never accepted. Credentials live in the environment or your SSH configuration — `micro-otter.toml` is
-tracked in git and holds none of them, and no destination is ever written into the tree.
+never accepted. A password run never asks about a host key: the askpass helper cannot answer a yes/no
+question, so the client is given `StrictHostKeyChecking=yes` up front (or `accept-new` when the flag
+is passed) and an unknown or changed key fails at once instead of re-asking the helper. Credentials
+live in the environment or your SSH configuration — `micro-otter.toml` is tracked in git and holds
+none of them, and no destination is ever written into the tree.
 
 ### Diagnosing a refused transfer
 
 A login that works in a terminal can still be refused here, because the command differs: fixed
-options, a batch file instead of a terminal, and a quiet client. `--debug` shows that command instead
-of leaving it to guesswork. It prints the exact `sftp` argv (including any `setsid` prefix and every
-`-o` option), the batch line by line, the exit code, and the client's stdout and stderr; `-q` becomes
-`-v`, so OpenSSH's own negotiation and authentication log is part of the output.
-`MICRO_OTTER_UPLOAD_DEBUG=1` does the same for a run whose command line cannot change, such as a CI
-job.
+options and a batch file instead of a terminal. `--debug` shows that command instead of leaving it to
+guesswork. It prints the exact `sftp` argv (including any `setsid` prefix and every `-o` option), the
+batch line by line, the exit code, and the client's stdout and stderr; the default `LogLevel=ERROR`
+becomes `-v`, so OpenSSH's own negotiation and authentication log is part of the output.
+`LogLevel=ERROR` rather than `-q` is deliberate: `sftp -b` already quiets the client's progress
+meter, while `-q` silences `ssh` itself down to fatal errors and would hide the reason a login was
+refused. `MICRO_OTTER_UPLOAD_DEBUG=1` does the same for a run whose command line cannot change, such
+as a CI job.
 
 The trace goes to stderr, so `--json-output` stays parseable, and the password is replaced by `***`
 before any line is printed. `--dry-run --debug` shows the batch a real run would send without
@@ -281,7 +287,11 @@ starting a client or reading a credential.
 The error itself stays short: it carries the readable lines of the client's output (a
 `Permission denied (publickey,password).`, say) and a hint naming the likely cause — a refused host
 key, a refused password, or a key-only run that offered no key at all — while the verbose log is left
-to the trace above it.
+to the trace above it. A run that outlives the transfer budget quotes the client's last readable
+stderr lines in the error and trace, or says that the client printed nothing, instead of reporting
+only the elapsed time. While the transfer runs, a silent stretch says either that the client is still
+waiting for the login (no file has started yet) or which file is transferring, so a stalled login is
+not mistaken for slow progress.
 
 ## Host requirements
 
@@ -326,7 +336,7 @@ interrupted upload (`130`) and a configuration error (`2`, before either command
 | `webapp-upload-prune-unsafe` | a prune candidate would remove `index.html` / `html/version.json` | fix the source tree, then re-run |
 | `webapp-upload-sftp-missing` | no `sftp` client on `PATH` | install the OpenSSH client |
 | `webapp-upload-credentials-missing` | no key, no password, and no terminal to prompt on | pass `--identity-file` or set `MICRO_OTTER_UPLOAD_PASSWORD` |
-| `webapp-upload-connect-failed` | `sftp` exited `255`, or the connection timed out | the hint names the cause — host key, password or no key offered; `--debug` prints the client's own log |
+| `webapp-upload-connect-failed` | `sftp` exited `255`, or the connection timed out | the hint names the cause — host key, password, no key offered, or a client that stopped printing; `--debug` prints the client's own log |
 | `webapp-upload-put-failed` | any other `sftp` failure during the batch | re-run; nothing was pruned, and `index.html` was not reached |
 | `webapp-upload-verify-mismatch` | a remote size disagrees with the manifest | upload again; check the quota and any partial write |
 | `webapp-upload-interrupted` | the transfer died on `SIGINT` (exit `130`) | re-run; the previous `index.html` is still served |

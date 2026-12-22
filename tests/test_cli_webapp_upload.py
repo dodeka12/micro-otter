@@ -506,7 +506,7 @@ def test_an_interrupted_upload_exits_130(
 ) -> None:
     error = WebappError(
         "webapp-upload-interrupted",
-        "upload interrupted; 5 files were planned and index.html was not published",
+        "upload interrupted after 2 of 5 planned files started; index.html was not published",
         hint="re-run the upload",
         exit_code=130,
     )
